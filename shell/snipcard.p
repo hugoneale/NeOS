@@ -70,6 +70,7 @@ fn scd_show
   scgs_set(SCG_TILL, gget(G_TICK) + CD_TICKS)
 endfn
 fn scd_close
+  rs_news()
   scgs_set(SCG_CARD, 0)
 endfn
 fn scd_high -> i64

@@ -12,7 +12,9 @@ alive.p
 files.p
 perm.p
 editor.p
+termlook.p
 terminal.p
+termwin.p
 pic.p
 viewer.p
 pngz.p
@@ -23,6 +25,7 @@ game.p
 ../shell/tablet.p
 picw.p
 ../shell/shot.p
+../shell/clippic.p
 ../shell/wallpic.p
 taskmgr.p
 settings.p

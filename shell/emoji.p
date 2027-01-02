@@ -8,6 +8,7 @@ const EM_COLS 9
 const EM_ROWS 6
 const EM_CELL 44
 const EM_RECENT 36
+const EM_H 412
 const UX_EM 3300            ; + place in the grid
 const UX_EMG 3400           ; + group: 0 the ones used lately, 1 to KEY_GROUPS
 const UX_EMQ 3412           ; what is searched for
@@ -167,6 +168,9 @@ fn em_toggle
     ov_close()
     ret
   end
+  if ov(0) != OV_CLIPS
+    cl_here()
+  end
   gset(G_MENU, 0)
   ov_close()
   ov_set(0, OV_EMOJI)
@@ -216,7 +220,7 @@ fn em_pick i:i64
   em_used(k)
 endfn
 
-; ---------------------------------------------------------------- the panel: as large as the clipboard history's and in the same place
+; ---------------------------------------------------------------- the panel: as wide as the Paste History and in the same place, next to the pointer
 ; key k in the middle of a cell
 fn em_draw_key k:i64 x:i64 y:i64 s:i64
   if k < EMO_N
@@ -247,8 +251,8 @@ fn em_see
 endfn
 fn em_draw
   x = cl_x()
-  y = cl_y()
-  h = cl_h()
+  h = EM_H
+  y = cl_y(h)
   desk_panel(x, y, CL_W, h, 245)
   ux_hit(UX_BLOCK, x, y, CL_W, h)
   was = cw()

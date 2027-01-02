@@ -450,7 +450,7 @@ fn scg_pack n:i64
   w = scgs(SCG_CW)
   h = scgs(SCG_CH)
   if scgs(SCG_JOB) == 1
-    if clip_pic_new(w, h, 0) == 0
+    if clip_pic_new(w, h, 0 - 1) == 0
       scgs_set(SCG_JOB, 0)
       scgs_set(SCG_SAID, 3)
       ret
@@ -1424,6 +1424,15 @@ fn c_is_shot c:i64 mods:i64 -> i64
 endfn
 fn scg_tick
   scg_pack(64)
+  ; a desktop that nobody touches rests (shell/scene.p): these want their picture all the same
+  if scgs(SCG_ASK) + scgs(SCG_WAIT) != 0
+    rs_news()
+  end
+  if scgs(SCG_CARD) != 0
+    if mo_real() - scgs(SCG_CARD) < 400
+      rs_news()
+    end
+  end
   t = scgs(SCG_WAIT)
   if t != 0
     if tick_real() >= t
@@ -1434,6 +1443,7 @@ fn scg_tick
   if scgs(SCG_PILL) != 0
     if gget(G_TICK) > scgs(SCG_PTILL)
       scgs_set(SCG_PILL, 0)
+      rs_news()
     end
   end
   scd_tick()

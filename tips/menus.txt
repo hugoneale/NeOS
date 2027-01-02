@@ -77,3 +77,8 @@ T_WM_MOVE|Move the window with the arrow keys. Enter ends it.
 T_WM_SIZE|Change the size with the arrow keys. Enter ends it.
 T_WM_MAXI|Makes the window fill the screen.
 T_WM_ALL|Shows this window on every desktop, not only on this one.
+AT_CX_SPLIT|Puts a second Terminal beside this one. (Ctrl+Shift+D)
+AT_CX_ONE|Closes the right side. The left one has the window to itself. (Ctrl+Shift+D)
+AT_CX_CLASSIC|Plain text, as terminals have always been.
+AT_CX_MODERN|The look of NeOS: every command on a bar of its own.
+AT_CX_STYLE|Classic or new, the colours, the size of the text and the cursor.

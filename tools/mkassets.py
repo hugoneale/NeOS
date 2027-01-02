@@ -21,7 +21,8 @@ EXTRA = '•·↑↓—…▶✓○●→»×÷−←'
 FONTS = [  # name, file, px
     ('F_BODY', INTER % 'Regular', 16), ('F_SMALL', INTER % 'Regular', 15), ('F_ROWT', INTER % 'Medium', 20),
     ('F_TITLE', OUTFIT % '500', 78), ('F_SUB', OUTFIT % '500', 24), ('F_SUB2', OUTFIT % '400', 21),
-    ('F_MONO', MONO % 'Regular', 15), ('F_MONO2', MONO % 'Regular', 18), ('F_H2', INTER % 'Medium', 28),
+    ('F_MONO', MONO % 'Regular', 15), ('F_MONO2', MONO % 'Regular', 18), ('F_TERM13', MONO % 'Regular', 40 / 3), ('F_TERM18', MONO % 'Regular', 55 / 3), ('F_TERM22', MONO % 'Regular', 65 / 3),   # the Terminal's: letters 8, 11 and 13 whole pixels wide
+    ('F_H2', INTER % 'Medium', 28),
     ('F_BTN', INTER % 'Medium', 16), ('F_CLOCK', INTER % 'Light', 132), ('F_CLOCKX', INTER % 'Light', 260), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', INTER % 'Medium', 13),
     ('F_H1', '/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf', 36),
 ]

@@ -91,6 +91,112 @@ fn clip_fetch
   end
   cn = static CLIPN
   cn.u64[0] = n
+  w = d_clip_what()
+  cn.u64[1] = w & 255
+  cn.u64[2] = (w >> 8) & 0xffff
+  cn.u64[3] = w >> 24
+  cn.u64[4] = w & 1
+  ; the second form is not here yet
+  cn.u64[5] = 0
+endfn
+fn clip_rich -> i64
+  cn = static CLIPN
+  n = cn.u64[2]
+  if cn.u64[5] == 0
+    c = static CLIPR
+    off = 0
+    while off < n
+      rest = 16384 - off
+      t = slice c off rest
+      if d_clip_form_get(off, t) != n
+        ; something else was copied meanwhile
+        ret 0
+      end
+      off += 4032
+    end
+    cn.u64[5] = 1
+  end
+  ret n
+endfn
+fn clip_form kind:i64 s:buf look:i64
+  n = len(s)
+  if n > 16384
+    ret
+  end
+  c = static CLIPN
+  d = static CLIPR
+  for i 0 n
+    d[i] = s[i]
+  end
+  c.u64[1] = kind
+  c.u64[2] = n
+  c.u64[3] = look
+  c.u64[5] = 1
+  off = 0
+  while off < n
+    m = imin(n - off, 4032)
+    t = slice s off m
+    r = d_clip_form(kind | look << 8, off, t)
+    px_set(6, px(6) + 1)
+    off += m
+  end
+endfn
+; pictures (shell/clippic.p keeps them): the desktop's functions under their own names
+fn clip_pic_open w:i64 h:i64 -> i64
+  ret d_clip_pic_open(w, h)
+endfn
+fn clip_pic_put s:buf
+  n = len(s)
+  off = 0
+  while off < n
+    m = imin(n - off, 4032)
+    t = slice s off m
+    d_clip_pic_put(t)
+    off += m
+  end
+endfn
+fn clip_pic_small off:i64 s:buf
+  n = len(s)
+  at = 0
+  while at < n
+    m = imin(n - at, 4032)
+    t = slice s at m
+    d_clip_pic_small(off + at, t)
+    at += m
+  end
+endfn
+fn clip_pic_file ino:i64 -> i64
+  ret d_clip_pic_file(ino)
+endfn
+fn clip_pic_end -> i64
+  ret d_clip_pic_end()
+endfn
+fn clip_pic_wh -> i64
+  ret d_clip_pic_wh()
+endfn
+fn clip_pic_len -> i64
+  ret d_clip_pic_len()
+endfn
+fn clip_pic_read off:i64 o:buf -> i64
+  n = len(o)
+  at = 0
+  while at < n
+    m = imin(n - at, 4032)
+    t = slice o at m
+    k = d_clip_pic_read(off + at, t)
+    if k <= 0
+      break
+    end
+    at += k
+    if k < m
+      break
+    end
+  end
+  ret at
+endfn
+; the picture on the clipboard into the empty file ino
+fn clip_pic_into ino:i64 -> i64
+  ret d_clip_pic_into(ino)
 endfn
 
 fn clip_set s:buf
@@ -101,6 +207,9 @@ fn clip_set s:buf
   end
   c = static CLIPN
   c.u64[0] = n
+  for i 1 5
+    c.u64[i] = 0
+  end
   off = 0
   loop
     m = imin(n - off, 4032)
@@ -625,6 +734,16 @@ fn pic_fetch ino:i64
   n = imin(afs_size(ino), len(d))
   s = slice d 0 n
   got = afs_read(ino, 0, s, n)
+endfn
+
+; a picture from the clipboard lies there too
+fn clip_pic_base n:i64 -> i64
+  d = static VD
+  px_set(13, 0)
+  if n > len(d)
+    ret 0 - 1
+  end
+  ret 0
 endfn
 
 fn pic_src ino:i64 -> i64

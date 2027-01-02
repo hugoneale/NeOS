@@ -1,6 +1,6 @@
 # Tabs
 
-The Browser, Files, the Text Editor and Settings keep several things open in one window, as tabs. There is one system for all of them,
+The Browser, Files, the Text Editor, Settings and the Terminal keep several things open in one window, as tabs. There is one system for all of them,
 and it behaves as Chrome's does. The row stands in the title bar and belongs to the desktop, so it is the same in every app and still
 moves when a program hangs. Checked by `tests/test_tabs.py` (the simulator) and `tests/test_tabs_os.py` (the booted system).
 
@@ -14,6 +14,7 @@ moves when a program hangs. Checked by `tests/test_tabs.py` (the simulator) and 
 | Drag it along the row | The others make room. It stays in the row until it is pulled out of it |
 | Pull it out of the row | It becomes a window under the pointer, with what it showed, and hangs there until it is let go |
 | Drag it, or a window's only tab, over another row of the same app | It goes in there, and shows before it is let go. Pulled out again it is a window again |
+| Hold a tab of the Terminal over the left or right half of a window of it | That half lights up, and let go the tab comes in beside the one that shows. *Put beside this one* in its menu does the same |
 | Escape while dragging | Everything is as it was |
 | Ctrl or Shift with a press | Several tabs are chosen. They are dragged, pinned, grouped and closed together |
 | Rest on a tab | Its whole name, and its folder or address |
@@ -26,12 +27,14 @@ A window holds 32 tabs. They grow narrower as there are more. A pinned tab is on
 A window that fills the screen has its three buttons at the end of the row. A text without a file is called by its first words.
 
 A site can have its own picture on its tab. A small loudspeaker marks a tab that plays sound, a point one that is not saved, a ring one
-that is loading.
+that is loading. A green point says that what ran in the tab while another one showed has ended, a rose one that it failed. They go when
+the tab is shown.
 
 ## At the side
 
-Each app has its own choice: tabs along the top, or below each other in a column at the left. It is made in Settings under *System*,
-*Windows and desktops*, or with *Tabs at the side* and *Tabs on top* in the app's View menu, a tab's menu or the title bar's. All windows
+Each app with tabs has its own choice: along the top, or below each other in a column at the left. The button before the window's own
+buttons changes it, in every one of them. It is also made in Settings under *System*, *Windows and desktops*, where *Every app* sets all of
+them at once, or with *Tabs at the side* and *Tabs on top* in the app's View menu, a tab's menu or the title bar's. All windows
 of the app follow at once, new ones open so, and it is kept after a restart. All that is said above holds in the column too: a tab is
 pulled out of it and into another one.
 
@@ -49,12 +52,12 @@ narrower than 440 shows the row on top.
 
 ## Groups
 
-Choose a group in a tab's menu. A group has a name and one of eight colours, and a line under its tabs in that colour.
+Choose a group in a tab's menu. A group has a name, one of eight colours and, if you like, one of sixteen pictures, and a line under its tabs in that colour.
 
 - Press its name to fold it away and to open it. The tab in front is never folded away: the next one outside the group comes forward.
 - Drag its name to move the whole group, along the row, into a window of its own or into another window.
 - A tab dragged between two tabs of a group joins it; dragged out of it, it leaves.
-- The right button on its name opens a box: its name, its colour, a new tab in it, ungroup, move to a new window, close.
+- The right button on its name opens a box: its name, its colour, its picture (pressed again it goes), a new tab in it, ungroup, move to a new window, close.
 
 ## With the keys
 
@@ -75,6 +78,7 @@ Choose a group in a tab's menu. A group has a name and one of eight colours, and
 | Browser | Its first page | The page, where it was read to, what was typed, back and forward, private or not, and the cookies of its site |
 | Files | Home | The folder, back and forward, the selection, the view, a search |
 | Text Editor | An empty text | The text with what is not saved yet, the caret, the selection |
+| Terminal | The folder of the one that shows | What was said and typed, the folder, the history, both halves when it is split |
 | Settings | Home | The page and a search. Never a password that was being typed, nor the recovery key |
 
 Text that is not saved is never lost by moving a tab. Closing one with such text asks first, and closing a window asks for each.
@@ -96,6 +100,9 @@ bytes, unpack them, start afresh, say whether something is unsaved, say its name
 
 A tab that goes to another window is packed by its app, stored by the desktop, and handed only to a window of the same app. The desktop
 does not read it. If the app cannot take it, or does not answer in 20 seconds, the tab goes back to where it was.
+
+An app may lay a ground of its own under its window (`ts_paper`, a colour and how solid it is); the tab in front takes that colour too. It
+may also ask for buttons of its own in the row (`ts_own` in `shell/tabs.p`), as the Terminal does for its styles and its split.
 
 ## Not as in Chrome
 

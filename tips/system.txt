@@ -31,6 +31,29 @@ about|What is running, how busy this PC is, and what your agents are doing.
 app A_TERM
 about|Type commands to look at files, start apps and control NeOS. Type help to see them all.
 1|Type a command and press Enter. The arrow up brings back the one before.
+2|Type a command and press Enter. The arrow up brings back the one before.
+3|Drag to make one side wider. (Alt+Left and Alt+Right change sides)
+4|Close the left side|Closes this side. The other one has the window to itself.
+5|Close the right side|Closes this side. The other one has the window to itself.
+20|The look of NeOS: every command on a bar of its own, with pictures.
+21|Plain text, as terminals have always been.
+22|How large the letters are, in four steps.
+23|How much of the desktop shows through behind the text.
+24|The cursor is a thin line.
+25|The cursor is a block over the letter.
+26|The cursor is a line under the letter.
+30|The colours of the theme. They change when the theme does.
+31-37|Gives every Terminal these colours. They stay when the theme changes.
+38-41|Your own colours, as you kept them.
+42|The colours you are changing. Save them to keep them.
+50|Changes each colour by itself. A style of NeOS stays as it is: you change a copy.
+51|Keeps these colours as a style of yours. There is room for four.
+52|Deletes this style of yours. The Terminal follows the theme again.
+53|Back to the styles.
+54|Which colour it is, all the way round from red to red.
+55|How strong the colour is, from grey to full.
+56|How light it is, from black to white.
+60-68|Chooses the colour to change.
 
 app A_CHECK
 about|Tells you what a program from outside is and what it could do, before anything runs.

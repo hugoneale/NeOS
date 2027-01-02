@@ -26,6 +26,7 @@ const TW_PLUS 9     ; the button for a new tab: where it is, where it is going
 const TW_PLUST 10
 const TW_LAID 11    ; when it was laid out last
 const TW_PRIV 12    ; 1: the tab in front is a private one
+const TW_PAPER 18   ; the ground the app wants behind its page (ts_paper), 0 the glass of every window
 ; per window 32 tabs of 32 words
 static TST 131072
 const TT_USED 0
@@ -47,9 +48,11 @@ const TF_DIRTY 2
 const TF_LOAD 4
 const TF_PRIV 8
 const TF_SND 16
+const TF_DONE 32     ; what was asked for in it has ended well while another tab was in front, or with an error
+const TF_BAD 64
 ; the order of the row: 32 slots per window
 static TSO 4096
-; per window 8 groups of 16 words: 0 used, 1 colour, 2 folded, 3 bytes of the name, 4 to 7 the name, 8 x, 9 w, 10 11 where they are going
+; per window 8 groups of 16 words: 0 used, 1 colour, 2 folded, 3 bytes of the name, 4 to 7 the name, 8 x, 9 w, 10 11 where they are going, 12 its picture (tg_pic), 0 none
 static TSG 16384
 ; what the pointer holds
 static TSD 512
@@ -157,6 +160,44 @@ fn ts_app a:i64 -> i64
   end
   if a == A_BROWSER
     ret 1
+  end
+  if a == A_TERM
+    ret 1
+  end
+  ret 0
+endfn
+; the app of window w says what its page lies on: 0 the glass of every window, else 1 << 56 | how solid, 0 to 255, << 24 | colour
+fn ts_paper w:i64 v:i64
+  if ts_has(w) == 0
+    ret
+  end
+  if v != 0
+    v = 1 << 56 | (v & 0xffffffff)
+  end
+  tw_set(w, TW_PAPER, v)
+endfn
+; the colour of the tab in front, and its ink
+fn ts_ground w:i64 -> i64
+  v = tw(w, TW_PAPER)
+  if v != 0
+    ret v & 0xffffff
+  end
+  ret tc_card()
+endfn
+fn ts_ink w:i64 -> i64
+  v = tw(w, TW_PAPER)
+  if v == 0
+    ret th_ink()
+  end
+  if (v >> 16 & 255) * 77 + (v >> 8 & 255) * 150 + (v & 255) * 29 < 32768
+    ret 0xf6f2f0
+  end
+  ret 0x2a1216
+endfn
+; the buttons an app has of its own before the window's (the Terminal: two side by side, and its styles): how much room they take
+fn ts_own w:i64 -> i64
+  if wget(w, W_APP) == A_TERM
+    ret 68
   end
   ret 0
 endfn
@@ -594,7 +635,7 @@ fn ts_say w:i64 s:i64 meta:i64 str:buf
   if ts_coming(w, s) >= 0
     ret
   end
-  tt_set(w, s, TT_FLAG, (tt(w, s, TT_FLAG) & TF_PIN) | (meta & (TF_DIRTY | TF_LOAD | TF_PRIV | TF_SND)))
+  tt_set(w, s, TT_FLAG, (tt(w, s, TT_FLAG) & TF_PIN) | (meta & (TF_DIRTY | TF_LOAD | TF_PRIV | TF_SND | TF_DONE | TF_BAD)))
   g = (meta >> 8) & 0xffff
   if g != 0
     tt_set(w, s, TT_ICON, g | ((meta >> 24) & 7) << 16 | (tt(w, s, TT_ICON) >> 32) << 32)

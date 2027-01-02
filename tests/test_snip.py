@@ -33,9 +33,9 @@ def press(s, no, moved=False):
         if not moved: PLACES[no] = at
     return s.click(*(at if moved else PLACES[no])).r()
 Sc.press = press
-Sc.cell = lambda s, name, v: s.check(45 if name[:3] == 'SCG' else 47, K(name), v)
+Sc.cell = lambda s, name, v: s.check(55 if name[:3] == 'SCG' else 57, K(name), v)
 Sc.size = lambda s, w, h: s.cell('SCG_MODE', 0).cell('SCG_CW', w).cell('SCG_CH', h)
-Sc.px = lambda s, at, v: s.check(48, at, v)
+Sc.px = lambda s, at, v: s.check(58, at, v)
 def pull(s, x0, y0, x1, y1, up=True):
     s.c += [f'M {x0} {y0}', 'T', 'R', f'D {x0} {y0}', 'T', 'R']
     for i in range(1, 9): s.c += [f'M {x0 + (x1 - x0) * i // 8} {y0 + (y1 - y0) * i // 8}', 'T']
@@ -66,7 +66,7 @@ case('also from the lower right to the upper left', still().print().pull(649, 40
 case('Esc while it is drawn starts again', still().print().pull(150, 110, 649, 409, False).key(ESC).cell('SCG_MODE', 1).cell('SCG_HELD', 0))
 s = still().print().pull(150, 110, 649, 409, False).key(32); s.c += ['M 749 459', 'T', 'U 749 459', 'T', 'R']
 case('Space moves the area with the pointer', s.r().size(500, 300).cell('SCG_KX', 250).cell('SCG_KY', 160))
-case('the arrows move its corner by a pixel', still().print().pull(150, 110, 649, 409, False).key(201).key(203).check(45, K('SCG_BX'), 650).check(45, K('SCG_BY'), 410))
+case('the arrows move its corner by a pixel', still().print().pull(150, 110, 649, 409, False).key(201).key(203).check(55, K('SCG_BX'), 650).check(55, K('SCG_BY'), 410))
 case('the same area again', area().print().press(BAR + 3).size(500, 300).cell('SCG_KX', 150))
 case('it goes to the Paste History over the next moments', area().r(6).cell('SCG_JOB', 0).cell('SCG_NO', 1).print().key(ENTER).r(20).cell('SCG_JOB', 0).cell('SCG_NO', 2))
 case('at once when it is pasted', still().print().key(ENTER, 0, 0).key(118, CTRL, 0).cell('SCG_JOB', 0).cell('SCG_NO', 1))
@@ -107,10 +107,10 @@ case('a full list takes no more and nothing breaks', (lambda s: [s.click(720 + i
 
 # on top
 top = lambda: area().r(8).press(CARD + 2).r(2)
-case('Keep on top puts it where it was', top().check(46, 0, 1).cell('SCG_CARD', 0))
-case('it can be dragged, and its cross closes it', top().pull(300, 300, 900, 700).move(900, 700).r(2).press(TOP + 3, True).check(46, 0, 0))
-case('three at most: the oldest makes room', (lambda s: [s.print().pull(150, 110, 649, 409).r(8).press(CARD + 2) for i in range(4)] and s.check(46, 0, 3))(still()))
-case('a screen fills it alone', top().print().key(ENTER).r(20).press(CARD + 2, True).r(2).check(46, 0, 1))
+case('Keep on top puts it where it was', top().check(56, 0, 1).cell('SCG_CARD', 0))
+case('it can be dragged, and its cross closes it', top().pull(300, 300, 900, 700).move(900, 700).r(2).press(TOP + 3, True).check(56, 0, 0))
+case('three at most: the oldest makes room', (lambda s: [s.print().pull(150, 110, 649, 409).r(8).press(CARD + 2) for i in range(4)] and s.check(56, 0, 3))(still()))
+case('a screen fills it alone', top().print().key(ENTER).r(20).press(CARD + 2, True).r(2).check(56, 0, 1))
 case('Mark up from there, and a copy', top().move(300, 300).r(2).press(TOP + 1).r(3).cell('SCG_MODE', 2).key(ENTER).r(8).size(500, 300).cell('SCG_NO', 2))
 
 pre = [a for a in sys.argv[1:] if a[0] != '-']
