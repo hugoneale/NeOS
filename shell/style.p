@@ -107,7 +107,7 @@ fn sty_grow c:i64 dark:i64 -> i64
   end
   acc = 0 - 1
   if C >= 25
-    al = gn_read(clamp(L, 420, 620), imax(C, 90), H, 0xffffff, 47, 0 - 6)
+    al = gn_read(clamp(L, 420 + dark * 130, 620), imax(C, 90), H, 0xffffff, 47, 0 - 6)
     acc = gn_fit(al, imax(C, 90), H)
   end
   t.u64[o] = k
@@ -204,6 +204,29 @@ fn sty_a c:i64 ti:i64 a:i64 xy:i64 wh:i64 -> i64
   ret imax((101 - c) * 256 / 100, need)
 endfn
 
+; ---------------------------------------------------------------- buttons
+; what button id of the window being drawn has of its own (btn_base in apps/sdk.p). A program outside the kernel has this in its own copy
+; (prog/sdk.p) and is sent the list by ud_bst (shell/deskcalls.p)
+fn bst_get id:i64 what:i64 -> i64
+  if le_looks() == 0
+    ret 0
+  end
+  if cw() == 0
+    ret 0
+  end
+  ret sty_get(LS_BTN + wget(cw(), W_APP), id, OF_BTN, what)
+endfn
+; Edit layout is told where the button is: wp the width, | 1 << 32 when it has a picture beside its word
+fn bst_mark id:i64 x:i64 y:i64 wp:i64
+  if lt_on() == 0
+    ret
+  end
+  if cw() == 0
+    ret
+  end
+  lt_thing(LS_BTN + wget(cw(), W_APP), id, x, y, (wp & 0xffffffff) << 32 | 36, cw() | wp >> 32 << 8)
+endfn
+
 ; ---------------------------------------------------------------- a step that changed the whole look
 ; the numbers of the look as they were before a step, for going back to them: 8 of them, each with the number it was given
 const SL_W 52
@@ -236,6 +259,20 @@ fn le_look
   t.u64[o + 50] = k
   le_note(LS_LOOK << 32, LP_LOOK, k)
   t.u64[o + 49] = lec(5) + 1
+endfn
+; nothing came of it
+fn le_unlook
+  u = static LEU
+  o = ((lec(1) - 1) & (LU_N - 1)) * 4
+  if lec(2) > 0
+    if u.u64[o + 1] == LP_LOOK
+      lec_set(1, lec(1) - 1)
+      lec_set(2, lec(2) - 1)
+    end
+  end
+  t = static STL
+  n = static STN
+  t.u64[((n.u64[0] - 1) & 7) * SL_W + 49] = 0
 endfn
 ; the look of step k and the one there is change places
 fn le_other k:i64

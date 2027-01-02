@@ -365,6 +365,10 @@ fn draw_window fb:buf id:i64
   base = shl id 12
   k = add base UX_BLOCK
   call ux_hit k x sy w sh
+  ; the whole of it can be chosen while the layout is edited (shell/latui.p)
+  wh = shl w 32
+  wh = or wh sh
+  call lt_thing LS_APPW a x sy wh id
   ; title bar: the app's tile, its name
   tx = add x 16
   ty = add y 11
@@ -828,6 +832,8 @@ fn shell_draw fb:buf
   end
   if eq st ST_DESK
     call ani_menus fb
+    ; the tools of Edit layout, over all that can be changed (shell/edit.p)
+    call ey_draw
   end
   if eq st ST_DESK
     ; the switcher between the modes: the logo in the corner, and its list (shell/mode.p)

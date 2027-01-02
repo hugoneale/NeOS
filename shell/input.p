@@ -855,10 +855,6 @@ fn shell_key c:i64 mods:i64
     if ne used 0
       ret
     end
-    used = call chg_key c mods
-    if ne used 0
-      ret
-    end
     if eq c 254
       ret
     end
@@ -1234,7 +1230,7 @@ fn shell_down x:i64 y:i64
   reg = and h 255
   ; the list of messages stands on the desktop, over whatever window is there (shell/notes.p)
   nl = call notes_at key
-  cp = call chg_at x y
+  cp = call ey_at x y
   nl = or nl cp
   if ne nl 0
     ret

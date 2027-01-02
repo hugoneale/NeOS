@@ -17,12 +17,9 @@ const LS_WT 3000
 ; file that was and how often written
 ; 16 the window that was pressed
 static LTE 136
-const LT_N 384
-static LTR 24576         ; what can be edited on the screen: 8 cells each: surface, key, container's row, x, y, w, h, window | flags << 8 | form << 24
+const LT_N 768
+static LTR 49152         ; what can be edited on the screen: 8 cells each: surface, key, container's row, x, y, w, h, window | flags << 8 | form << 24
 const UX_LTON 879         ; Edit layout on and off, beside the switcher of the modes
-const UX_LT 880          ; the buttons of the bar below
-const LT_B 8
-const LT_ALL 18          ; with the choices for the two bars: 888 to 892 the top bar's, 893 to 897 the dock's
 
 fn lte k:i64 -> i64
   s = static LTE
@@ -312,6 +309,11 @@ fn lt_edit on:i64
   lte_set(1, 0)
   lte_set(3, 0)
   lte_set(4, 0)
+  ey_set(5, 0)
+  ey_fresh()
+  ; the card comes when something is chosen, or a tool is pressed
+  ey_set(15, 1)
+  ey_set(16, 0)
   gset(G_START, 0)
   gset(G_MENU, 0)
 endfn
@@ -324,22 +326,35 @@ fn lt_frame x:i64 y:i64 w:i64 h:i64 ka:i64
   rrect(x, y + k, k, h - 2 * k, p)
   rrect(x + w - k, y + k, k, h - 2 * k, p)
 endfn
-fn lt_over s:i64 win:i64
-  if lte(0) == 0
-    ret
-  end
-  t = static LTR
+; room for n more in the list of this picture: the first, or -1
+fn lt_rows n:i64 -> i64
   f = static ANIF
   if lte(8) != f.u64[0] + 1
     lte_set(8, f.u64[0] + 1)
     lte_set(9, 0)
   end
   base = lte(9)
-  n = el_count()
   if base + n > LT_N
-    ret
+    ret 0 - 1
   end
   lte_set(9, base + n)
+  ret base
+endfn
+fn lt_over s:i64 win:i64
+  if lte(0) == 0
+    ret
+  end
+  t = static LTR
+  n = el_count()
+  base = lt_rows(n)
+  if base < 0
+    ret
+  end
+  ; what can be moved is outlined until something is chosen that is not moved
+  many = 0
+  if (ey_what() - EC_NONE) * (ey_what() - EC_PART) == 0
+    many = 1
+  end
   line = 0x3f6fd8
   if th_dark() != 0
     line = 0x8fb4ff
@@ -360,7 +375,7 @@ fn lt_over s:i64 win:i64
       y = el_get(i, EC_Y)
       w = el_get(i, EC_W)
       h = el_get(i, EC_H)
-      if el_leaf(i) == 0
+      if (ey(0) - 5) | el_leaf(i) == 0
         ; the room a container keeps free inside
         p = el_sp(el_get(i, EC_PX), 0)
         q = el_sp(el_get(i, EC_PY), 0)
@@ -373,19 +388,34 @@ fn lt_over s:i64 win:i64
           rrect(x + p, y + h - q, w - 2 * p, q, pk(0, 0x3aa676, 34))
         end
       end
-      lt_frame(x, y, w, h, 1 << 40 | pk(0, line, 120))
+      if many != 0
+        lt_frame(x, y, w, h, 1 << 40 | pk(0, line, 70))
+      end
       if lte(3) == base + i + 1
         rrect(x, y, w, h, pk(4, line, 40))
       end
-      if lte(1) == s
-        if lte(2) == el_get(i, EC_KEY)
-          lt_frame(x - 2, y - 2, w + 4, h + 4, 2 << 40 | pk(0, line, 256))
-          rrect(x + w - 4, y + h / 2 - 10, 8, 20, pk(4, line, 256))
-          rrect(x + w - 2, y + h / 2 - 8, 4, 16, pk(2, 0xffffff, 256))
-        end
-      end
     end
   end
+endfn
+; one thing that is no element of Lattice and can be given a look of its own: a window, a bar, a menu, a button. fw: its window | flags << 8
+fn lt_thing s:i64 key:i64 x:i64 y:i64 wh:i64 fw:i64
+  if lte(0) == 0
+    ret
+  end
+  i = lt_rows(1)
+  if i < 0
+    ret
+  end
+  t = static LTR
+  o = i * 8
+  t.u64[o] = s
+  t.u64[o + 1] = key
+  t.u64[o + 2] = 0 - 1
+  t.u64[o + 3] = x
+  t.u64[o + 4] = y
+  t.u64[o + 5] = wh >> 32
+  t.u64[o + 6] = wh & 0xffffffff
+  t.u64[o + 7] = (fw & 255) | (fw >> 8) << 32 | 1 << 24 | 0x8000000000000000
 endfn
 ; the smallest element at x, y: its row, or -1
 fn lt_at x:i64 y:i64 -> i64
@@ -449,10 +479,19 @@ fn lt_down x:i64 y:i64 -> i64
   if lte(0) == 0
     ret 0
   end
-  k = ux_key(x, y) - UX_LT
-  if k u< LT_ALL
+  k = ux_key(x, y)
+  if ey_is(k) != 0
+    if ey_down(k, x) != 0
+      lte_set(4, 3)
+      lte_set(10, 1)
+      ret 1
+    end
     ret 0
   end
+  if ey_at(x, y) != 0
+    ret 0
+  end
+  ey_set(6, 0)
   ; the right edge of what is chosen
   i = lt_row()
   how = 1
@@ -471,9 +510,28 @@ fn lt_down x:i64 y:i64 -> i64
     ret 0
   end
   s = ltr(i, 0)
+  new = (s ^ lte(1)) | (ltr(i, 1) ^ lte(2))
   lte_set(1, s)
   lte_set(2, ltr(i, 1))
+  if new != 0
+    ey_fresh()
+  end
+  ey_set(15, 0)
   lte_set(16, ltr(i, 7) & 255)
+  if ey_what() != EC_PART
+    ; a whole bar, window, menu or button: it has a card and is not dragged from here. A window still goes by its title bar and its edges
+    if s == LS_APPW
+      h = wm_hit(x, y)
+      if h >> 8 != 0
+        if h & 255 != H_BODY
+          ret 0
+        end
+        wm_raise(h >> 8)
+      end
+    end
+    lte_set(10, 1)
+    ret 1
+  end
   lte_set(4, how)
   lte_set(5, x)
   lte_set(6, y)
@@ -522,7 +580,11 @@ fn lt_move x:i64 y:i64 -> i64
   lte_set(3, lt_at(x, y) + 1)
   h = lte(4)
   if h == 0
-    ret 0
+    ret lte(10)
+  end
+  if h == 3
+    ey_moved(x)
+    ret 1
   end
   if iabs(x - lte(5)) + iabs(y - lte(6)) > 5
     lte_set(11, 1)
@@ -555,6 +617,12 @@ fn lt_up x:i64 y:i64 -> i64
   if lte(10) == 0
     ret 0
   end
+  if lte(4) == 3
+    ey_up()
+    lte_set(4, 0)
+    lte_set(10, 0)
+    ret 1
+  end
   if lte(4) * lte(11) == 1
     i = lt_row()
     if i >= 0
@@ -574,35 +642,34 @@ fn lt_do k:i64
     le_undo()
   end
   if k == 1
-    n = lte(9)
-    for i 0 n
-      if ltr(i, 7) < 0
-        le_reset(ltr(i, 0))
+    ; as NeOS ships: what is chosen, or when nothing is, all of it
+    le_hold(1)
+    if s != 0
+      q = ey_scope()
+      if q == 0
+        le_clear(s, c)
+      end
+      if q == 1
+        le_clear(LS_KIND, ey_what())
+        for w LP_PLACE LP_LOOK
+          ey_sweep(ey_what(), w)
+        end
       end
     end
-  end
-  if k == 1
-    le_reset(LS_BARS)
-    le_reset(LS_TITLE)
-    for i 0 LE_N
-      s = le_rec(i, 0)
-      if (s - LS_MENU) u< 700
-        le_reset(s)
+    if ey_scope() == 2
+      n = lec(6)
+      for i 0 n
+        s = le_rec(i, 0)
+        if s >= 0
+          le_reset(s)
+        end
       end
+      ey_plain()
     end
+    le_hold(0)
   end
   if k == 7
     lt_edit(0)
-    ret
-  end
-  if k >= LT_B
-    b = (k - LT_B) / 5
-    k = (k - LT_B) % 5
-    if k < 2
-      le_put(LS_BARS, b + 1, LP_PLACE, k)
-    else
-      le_put(LS_BARS, b + 1, LP_HIDE, k - 2)
-    end
     ret
   end
   if s == 0
@@ -648,17 +715,28 @@ fn lt_key c:i64 mods:i64 -> i64
   if lte(0) == 0
     ret 0
   end
+  if ey_key(c, mods) != 0
+    ret 1
+  end
   if c == 27
     lt_edit(0)
     ret 1
   end
-  if c == 122
-    if mods & 4 != 0
-      lt_do(0)
+  if mods & 4 != 0
+    if c == 122
+      if mods & 8 != 0
+        le_redo()
+      else
+        lt_do(0)
+      end
+      ret 1
+    end
+    if c == 121
+      le_redo()
       ret 1
     end
   end
-  if lte(1) == 0
+  if ey_what() != EC_PART
     ret 0
   end
   if c == 200
@@ -683,120 +761,17 @@ fn lt_key c:i64 mods:i64 -> i64
   end
   ret 0
 endfn
-fn lt_click id:i64 -> i64
+fn lt_click id:i64 x:i64 -> i64
   if id == UX_LTON
     lt_edit(1 - lt_on())
     ret 1
   end
-  k = id - UX_LT
-  if k u< LT_ALL
-    lt_do(k)
+  if ey_is(id) != 0
+    ey_click(id, x)
     ret 1
   end
   ret 0
 endfn
-; the bar with what can be done, over the dock. It is laid out by Lattice too, and locked
-fn lt_bar
-  if lte(0) == 0
-    ret
-  end
-  if gget(G_START) != 0
-    ret
-  end
-  ; what is held finds its place also while the hand rests
-  if lte(4) != 0
-    used = lt_move(gget(G_MX), gget(G_MY))
-  end
-  was = cw()
-  cw_set(0)
-  W = gget(G_W)
-  el_begin(0, 32)
-  r = el_open(EK_COL, 1)
-  el_pad(r, 4, 3, 3)
-  el_flag(r, EF_LOCK)
-  r1 = el_open(EK_ROW, 3)
-  el_pad(r1, 0, 0, 2)
-  k = AT_LT_HOW
-  if brs(3) + brs(4) != 0
-    k = AT_LT_BACK
-  end
-  t = lt_text(2, F_SMALL, k, th_ink())
-  el(t, EC_GROW, 1)
-  el(t, EC_RANK, 7)
-  el(t, EC_MW, el_get(t, EC_IW))
-  for i 0 LT_B
-    bw = lt_wide(F_BTN, AT_LT_B0 + i) + 28
-    b = el_box(10 + i, bw, bw, 36)
-    el_flag(b, EF_HIT)
-  end
-  el_close()
-  ; the two bars: beside each other, or below on a narrow screen
-  g = el_open(EK_GRID, 4)
-  el_pad(g, 0, 0, 3)
-  el(g, EC_COLS, 2)
-  sw = imax(lt_wide(F_BTN, AT_LT_S0), lt_wide(F_BTN, AT_LT_S1)) + 24
-  pw = lt_wide(F_BTN, AT_LT_P0) + 24
-  for i 0 2
-    q = el_open(EK_ROW, 30 + i)
-    el_pad(q, 0, 0, 2)
-    n = lt_text(40 + i, F_BTN, AT_LT_N0 + i, th_ink())
-    el(n, EC_MW, lt_wide(F_BTN, AT_LT_N0))
-    b = el_box(50 + i, 2 * sw, 2 * sw, 36)
-    b = el_box(60 + i, 3 * pw, 3 * pw, 36)
-    el_close()
-  end
-  el_close()
-  el_close()
-  el_up_all()
-  w = imin(W - 48, el_get(r, EC_LW))
-  e = static LTQ
-  h = imax(e.u64[1], 100)
-  x = (W - w) / 2
-  y = gget(G_H) - dock_full() - 12 - h
-  lt_solve(LS_TOOL, x, y, w, h)
-  e.u64[1] = el_likes_h()
-  desk_panel(x, y, w, h, 248)
-  ux_hit(UX_BLOCK, x, y, w, h)
-  n = el_count()
-  for i 0 n
-    k = el_get(i, EC_KEY)
-    if (k - 40) u< 2
-      lt_say(i)
-    end
-    if (k - 50) u< 2
-      segs(UX_LT + LT_B + (k - 50) * 5, el_get(i, EC_X), el_get(i, EC_Y), 2 << 32 | sw, AT_LT_S0 << 8 | brs(k - 49))
-    end
-    if (k - 60) u< 2
-      segs(UX_LT + LT_B + 2 + (k - 60) * 5, el_get(i, EC_X), el_get(i, EC_Y), 3 << 32 | pw, AT_LT_P0 << 8 | brs(k - 57))
-    end
-  end
-  lt_say(t)
-  for i 0 LT_B
-    b = t + 1 + i
-    if i == 7
-      hot_set(1)
-    end
-    btn(UX_LT + i, el_get(b, EC_X), el_get(b, EC_Y), el_get(b, EC_W), AT_LT_B0 + i)
-    why = 0
-    if i == 0
-      if le_undos() == 0
-        why = 512 + AT_LT_NONE
-      end
-    end
-    if i >= 2
-      if i <= 6
-        if lte(1) == 0
-          why = 512 + AT_LT_PICK
-        end
-      end
-    end
-    if why != 0
-      ux_off(el_get(b, EC_X), el_get(b, EC_Y), el_get(b, EC_W), 36, why)
-    end
-  end
-  cw_set(was)
-endfn
-
 ; ---------------------------------------------------------------- the title bar of a window
 ; The app's icon, its name, and the buttons. In a window with tabs their row takes the place of icon and name. What is pressed asks here where
 ; things are (wm_hit in shell/wm.p), so a button dragged to the left is pressed on the left

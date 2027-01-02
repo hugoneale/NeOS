@@ -252,25 +252,6 @@ fn lk_put k:i64 v:i64 -> i64
   ret 1
 endfn
 
-; contrast of two colours in tenths: 45 is what text needs
-fn lk_contrast a:i64 b:i64 -> i64
-  x = lk_lum(a) + 500
-  y = lk_lum(b) + 500
-  ret imax(x, y) * 10 / imin(x, y)
-endfn
-
-; luminance times 10000, with the screen's curve taken as x^2.2 between x^2 and x^3
-fn lk_ch c:i64 -> i64
-  c = c * 1000 / 255
-  s = c * c / 1000
-  q = s * c / 1000
-  ret (s * 8 + q * 2) / 10
-endfn
-
-fn lk_lum c:i64 -> i64
-  ret (lk_ch((c >> 16) & 255) * 2126 + lk_ch((c >> 8) & 255) * 7152 + lk_ch(c & 255) * 722) / 1000
-endfn
-
 ; 0, or 1 + the first token in effect that makes something hard to read
 fn lk_check -> i64
   if lkv(LKB_NOW, LK_DARK) != ss_get(S_DARK)

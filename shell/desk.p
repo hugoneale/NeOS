@@ -202,6 +202,12 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   end
   if which != 0
     s.u64[which - 1] = tint
+    k = 1
+    if which == PT_DOCK
+      k = 2
+    end
+    lt_thing(LS_BARS, k, x, y, w << 32 | h, 0)
+    ey_saw(which, tint, bar_ink())
   end
   if ss_get(S_CONTRAST) != 0
     tint = lc_tint(0x3a1a24)
@@ -1550,12 +1556,6 @@ endfn
 
 ; a look on trial: keep it, or it goes back by itself (apps/look.p)
 fn desk_trial
-  lt_bar()
-  ; the panel that asked for it says the same itself (shell/change.p)
-  if chg_shown() != 0
-    chg_draw()
-    ret
-  end
   left = lk_trial()
   if left == 0
     ret
@@ -1575,10 +1575,7 @@ endfn
 ; ---------------------------------------------------------------- what the controls do
 ; a click on a shell control; 1 if it was one of ours. Called before anything else on the desktop.
 fn desk_click id:i64 x:i64 y:i64 -> i64
-  if lt_click(id) != 0
-    ret 1
-  end
-  if chg_click(id, x, y) != 0
+  if lt_click(id, x) != 0
     ret 1
   end
   if id == UX_KEEP

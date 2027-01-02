@@ -401,7 +401,7 @@ fn ctx_right x:i64 y:i64
     ret
   end
   ; the panel is not a part to be changed by itself
-  if chg_at(x, y) != 0
+  if ey_at(x, y) != 0
     ret
   end
   ov_close()
@@ -885,6 +885,7 @@ fn menu_draw
   sty_on(whose.u64[2], KEY_ALL, OF_MENU)
   desk_panel(x, y, mw, h, 245)
   ux_hit(UX_BLOCK, x, y, mw, h)
+  lt_thing(whose.u64[2], KEY_ALL, x, y, mw << 32 | h, 255)
   was = cw()
   cw_set(0)
   n = cm_n()

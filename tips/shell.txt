@@ -87,13 +87,6 @@ UX_TLADD-UX_TLADD+9|Adds this tile where there is room.
 UX_TLPREV|Shows the tiles before these.
 UX_TLNEXT|Shows more tiles you can add.
 ; ---- changing something by saying it (shell/change.p)
-UX_CHG|Say what should be different, in your own words, and press Enter.
-UX_CHGX|Closes this. What you changed stays.
-UX_CHGT|Changes only what you pointed at.
-UX_CHGT+1|Changes everything of this kind.
-UX_CHGK|Keeps the change.
-UX_CHGU|Takes the last change back.
-UX_CHGC-UX_CHGC+5|A ready wish. Press it to see it at once.
 UX_FULL|Puts this message away.
 UX_DPG-UX_DPG+15|Another page|Shows this page of apps. The arrow keys turn pages too.
 UX_DROW-UX_DROW+14|Opens this result. A switch is changed here at once, without opening Settings.
@@ -155,22 +148,64 @@ WS_BACK|Goes back one step. What you typed stays.
 UX_OPT-UX_OPT+2|Chooses this. You can change it later in Settings.
 == desk
 ; ---- the bar of Edit layout (shell/latui.p)
-UX_LTON|Edit layout|Move, resize, space or hide what is on the screen. Press again when you have finished.
-UX_LT|Undo|Takes back the last change you made to the layout.
-UX_LT+1|Put back|Puts everything here back the way NeOS lays it out.
-UX_LT+2|Narrower|Makes the chosen element one step narrower.
-UX_LT+3|Wider|Makes the chosen element one step wider.
-UX_LT+4|Less room|One step less space inside the chosen element.
-UX_LT+5|More room|One step more space inside the chosen element.
-UX_LT+6|Hide|Takes the chosen element off the screen. Undo or Put back brings it back.
-UX_LT+7|Done|Leaves Edit layout. Your changes are kept.
-UX_LT+8|Floating top bar|The top bar floats a little inside the screen.
-UX_LT+9|Attached top bar|The top bar fills the upper edge of the screen from side to side.
-UX_LT+10|Top bar always shown|The top bar stays, and windows keep clear of it.
-UX_LT+11|Top bar hides itself|The top bar goes away. Hold the pointer against the upper edge to bring it back.
-UX_LT+12|No top bar|The top bar stays away until you press Super+B.
-UX_LT+13|Floating dock|The dock floats a little above the lower edge.
-UX_LT+14|Attached dock|The dock fills the lower edge of the screen from side to side.
-UX_LT+15|Dock always shown|The dock stays, and windows keep clear of it.
-UX_LT+16|Dock hides itself|The dock goes away. Hold the pointer against the lower edge to bring it back.
-UX_LT+17|No dock|The dock stays away until you open Start or press Super+B.
+UX_LTON|Edit layout|Move, colour, shape or hide anything on the screen. Press again when you have finished.
+; ---- Edit layout: the bar of tools, then the card
+UX_EY|Undo|Takes back the last thing you changed here.
+UX_EY+1|Redo|Does again what Undo took back.
+UX_EY+2|Put back|The way NeOS ships: what is chosen, or everything when nothing is.
+UX_EY+3|Move|Another place for what is chosen. You can also drag it.
+UX_EY+4|Size|Wider or narrower, or a larger button.
+UX_EY+5|Room|How much space is inside, and between the parts.
+UX_EY+6|Hide|Takes what is chosen off the screen. Undo brings it back.
+UX_EY+7|Colour|Another colour for a bar, a window, a menu, a button or everything.
+UX_EY+8|Shape|How round the corners are.
+UX_EY+9|See-through|How much of what is behind shows through. Writing stays readable.
+UX_EY+10|Text|The size of writing everywhere.
+UX_EY+11|Shadow|No shadow, a soft one or a deep one.
+UX_EY+12|Bars|The top bar, and pressed again the dock: where they stand, and when they show.
+UX_EY+13|Say it|Type what should be different and press Enter. Nothing leaves this PC.
+UX_EY+14|Done|Leaves the editor. Your changes are kept.
+UX_EY+16|Close|Closes this card. What you changed stays.
+UX_EY+17|Only this|Changes only what you pointed at.
+UX_EY+18|All of them|Changes everything of this kind.
+UX_EY+19|Everything|Changes the whole desktop.
+UX_EY+24|Pale|Press it again to go back to the colour NeOS ships.
+UX_EY+25|Charcoal|Press it again to go back to the colour NeOS ships.
+UX_EY+26|Dark blue|Press it again to go back to the colour NeOS ships.
+UX_EY+27|Green|Press it again to go back to the colour NeOS ships.
+UX_EY+28|Violet|Press it again to go back to the colour NeOS ships.
+UX_EY+29|Red|Press it again to go back to the colour NeOS ships.
+UX_EY+30|Your own colour|Opens two strips: which colour, and how light.
+UX_EY+31|Which colour it is. Drag it, or use the arrow keys.
+UX_EY+32|How light or dark it is. A colour nothing can be read on is made darker.
+UX_EY+34|How round the corners are. Drag it, or use the arrow keys.
+UX_EY+35|How much shows through. It stops where writing would be hard to read.
+UX_EY+36|Floating|The bar floats a little inside the screen.
+UX_EY+37|Attached|The bar fills the edge of the screen from side to side.
+UX_EY+40|Always|The bar stays, and windows keep clear of it.
+UX_EY+41|Auto-hide|The bar goes away. Hold the pointer against its edge to bring it back.
+UX_EY+42|Hidden|The bar stays away until you press Super+B.
+UX_EY+48|Square|Sharp corners.
+UX_EY+49|Soft|Slightly rounded corners.
+UX_EY+50|Round|Rounded corners.
+UX_EY+51|Pill|As round as it is high.
+UX_EY+56|Small|A smaller button. It is as easy to press as before.
+UX_EY+57|Medium|The size NeOS ships.
+UX_EY+58|Large|A larger button.
+UX_EY+60|Icon|Only the picture shows.
+UX_EY+61|Word|Only the word shows.
+UX_EY+62|Both|The picture and the word show.
+UX_EY+68|None|No shadow.
+UX_EY+69|Soft|The shadow NeOS ships.
+UX_EY+70|Deep|A stronger shadow, as if it stood higher.
+UX_EY+72|Normal|Writing in its usual size.
+UX_EY+73|Large|Larger writing everywhere.
+UX_EY+76|Earlier|One place to the left, or up.
+UX_EY+77|Later|One place to the right, or down.
+UX_EY+80|Narrower|One step narrower.
+UX_EY+81|Wider|One step wider.
+UX_EY+84|Less|One step less space inside.
+UX_EY+85|More|One step more space inside.
+UX_EY+88|Hide|Takes it off the screen. Undo brings it back.
+UX_EY+89|What it is in|Chooses the bar or window this is a part of.
+UX_EY+92-UX_EY+105|Opens this part of the card.

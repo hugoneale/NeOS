@@ -1958,3 +1958,90 @@ LT_S1|Attached
 LT_P0|Always shown
 LT_P1|Auto-hide
 LT_P2|Hidden
+LY_T0|Undo
+LY_T1|Redo
+LY_T2|Put back
+LY_T3|Move
+LY_T4|Size
+LY_T5|Room
+LY_T6|Hide
+LY_T7|Colour
+LY_T8|Shape
+LY_T9|See-through
+LY_T10|Text
+LY_T11|Shadow
+LY_T12|Bars
+LY_NOREDO|Nothing was taken back
+LY_NOBAR|Not for a whole bar
+LY_NOWIN|Drag its title bar or its edges
+LY_NOPART|Press a part of it first
+LY_NOBTN|Buttons keep their place
+LY_HINT|Say it: dark blue and round
+LY_HINT1|Say it: hide
+LY_HINT2|Say it: calmer and violet
+LY_DID|Done. Undo takes it back.
+LY_MENU|Menu
+LY_BTN|Button
+LY_PART|Part
+LY_A0|The whole desktop
+LY_A1|This bar, or both of them
+LY_A2|This window, or all of them
+LY_A3|This menu, or all of them
+LY_A4|This button, or all of them
+LY_A5|Drag it, or use these
+LY_K0|Both bars
+LY_K1|All windows
+LY_K2|All menus
+LY_K3|All buttons
+LY_G0|Place
+LY_G1|Shows
+LY_G2|Colour
+LY_G3|Shape
+LY_G4|Corners
+LY_G5|Size
+LY_G6|Shows
+LY_G7|See-through
+LY_G8|Shadow
+LY_G9|Text size
+LY_G10|Order
+LY_G11|Width
+LY_G12|Room inside
+LY_G13|On the screen
+LY_P0|Always
+LY_P1|Auto-hide
+LY_P2|Hidden
+LY_F0|Square
+LY_F1|Soft
+LY_F2|Round
+LY_F3|Pill
+LY_Z0|Small
+LY_Z1|Medium
+LY_Z2|Large
+LY_W0|Icon
+LY_W1|Word
+LY_W2|Both
+LY_D0|None
+LY_D1|Soft
+LY_D2|Deep
+LY_X0|Normal
+LY_X1|Large
+LY_O0|Earlier
+LY_O1|Later
+LY_O2|Narrower
+LY_O3|Wider
+LY_O4|Less
+LY_O5|More
+LY_O6|Hide
+LY_O7|What it is in
+LY_C0|Pale
+LY_C1|Charcoal
+LY_C2|Dark blue
+LY_C3|Green
+LY_C4|Violet
+LY_C5|Red
+LY_C6|Your own
+LY_ASIS|As it ships
+LY_READ|Easy to read, 
+LY_TO1| to 1
+LY_R0|Writing is picked to suit the colour.
+LY_R1|As clear as the writing allows.

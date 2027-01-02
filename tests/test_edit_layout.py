@@ -8,9 +8,9 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); sys.pa
 import shot
 data = open('build/assets.bin', 'rb').read(); fails = 0
 CTL, NET, VOL, BELL, POWER, LT = 320, 321, 340, 301, 36, 880
-src = ''.join(open(f'shell/{f}.p').read() for f in ('desk', 'ux', 'latui'))
+src = ''.join(open(f'shell/{f}.p').read() for f in ('desk', 'ux', 'latui', 'edit'))
 def const(n): return int(re.search(rf'const {n} (\d+)', src)[1])
-CTL, NET, VOL, BELL, LT = (const(n) for n in ('UX_CTL', 'UX_NET', 'UX_VOL', 'UX_BELL', 'UX_LT'))
+CTL, NET, VOL, BELL, LT = (const(n) for n in ('UX_CTL', 'UX_NET', 'UX_VOL', 'UX_BELL', 'UX_EY'))
 def F(n): return ['T', 'R'] * n
 def key(c): return [f'K {c} 0'] + F(2)
 def drag(x0, y0, x1, y1): return [f'M {x0} {y0}'] + F(1) + [f'D {x0} {y0}'] + F(1) + [q for i in range(1, 11) for q in (f'M {x0 + (x1 - x0) * i // 10} {y0 + (y1 - y0) * i // 10}', 'T', 'R')] + F(16) + [f'U {x1} {y1}'] + F(25)

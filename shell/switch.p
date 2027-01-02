@@ -941,7 +941,7 @@ fn ov_click k:i64 -> i64
     id = 0
   end
   if o == OV_MENU
-    if (id - UX_LT) u< LT_ALL
+    if ey_is(id) != 0
       ; the bar of Edit layout: it is about what was chosen in the menu
       ret 0
     end

@@ -59,6 +59,7 @@ const UL_CARRY 24
 const UL_TIPPG 48
 const UL_TIP 49
 const UL_TIPA 50
+const UL_BST 51        ; where a button is, while the layout is edited (bst_mark)
 const UA_AGAIN 1
 const UA_CLOSE 2
 ; per window 16 words; then what happened to it and is not sent yet: 128 events of 4 words, so that what is typed while a
@@ -358,6 +359,21 @@ fn ua_corner x:i64 y:i64 wh:i64 col:i64 co:i64
   end
 endfn
 
+; the same for corners of radius r, other than the 14 they ship with
+fn ua_round x:i64 y:i64 wh:i64 cs:i64 r:i64
+  w = wh >> 32
+  h = wh & 0xffffffff
+  col = cs & 0xffffff
+  rrect(x, y, w, h - r, pk(0, col, 256))
+  for j 0 r
+    d = r * 2 - j * 2 - 1
+    s = r * 16 - isqrt(4 * r * r - d * d) * 8
+    i = (imax(s, 0) + 15) / 16
+    x0 = x + ((cs >> 24) & 1) * i
+    x1 = x + w - ((cs >> 25) & 1) * i
+    rrect(x0, y + h - r + (r - 1 - j), x1 - x0, 1, pk(0, col, 256))
+  end
+endfn
 fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
   st = ua_get(win, UA_ST)
   if st == US_NONE
@@ -450,6 +466,9 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
       box = 1
     end
     if what == UL_TIPA
+      box = 1
+    end
+    if what == UL_BST
       box = 1
     end
     if what == UL_PIX
@@ -554,7 +573,12 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
           end
         end
         if co != 0
-          ua_corner(x + ex, y + ey, (ew << 32) | eh, ua_col(c & 0x1ffffff), co)
+          sr = sheet_r(h)
+          if sr == 14
+            ua_corner(x + ex, y + ey, (ew << 32) | eh, ua_col(c & 0x1ffffff), co)
+          else
+            ua_round(x + ex, y + ey, (ew << 32) | eh, ua_col(c & 0x1ffffff) | co << 24, imin(sr, eh))
+          end
         else
           rrect(x + ex, y + ey, ew, eh, pk(rd, ua_col(c & 0x1ffffff), al))
         end
@@ -567,6 +591,9 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
       end
       if what == UL_TIPA
         tip_area(imin(ax & 511, 400), x + ex, y + ey, ew, eh)
+      end
+      if what == UL_BST
+        bst_mark(imin(ax & 1023, 998), x + ex, y + ey, ew | (c & 1) << 32)
       end
       if what == UL_TIPPG
         tip_page(ax & 63)

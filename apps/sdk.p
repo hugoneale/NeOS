@@ -175,6 +175,25 @@ fn sets_init
   t.u64[S_SOON] = 1
 endfn
 
+; contrast of two colours in tenths: 45 is what text needs
+fn lk_contrast a:i64 b:i64 -> i64
+  x = lk_lum(a) + 500
+  y = lk_lum(b) + 500
+  ret imax(x, y) * 10 / imin(x, y)
+endfn
+
+; luminance times 10000, with the screen's curve taken as x^2.2 between x^2 and x^3
+fn lk_ch c:i64 -> i64
+  c = c * 1000 / 255
+  s = c * c / 1000
+  q = s * c / 1000
+  ret (s * 8 + q * 2) / 10
+endfn
+
+fn lk_lum c:i64 -> i64
+  ret (lk_ch((c >> 16) & 255) * 2126 + lk_ch((c >> 8) & 255) * 7152 + lk_ch(c & 255) * 722) / 1000
+endfn
+
 ; ---------------------------------------------------------------- theme
 fn th_dark -> i64
   ret st_dark()
@@ -1083,11 +1102,12 @@ fn pill x:i64 y:i64 w:i64 h:i64 r:i64
 endfn
 
 fn btn_box x:i64 y:i64 w:i64 h:i64 hot:i64
+  r = btn_r(0, h)
   if hot != 0
-    rrect(x, y + 1, w, h, pk(8, 0x30121a, 40))
-    rrect(x, y, w, h, pk(8, th_acc(), 256))
+    rrect(x, y + 1, w, h, pk(r, 0x30121a, 40))
+    rrect(x, y, w, h, pk(r, th_acc(), 256))
   else
-    lifted(x, y, w, h, 8)
+    lifted(x, y, w, h, r)
   end
 endfn
 
@@ -1123,54 +1143,127 @@ fn segs id:i64 x:i64 y:i64 nw:i64 kc:i64
   end
 endfn
 
-; glass button with an app-string label (hot_set(1) first for the accent look)
-fn btn id:i64 x:i64 y:i64 w:i64 k:i64
+; how a button looks when the person gave it a look of its own in Edit layout (bst_get: shell/style.p, prog/sdk.p): the kinds of change, LP_ there
+const BS_FILL 7
+const BS_FORM 8
+const BS_DEEP 10
+const BS_SIZE 11
+const BS_SHOW 12
+; the radius of a button h high, from what was chosen (pixels + 1, 256 a pill) or the look's corners
+fn btn_r f:i64 h:i64 -> i64
+  if f == 0
+    ret imin(lk_or(LK_CORNER, 8), h / 2)
+  end
+  if f > 200
+    ret h / 2
+  end
+  ret imin(f - 1, h / 2)
+endfn
+; white or nearly black, whichever reads on c
+fn ink_on c:i64 -> i64
+  if lk_contrast(0xffffff, c) >= 45
+    ret 0xffffff
+  end
+  ret 0x120a0d
+endfn
+; the box of button id, 36 high where it ships, and the colour of what stands on it. both: it has a picture and a word
+fn btn_base id:i64 x:i64 y:i64 w:i64 both:i64 -> i64
   hot = hot_take()
-  btn_box(x, y, w, 36, hot)
+  bst_mark(id, x, y, w | both << 32)
+  fill = bst_get(id, BS_FILL)
+  form = bst_get(id, BS_FORM)
+  deep = bst_get(id, BS_DEEP)
+  z = bst_get(id, BS_SIZE)
+  h = 36
+  if z == 1
+    x += 4
+    y += 3
+    w -= 8
+    h = 30
+  end
+  if z == 3
+    x -= 2
+    y -= 2
+    w += 4
+    h = 40
+  end
   col = th_ink()
   if hot != 0
     col = 0xffffff
   end
-  dkc(F_BTN, x, w, y + 8, k, col)
+  r = btn_r(form, h)
+  if fill + deep == 0
+    if hot != 0
+      rrect(x, y + 1, w, h, pk(r, 0x30121a, 40))
+      rrect(x, y, w, h, pk(r, th_acc(), 256))
+    else
+      lifted(x, y, w, h, r)
+    end
+    ret col
+  end
+  if deep == 3
+    rrect(x - 2, y + 2, w + 4, h + 3, pk(r + 2, 0x30121a, 22))
+    rrect(x - 1, y + 2, w + 2, h + 1, pk(r + 1, 0x30121a, 34))
+  end
+  if deep != 1
+    rrect(x, y + 1, w, h, pk(r, 0x30121a, 40))
+  end
+  if fill != 0
+    rrect(x, y, w, h, pk(r, fill - 1, 256))
+    ret ink_on(fill - 1)
+  end
+  if hot != 0
+    rrect(x, y, w, h, pk(r, th_acc(), 256))
+  else
+    edged(x, y, w, h, r)
+  end
+  ret col
+endfn
+; the writing on button id: smaller on a small one
+fn btn_f id:i64 -> i64
+  if bst_get(id, BS_SIZE) == 1
+    ret F_SMALL
+  end
+  ret F_BTN
+endfn
+; glass button with an app-string label (hot_set(1) first for the accent look)
+fn btn id:i64 x:i64 y:i64 w:i64 k:i64
+  col = btn_base(id, x, y, w, 0)
+  dkc(btn_f(id), x, w, y + 8, k, col)
   hit(id, x, y, w, 36)
 endfn
 
 ; button with an icon before its word: ki = icon << 16 | string
 fn btni id:i64 x:i64 y:i64 w:i64 ki:i64
-  hot = hot_take()
-  btn_box(x, y, w, 36, hot)
-  col = th_ink()
-  if hot != 0
-    col = 0xffffff
+  col = btn_base(id, x, y, w, 1)
+  show = bst_get(id, BS_SHOW)
+  if show == 1
+    ic(ki >> 16, x + (w - 18) / 2, y + 9, 18, col)
   end
-  ; the picture and the word stand in the middle together, as a word alone does
-  tx = x + imax((w - 24 - dkw(F_BTN, ki & 65535)) / 2, 6)
-  ic(ki >> 16, tx, y + 9, 18, col)
-  dk(F_BTN, tx + 24, y + 8, ki & 65535, col)
+  if show == 2
+    dkc(btn_f(id), x, w, y + 8, ki & 65535, col)
+  end
+  if show & 1 == (show >> 1) & 1
+    ; the picture and the word stand in the middle together, as a word alone does
+    f = btn_f(id)
+    tx = x + imax((w - 24 - dkw(f, ki & 65535)) / 2, 6)
+    ic(ki >> 16, tx, y + 9, 18, col)
+    dk(f, tx + 24, y + 8, ki & 65535, col)
+  end
   hit(id, x, y, w, 36)
 endfn
 
 ; a button that is a picture alone, as wide as it is asked to be
 fn btnv id:i64 x:i64 y:i64 w:i64 g:i64
-  hot = hot_take()
-  btn_box(x, y, w, 36, hot)
-  col = th_ink()
-  if hot != 0
-    col = 0xffffff
-  end
+  col = btn_base(id, x, y, w, 0)
   ic(g, x + (w - 18) / 2, y + 9, 18, col)
   hit(id, x, y, w, 36)
 endfn
 
 ; button with a dynamic label
 fn btns id:i64 x:i64 y:i64 w:i64 s:buf
-  hot = hot_take()
-  btn_box(x, y, w, 36, hot)
-  col = th_ink()
-  if hot != 0
-    col = 0xffffff
-  end
-  dsc(F_BTN, x, y + 8, s, fit(w, col))
+  col = btn_base(id, x, y, w, 0)
+  dsc(btn_f(id), x, y + 8, s, fit(w, col))
   hit(id, x, y, w, 36)
 endfn
 

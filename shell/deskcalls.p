@@ -332,6 +332,10 @@ fn ud_env pid:i64 b:buf -> i64
     b.u64[80 + i] = v
   end
   b.u64[148] = st_dark()
+  if le_looks() != 0
+    b.u64[149] = le_ver() + 1
+  end
+  b.u64[150] = lt_on()
   sty_off()
   for i 0 32
     b.u64[112 + i] = sys_get(i)
@@ -439,6 +443,38 @@ fn ud_lc_one kind:i64 c:i64 bg:i64 -> i64
   ret lc_strip(clamp(c, 0, 59))
 endfn
 
+; the looks the buttons of the program's window were given, for bst_get in prog/sdk.p. In high contrast colours and shadows are left out
+fn ud_bst pid:i64 o:buf -> i64
+  s = LS_BTN + wget(uw_of(pid), W_APP)
+  m = lec(6)
+  n = 0
+  for j 0 m
+    w = le_rec(j, 0)
+    k = 0xffffff
+    if w == s
+      k = le_rec(j, 1)
+      w = LS_KIND
+    else
+      if le_rec(j, 1) != OF_BTN
+        w = 0
+      end
+    end
+    a = le_rec(j, 2)
+    if ss_get(S_CONTRAST) != 0
+      if (a - LP_FILL) * (a - LP_DEEP) == 0
+        w = 0
+      end
+    end
+    if w == LS_KIND
+      if n < 128
+        o.u64[n * 2] = (k & 0xffffff) | a << 24
+        o.u64[n * 2 + 1] = le_rec(j, 3)
+        n += 1
+      end
+    end
+  end
+  ret n
+endfn
 ; of the look a program may set two values: the accent of its own (64: by its hue) and how far the colours follow the sound
 fn ud_lc_put k:i64 v:i64
   if k == 64

@@ -349,3 +349,5 @@ mds_play        mds_play           op     i<NAPPS               -> v
 mds_info        mds_info           op     i<400                 -> i
 # Media leaves the corner empty while a film plays and nobody touches anything (shell/mode.p)
 mds_bare        mds_bare           op     i<2                   -> v
+# the colours and forms its buttons were given in Edit layout (shell/style.p)
+d_bst           ud_bst             -      p o                   -> i

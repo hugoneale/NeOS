@@ -194,6 +194,44 @@ fn tbuf_w f:i64 s:buf -> i64
   ret dtw(f, s)
 endfn
 
+; the looks its buttons were given in Edit layout (shell/style.p): word 0 which state of them this is, 1 how many, then for each the button
+; (0 for all buttons), | the kind of change << 24, and how much. Asked for again when the desktop says there is another
+static BSTT 2064
+fn bst_get id:i64 what:i64 -> i64
+  if env(149) == 0
+    ret 0
+  end
+  t = static BSTT
+  if t.u64[0] != env(149)
+    b = static PLT
+    n = clamp(d_bst(b), 0, 128)
+    t.u64[1] = n
+    n = n * 2
+    for i 0 n
+      t.u64[2 + i] = b.u64[i]
+    end
+    t.u64[0] = env(149)
+  end
+  n = t.u64[1]
+  k = id | what << 24
+  all = 0
+  for i 0 n
+    if t.u64[2 + i * 2] == k
+      ret t.u64[3 + i * 2]
+    end
+    if t.u64[2 + i * 2] == what << 24 | 0xffffff
+      all = t.u64[3 + i * 2]
+    end
+  end
+  ret all
+endfn
+; while the layout is edited the desktop is told where the button is
+fn bst_mark id:i64 x:i64 y:i64 wp:i64
+  if env(150) != 0
+    pl_put(51 | (id << 32), x, y, (wp & 65535) << 16 | 36, wp >> 32)
+  end
+endfn
+
 fn hit id:i64 x:i64 y:i64 w:i64 h:i64
   pl_put(6 | (id << 32), x, y, (imin(w, 65535) << 16) | imin(h, 65535), 0)
 endfn
