@@ -27,18 +27,12 @@ and the recorder keeps every reading for up to an hour.
 
 ## The answers
 
-`prf_get(k, a, o)` fills `o` with 64-bit words and returns how many bytes: 0 when there is nothing yet.
+`prf_get(k, a, o)` fills `o` with 64-bit words and returns how many bytes: at most 4032, which is what a
+program can be given at once, and 0 when there is nothing yet.
 
-| k | What | Words |
-|---|---|---|
-| 0 | now | 32: version, number of the reading, seconds since the start, cores found, cores in use, MHz, busy share; a second: switches, interrupts, system calls, page faults; KiB: memory in all, taken, kernel, desktop, programs, file cache; drives: bytes read, written, share of the time waited for them, microseconds for an answer; bytes received, sent; pictures a second, their average time in microseconds, and of it drawing, putting together, sending; tenths of a percent of the screen that were painted, late pictures in the last minute, the slowest in microseconds, 1 when a graphics card draws |
-| 1 | cores | one word each: its own busy share, -1 when NeOS does not use it |
-| 2 | processes | how many, then 16 words each: kind, process number, generation, window, app, share, KiB, wake-ups and system calls a second, bytes of files a second, second it began, milliseconds of processor time, milliseconds its oldest event waits, microseconds of a picture that were spent on it, state |
-| 3 | a curve | `a` = which, and range << 8 (0 a minute, 1 ten, 2 an hour): 60 words, oldest first |
-| 4 | the last 64 pictures | how many, then drawing, putting together, sending and the window that took most |
-| 5 | events after number `a` | how many, how many were lost, then 8 words each: number, second, kind, whose kind and app, a value, two more |
-| 6 | the recorder | state, readings, bytes, lost, slow moments, own share, second it began, groups |
-| 7 | the record from byte `a` | 32-bit words: 16 of head (`PRF1`), then entries `tag \| words << 8`. Here "not measured" is 0, and the groups in the head say what was recorded |
+The words of every answer stand in `docs/APPS.md`, "What the Task Manager reads": 0 now, 1 the cores, 2 the processes, 3 a curve, 4 the last
+64 pictures, 5 what happened, 6 the recorder, 7 the record. In the record "not measured" is 0, because its words are 32 bits wide; the
+groups in its head say what was recorded.
 
 What kind and app mean: kind 0 is NeOS itself (app 0 the desktop, 1 network, 2 files, 3 sound, 4 USB, 5 kernel, 6 drives, 7 the language
 model), 1 a window the desktop draws itself, 2 a program, 3 an agent.

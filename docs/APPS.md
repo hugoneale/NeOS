@@ -356,7 +356,7 @@ the Task Manager, the System Monitor (`res_draw` in `apps/panels.p`) and the des
 
 ## What the Task Manager reads
 
-The performance monitor has two calls, and an image without one is built with `apps/perf_none.p`, whose answers are empty; then the pages show
+The performance monitor (`docs/PERFORMANCE.md` says how it measures) has two calls, and an image without one is built with `apps/perf_none.p`, whose answers are empty; then the pages show
 what the desktop knows by itself. `PRF=<file> tools/build_apps.sh` names the file that is built in instead. A program reaches them with
 `d_prf` and `d_prf_do` (right `sy`).
 
@@ -382,7 +382,7 @@ A word for each core found: its own busy share in tenths of a percent of that co
 
 Word 0 rows (at most 31). Then 16 words a row:
 0 kind (TKK_ of apps/tasks.p: 0 system, 1 window inside the desktop, 2 program, 3 agent) | 1 pid, or -1 | 2 generation | 3 window or 0
-4 app, agent, or for kind 0: 0 desktop, 1 network, 2 files, 3 sound, 4 USB, 5 kernel, 6 drive | 5 share | 6 KiB | 7 wake-ups | 8 system calls
+4 app, agent, or for kind 0: 0 desktop, 1 network, 2 files, 3 sound, 4 USB, 5 kernel, 6 drive, 7 the language model | 5 share | 6 KiB | 7 wake-ups | 8 system calls
 9 bytes asked of files, read and written | 10 second it started | 11 processor time since then, ms | 12 ms its oldest event has waited
 13 drawing time for a picture, microseconds | 14 state (0 minimised or asleep, 1 running, 2 waits for the user, 3 ended) | 15 free
 
@@ -414,7 +414,7 @@ Then pieces, each `tag | words << 8` and its words:
   interrupts, system calls, faults
 2 a process that was not idle in that reading: kind | app << 8 | pid << 16 | generation << 24, share, KiB, wake-ups, system calls, file bytes, draw microseconds
 3 an event: as k 5, words 1 to 7, second since it began
-A name is not in it: kind and app say it (the Task Manager knows the words).
+Not measured is 0 in the record; the groups in its head say what was asked for. A name is not in it: kind and app say it (the Task Manager knows the words).
 
 ### `prf_do(op, a)`
 
