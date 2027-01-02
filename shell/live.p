@@ -361,13 +361,13 @@ fn ani_menus fb:buf
   end
   if ov(0) == OV_CLIPS
     a = ani_from(AK_ONE | 25, 90, 256, 130)
-    ani_fade(cl_x() - 40, cl_y() - 40, CL_W + 80, cl_h() + 90, a)
+    ani_fade(cl_x() - 40, cl_y(CL_H) - 40, CL_W + 80, CL_H + 90, a)
     cl_draw()
     ani_fade_end()
   end
   if ov(0) == OV_EMOJI
     a = ani_from(AK_ONE | 26, 90, 256, 130)
-    ani_fade(cl_x() - 40, cl_y() - 40, CL_W + 80, cl_h() + 90, a)
+    ani_fade(cl_x() - 40, cl_y(EM_H) - 40, CL_W + 80, EM_H + 90, a)
     em_draw()
     ani_fade_end()
   end
