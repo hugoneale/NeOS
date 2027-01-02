@@ -50,17 +50,59 @@ motion the new layout is simply there.
 
 ## Edit layout
 
-Press the pencil beside the mark at the top left, or right-click the desktop, the top bar, the dock, a title bar or the Getting Started window, then Edit layout. Every element is outlined and padding is tinted. Drag to move,
-drag the right edge to resize; the bar below has Undo, Put back, Narrower, Wider, Less room, More room, Hide and Done. The arrow keys and
-Escape work too. An edit is a record beside the screen (surface, key, what, how much), laid over the list before it is solved. So it is solved
-like everything else, and Put back is always exact. `EF_LOCK` marks what no edit may touch: whatever asks for consent, and the bar itself.
+Press the pencil beside the mark at the top left, or right-click the desktop, the top bar, the dock, a title bar or the Getting Started window, then
+Edit layout. **Change this**, at the end of every menu of the right button, opens the same editor with what was pointed at chosen and its line ready.
+What is laid out is outlined. Drag a part to move it, drag its right edge to resize it; press a bare place of a bar, a window, a menu, or a button,
+to choose the whole of it. The editor is `shell/edit.p`; what is pressed and dragged on the desktop itself is `shell/latui.p`.
+
+| Part of the editor | What it does |
+|---|---|
+| The bar of tools | Undo, Redo, Put back; Move, Size, Room, Hide; Colour, Shape, See-through, Text, Shadow; Bars; the line; Done. A tool that the chosen thing cannot use is dimmed and its tip says why |
+| The card beside what is chosen | the choices for it, one group for each kind of change, each with the value it stands at. On a low screen only the group in use is open |
+| Only this, All windows (bars, menus, buttons), Everything | who a change is for |
+| The foot of the card | how well writing reads on it now, as a ratio |
+| "Say it" | a wish in words: `dark blue and round`, `hide it`, `make the dock green`, `undo`. The words are those of `apps/lookwords.txt` and `EY_WORDS`: no language model, nothing is sent |
+
+Keys: arrows move a part, Delete hides it, Ctrl+Z and Ctrl+Y undo and do again, Tab goes from tool to tool, Escape empties the line and then closes.
+
+An edit is a record beside the screen (surface, key, what, how much; `shell/latedit.p`), laid over the list before it is solved. So it is solved
+like everything else, and Put back is always exact: it is for the chosen thing, or for everything when nothing is chosen. 256 steps can be undone. What is
+changed by one press or one sentence is one step, also when it is the whole look (`le_hold`, `LP_LOOK`). `EF_LOCK` marks what no edit may touch:
+whatever asks for consent, and the editor itself.
 
 The records are kept as text, `layout.txt` beside `tiles.txt`, four numbers a line. NeOS looks at it once a second, so a change written by
 another hand shows at once. Anything in it that no hand could have done is passed over.
 
+### Colour, shape and shadow
+
+These are records too. A thing is looked up under its own surface and key, then under its kind (`LS_KIND` 206: 1 bars, 2 windows, 3 menus,
+4 buttons), and then it is as it ships (`sty_get`, `shell/style.p`).
+
+| Kind of change | Number | Values |
+|---|---|---|
+| `LP_FILL` | 7 | the colour + 1 |
+| `LP_FORM` | 8 | the corner in px + 1; 256 is a pill |
+| `LP_CLEAR` | 9 | how see-through, percent + 1. A sheet is never clearer than its writing can bear over what is behind it (`sty_a`) |
+| `LP_DEEP` | 10 | 1 no shadow, 2 soft, 3 deep |
+| `LP_SIZE` | 11 | buttons: 1 small, 2 medium, 3 large |
+| `LP_SHOW` | 12 | buttons: 1 icon, 2 word, 3 both |
+
+Windows are `LS_APPW` 207 with the app's number, buttons `LS_BTN` 2000 + the app, menus the surfaces of their entries with the key `KEY_ALL`.
+
+Whoever draws a sheet says whose it is: `sty_on(surface, key, kind)` before and `sty_off()` after. In between, the colours of the interface
+(`lk`, `th_ink`, `st_dark` and what is built on them) are those of a sheet grown from the chosen colour (`sty_grow`): a light one keeps a tint of it
+and the full colour goes to what is pressed, a dark one is a dark shade of it, and the writing is moved until it reads at 7 to 1, and 4.5 for quiet words.
+So an app needs nothing for it. A button is coloured itself, and its words turn black or white. High contrast passes colour, see-through and shadow by.
+
+Programs outside the kernel get the same: the desktop tells them whether their sheet is dark and sends the looks of their buttons
+(`d_bst` in `prog/desk.txt`), and they draw again when those change.
+
+**Everything** changes the theme itself, through the numbers of `apps/look.txt`. **Text size** is one for the whole desktop: on Large the four small
+sizes are drawn and measured with letters 2 px larger on the same baseline (`txt_big`, `boot/gfx.p`), and what is laid out makes room by itself.
+
 ### The two bars
 
-The bar of Edit layout has a row for the top bar and one for the dock, with two choices each: **Floating** or **Attached** to the edge, and
+Press a bar, or Bars among the tools, which goes from one bar to the other. Its card has two choices of its own: **Floating** or **Attached** to the edge, and
 **Always shown**, **Auto-hide** or **Hidden**. They are changes like any other, on a surface of their own (`LS_BARS` 204, key 1 the top bar, 2 the
 dock: `LP_PLACE` 1 is attached, `LP_HIDE` 1 hides by itself, 2 is hidden), so Undo, Put back and `layout.txt` hold for them.
 
