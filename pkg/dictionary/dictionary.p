@@ -481,7 +481,9 @@ fn dct_kind c:i64 -> i64
 endfn
 
 ; the field and the list at the left, 290 wide; n rows
-fn dct_side win:i64 x:i64 y:i64 h:i64 n:i64
+fn dct_side win:i64 x:i64 y:i64 h:i64 wn:i64
+  sw = wn >> 32
+  n = wn & 0xffffffff
   ink = th_ink()
   mut = th_muted()
   q = static DCT_Q
@@ -493,12 +495,12 @@ fn dct_side win:i64 x:i64 y:i64 h:i64 n:i64
   if as_get(win, DCT_MODE) == 0
     foc = 1
   end
-  evd_field(x + 16, top, 258, qs, as_get(win, DCT_QC) << 1 | foc)
+  evd_field(x + 16, top, sw - 33, qs, as_get(win, DCT_QC) << 1 | foc)
   if qn == 0
-    dk(F_SMALL, x + 36, top + 9, AT_DCT_SEARCH, mut)
+    fm_word(F_SMALL, x + 36, top + 9, AT_DCT_SEARCH, fit(sw - 60, mut))
   end
-  hit(1, x + 16, top, 258, 36)
-  sep(x + 1, top + 47, 289)
+  hit(1, x + 16, top, sw - 33, 36)
+  sep(x + 1, top + 47, sw - 2)
   ly = top + 54
   low = y + h - 12
   vis = imax((low - ly) / 34, 1)
@@ -514,13 +516,13 @@ fn dct_side win:i64 x:i64 y:i64 h:i64 n:i64
       if j == sel
         on = 1
       end
-      row_bg(x + 16, ry, 258, 32, on)
+      row_bg(x + 16, ry, sw - 33, 32, on)
       v = dct_row(win, j)
-      dct_word(v, x + 28, ry + 5, fit(200, ink))
+      dct_word(v, x + 28, ry + 5, fit(sw - 91, ink))
       if v >> 32 != 0
-        rrect(x + 256, ry + 12, 8, 8, pk(4, pu_bar(PU_TEAL), 256))
+        rrect(x + sw - 35, ry + 12, 8, 8, pk(4, pu_bar(PU_TEAL), 256))
       end
-      hit(100 + r, x + 16, ry, 258, 32)
+      hit(100 + r, x + 16, ry, sw - 33, 32)
     end
   end
   if n == 0
@@ -528,9 +530,9 @@ fn dct_side win:i64 x:i64 y:i64 h:i64 n:i64
   end
   if n > vis
     bh = imax((low - ly) * vis / n, 24)
-    rrect(x + 283, ly + (low - ly - bh) * tp / imax(n - vis, 1), 4, bh, pk(2, mut, 120))
+    rrect(x + sw - 8, ly + (low - ly - bh) * tp / imax(n - vis, 1), 4, bh, pk(2, mut, 120))
   end
-  rrect(x + 290, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
+  rrect(x + sw - 1, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
 endfn
 
 ; the word of row value v (dct_row) at (x, y) in the body font, cut to the width in wc; returns the place after its bar
@@ -644,9 +646,17 @@ fn dct_draw win:i64 x:i64 y:i64 w:i64 h:i64
   mut = th_muted()
   dct_unpack()
   n = dct_find(win)
-  dct_side(win, x, y, h, n)
-  px = x + 318
-  pw = w - 346
+  fm_beside(A_DICTIONARY << 16 | 291, win, x, y, w, h)
+  i = fm_at(1)
+  if fm_w(i) != 0
+    dct_side(win, fm_x(i), y, h, fm_w(i) << 32 | n)
+  end
+  i = fm_at(2)
+  px = fm_x(i) + 27
+  pw = fm_w(i) - 55
+  if pw <= 0
+    ret
+  end
   mode = as_get(win, DCT_MODE)
   if mode != 0
     dct_form(win, px, y, pw)

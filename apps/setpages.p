@@ -1638,7 +1638,7 @@ fn sy_tree win:i64 w:i64 h:i64
   ; the names beside the pictures, whole, as long as the page has enough beside them
   least = 36
   if w >= 760
-    least = 190
+    least = 220
   end
   r = el_open(EK_ROW, 0x10101)
   side = el_open(EK_COL, 0x10102)

@@ -211,17 +211,10 @@ fn fnt_draw_add win:i64 x:i64 y:i64 w:i64 h:i64
   end
 endfn
 
-fn fnt_draw win:i64 x:i64 y:i64 w:i64 h:i64
+fn fnt_families win:i64 x:i64 y:i64 sw:i64 h:i64
   b = static FNT_B
-  u = static FNT_S
-  tt_frame()
   ink = th_ink()
   mut = th_muted()
-  if as_get(win, FNT_VIEW) == 1
-    fnt_draw_add(win, x, y, w, h)
-    ret
-  end
-  ; the families, each written in itself
   dk(F_SMALL, x + 24, y + 58, AT_FNT_LIST, mut)
   nf = tt_families()
   sel = as_get(win, FNT_SEL)
@@ -236,24 +229,50 @@ fn fnt_draw win:i64 x:i64 y:i64 w:i64 h:i64
       if k == sel
         on = 1
       end
-      row_bg(x + 16, ry, 236, 36, on)
+      row_bg(x + 16, ry, sw - 33, 36, on)
       n = tt_fam_name(k, b)
       s = slice b 0 n
       fu = tt_pick(k, 0)
-      n = tt_cut(fu, 18, s, 212)
+      n = tt_cut(fu, 18, s, sw - 57)
       s = slice b 0 n
       tt_text(fu, 18, ((x + 28) << 16) | (ry + 24), s, ink)
-      hit(100 + k, x + 16, ry, 236, 36)
+      hit(100 + k, x + 16, ry, sw - 33, 36)
     end
   end
-  btn(1, x + 16, y + h - 56, 236, AT_FNT_ADD)
-  rrect(x + 268, y + 56, 1, h - 72, pk(0, th_line(), 256))
+  btn(1, x + 16, y + h - 56, sw - 33, AT_FNT_ADD)
+  rrect(x + sw - 1, y + 56, 1, h - 72, pk(0, th_line(), 256))
+endfn
+fn fnt_draw win:i64 x:i64 y:i64 w:i64 h:i64
+  b = static FNT_B
+  u = static FNT_S
+  tt_frame()
+  ink = th_ink()
+  mut = th_muted()
+  if as_get(win, FNT_VIEW) == 1
+    fnt_draw_add(win, x, y, w, h)
+    ret
+  end
+  ; the families, each written in itself
+  fm_beside(A_FONTBOOK << 16 | 269, win, x, y, w, h)
+  i = fm_at(1)
+  sw = fm_w(i)
+  if sw != 0
+    fnt_families(win, fm_x(i), y, sw, h)
+  end
+  nf = tt_families()
+  sel = as_get(win, FNT_SEL)
   if nf == 0
     ret
   end
   ; the chosen family
-  rx = x + 296
-  rw = w - 296 - 28
+  i = fm_at(2)
+  rx = fm_x(i) + 27
+  rw = fm_w(i) - 55
+  if rw <= 0
+    ret
+  end
+  x = fm_x(i)
+  w = fm_w(i)
   st = as_get(win, FNT_STYLE)
   fu = tt_pick(sel, st)
   n = tt_fam_name(sel, b)
@@ -267,7 +286,7 @@ fn fnt_draw win:i64 x:i64 y:i64 w:i64 h:i64
     k = AT_FNT_YOURS
   end
   tw = dk(F_SMALL, rx, y + 114, k, mut)
-  segs(10, rx, y + 146, (4 << 32) | 112, (AT_FNT_REG << 8) | st)
+  segs(10, rx, y + 146, (4 << 32) | imin(112, rw / 4), (AT_FNT_REG << 8) | st)
   if fu >> 8 != 0
     dk(F_SMALL, rx, y + 190, AT_FNT_MADE, mut)
   end

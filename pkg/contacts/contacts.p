@@ -845,7 +845,7 @@ fn ctc_face i:i64 x:i64 y:i64 sf:i64
 endfn
 
 ; the search and the list: 290 wide
-fn ctc_side win:i64 x:i64 y:i64 h:i64
+fn ctc_side win:i64 x:i64 y:i64 sw:i64 h:i64
   ink = th_ink()
   mut = th_muted()
   q = static CTC_Q
@@ -858,13 +858,13 @@ fn ctc_side win:i64 x:i64 y:i64 h:i64
   if as_get(win, CTC_FOCUS) == 0
     foc = 1
   end
-  evd_field(x + 16, top, 258, qs, as_get(win, CTC_QC) << 1 | foc)
+  evd_field(x + 16, top, sw - 33, qs, as_get(win, CTC_QC) << 1 | foc)
   if qn == 0
-    dk(F_SMALL, x + 36, top + 9, AT_CTC_SEARCH, mut)
+    fm_word(F_SMALL, x + 36, top + 9, AT_CTC_SEARCH, fit(sw - 60, mut))
   end
-  hit(4, x + 16, top, 258, 36)
-  segs(2, x + 16, top + 46, 2 << 32 | 129, AT_CTC_ALL << 8 | as_get(win, CTC_FAVO))
-  sep(x + 1, top + 91, 289)
+  hit(4, x + 16, top, sw - 33, 36)
+  segs(2, x + 16, top + 46, 2 << 32 | ((sw - 33) / 2), AT_CTC_ALL << 8 | as_get(win, CTC_FAVO))
+  sep(x + 1, top + 91, sw - 2)
   ly = top + 98
   low = y + h - 62
   vis = imax((low - ly) / 54, 1)
@@ -891,13 +891,13 @@ fn ctc_side win:i64 x:i64 y:i64 h:i64
       if i == sel
         on = 1
       end
-      row_bg(x + 10, ry, 270, 50, on)
+      row_bg(x + 10, ry, sw - 21, 50, on)
       ctc_face(i, x + 18, ry + 7, 36 << 32 | F_ROWT)
       m = ctc_len(i, 0)
       at = i * CTC_SLOT
       if m > 0
         t = slice d at m
-        dtf(F_BODY, x + 64, ry + 5, t, fit(186, ink))
+        dtf(F_BODY, x + 64, ry + 5, t, fit(sw - 105, ink))
       else
         dk(F_BODY, x + 64, ry + 5, AT_CTC_NONAME, mut)
       end
@@ -912,11 +912,11 @@ fn ctc_side win:i64 x:i64 y:i64 h:i64
       m = ctc_len(i, k)
       at = i * CTC_SLOT + ctc_off(k)
       t = slice d at m
-      dtf(F_SMALL, x + 64, ry + 27, t, fit(186, mut))
+      dtf(F_SMALL, x + 64, ry + 27, t, fit(sw - 105, mut))
       if ctc_len(i, 7) != 0
-        rrect(x + 262, ry + 21, 8, 8, pk(4, th_acc(), 256))
+        rrect(x + sw - 29, ry + 21, 8, 8, pk(4, th_acc(), 256))
       end
-      hit(100 + r, x + 10, ry, 270, 50)
+      hit(100 + r, x + 10, ry, sw - 21, 50)
     end
   end
   if n == 0
@@ -924,14 +924,14 @@ fn ctc_side win:i64 x:i64 y:i64 h:i64
     if ctc_g(0) == 0
       k = AT_CTC_EMPTY
     end
-    dk(F_SMALL, x + 20, ly + 10, k, mut)
+    fm_word(F_SMALL, x + 20, ly + 10, k, fit(sw - 30, mut))
   end
   if n > vis
     bh = imax((low - ly) * vis / n, 24)
-    rrect(x + 283, ly + (low - ly - bh) * tp / imax(n - vis, 1), 4, bh, pk(2, mut, 120))
+    rrect(x + sw - 8, ly + (low - ly - bh) * tp / imax(n - vis, 1), 4, bh, pk(2, mut, 120))
   end
-  btni(1, x + 16, y + h - 52, 258, 28 << 16 | AT_CTC_NEW)
-  rrect(x + 290, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
+  btni(1, x + 16, y + h - 52, sw - 33, 28 << 16 | AT_CTC_NEW)
+  rrect(x + sw - 1, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
 endfn
 
 ; contact i at the right: from x, w wide
@@ -999,9 +999,17 @@ fn ctc_draw win:i64 x:i64 y:i64 w:i64 h:i64
     as_set(win, CTC_SEL, 0)
     as_set(win, CTC_FOCUS, 0)
   end
-  ctc_side(win, x, y, h)
-  px = x + 314
-  pw = w - 338
+  fm_beside(A_CONTACTS << 16 | 291, win, x, y, w, h)
+  i = fm_at(1)
+  if fm_w(i) != 0
+    ctc_side(win, fm_x(i), y, fm_w(i), h)
+  end
+  i = fm_at(2)
+  px = fm_x(i) + 23
+  pw = fm_w(i) - 47
+  if pw <= 0
+    ret
+  end
   i = as_get(win, CTC_SEL) - 1
   if i >= 0
     ctc_card_draw(win, i, px, y, pw)

@@ -453,15 +453,74 @@ fn pho_count n:i64 -> i64
   ret m + kn
 endfn
 
-fn pho_draw win:i64 x:i64 y:i64 w:i64 h:i64
+; where everything is (apps/frame.p): 1 the albums, the tools, 4 how many there are, 5 the pages of small pictures, 3 the pictures
+fn pho_tree win:i64 w:i64
+  n = as_get(win, PHO_N)
+  fm_begin()
+  r = el_open(EK_ROW, 255)
+  el_pad(r, 0, 0, 0)
+  i = fm_part(1, clamp(w / 4, 110, 180), 180, 100)
+  el(i, EC_MAXW, 260)
+  el(i, EC_GROWY, 1)
+  i = el_open(EK_COL, 2)
+  el_pad(i, 4, 3, 3)
+  el(i, EC_GROW, 1)
+  i = fm_tools()
+  if as_get(win, PHO_MODE) == 1
+    i = fm_word_tool(1, 110, 84 << 16 | AT_PHO_BACK, 0)
+    i = fm_word_tool(2, 96, 85 << 16 | AT_PHO_PREV, 0)
+    i = fm_word_tool(3, 70, 86 << 16 | AT_PHO_NEXT, 0)
+    k = 42 << 16 | AT_PHO_PLAY
+    if as_get(win, PHO_PLAYS) != 0
+      k = 41 << 16 | AT_PHO_STOP
+    end
+    i = fm_word_tool(4, 104, k, as_get(win, PHO_PLAYS))
+    el(i, EC_RANK, 4)
+    i = fm_word_tool(5, 120, 28 << 16 | AT_PHO_PAINT, 0)
+    el(i, EC_RANK, 5)
+    k = 31 << 16 | AT_PHO_DEL
+    if as_get(win, PHO_SURE) != 0
+      k = AT_PHO_SURE
+    end
+    i = fm_word_tool(6, 140, k, as_get(win, PHO_SURE))
+    ; this picture as the desktop's background, or the theme's own again
+    k = AT_PHO_WALL
+    on = 0
+    if n > 0
+      if ss_get(S_WALLPIC) == pho_file(as_get(win, PHO_SEL))
+        k = AT_PHO_NOWALL
+        on = 1
+      end
+    end
+    i = fm_word_tool(15, 80, 27 << 16 | k, on)
+    el(i, EC_RANK, 6)
+  else
+    i = fm_part(4, 90, 140, 36)
+    el(i, EC_GROW, 1)
+    el(i, EC_RANK, 5)
+    if as_get(win, PHO_PER) > 0
+      if n > as_get(win, PHO_PER)
+        i = fm_part(5, 150, 150, 36)
+      end
+    end
+    i = fm_word_tool(4, 104, 42 << 16 | AT_PHO_PLAY, 0)
+  end
+  el_close()
+  i = fm_part(3, 176, 600, 156)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  i = fm_part(6, 176, 600, 24)
+  el(i, EC_GROW, 1)
+  el_close()
+  el_close()
+endfn
+fn pho_albums win:i64 x:i64 top:i64 sw:i64
   ink = th_ink()
   mut = th_muted()
   b = static PHO_B
-  n = as_get(win, PHO_N)
-  top = y + TITLEH + 10
   ; the albums down the left side
   d = static PHO_D
-  dk(F_SMALL, x + 16, top + 6, AT_PHO_ALBUMS, mut)
+  fm_word(F_SMALL, x + 16, top + 6, AT_PHO_ALBUMS, fit(sw - 20, mut))
   cur = as_get(win, PHO_CUR)
   nd = as_get(win, PHO_NDIR)
   nd1 = nd + 1
@@ -475,51 +534,47 @@ fn pho_draw win:i64 x:i64 y:i64 w:i64 h:i64
     if dir == cur
       sel = 1
     end
-    row_bg(x + 16, ry, 160, 32, sel)
+    row_bg(x + 16, ry, sw - 20, 32, sel)
     if i == 0
       dk(F_BODY, x + 28, ry + 5, AT_PHO_ALL, ink)
     else
       nn = vfs_name(dir, b)
       ns = slice b 0 nn
-      fw = dtf(F_BODY, x + 28, ry + 5, ns, fit(136, ink))
+      fw = dtf(F_BODY, x + 28, ry + 5, ns, fit(sw - 44, ink))
     end
-    hit(20 + i, x + 16, ry, 160, 32)
+    hit(20 + i, x + 16, ry, sw - 20, 32)
   end
-  gx = x + 196
-  gw = w - 196 - 16
+endfn
+fn pho_draw win:i64 x:i64 y:i64 w:i64 h:i64
+  ink = th_ink()
+  mut = th_muted()
+  b = static PHO_B
+  n = as_get(win, PHO_N)
+  top = y + TITLEH + 10
+  pho_tree(win, w)
+  fm_solve(A_PHOTOS, x, y + TITLEH, w, h - TITLEH)
+  fm_draw(A_PHOTOS, win)
+  i = fm_at(1)
+  sw = fm_w(i)
+  if sw != 0
+    pho_albums(win, fm_x(i), top, sw)
+  end
+  i = fm_at(3)
+  gx = fm_x(i)
+  gw = fm_w(i)
+  top = fm_y(i)
+  low = top + fm_h(i)
+  if gw == 0
+    ret
+  end
   if as_get(win, PHO_ROOT) == 0
     dk(F_BODY, gx, top + 60, AT_PHO_NODIR, mut)
     ret
   end
   if as_get(win, PHO_MODE) == 1
     ; one picture
-    btn(1, gx, top, 110, AT_PHO_BACK)
-    btn(2, gx + 118, top, 96, AT_PHO_PREV)
-    btn(3, gx + 222, top, 70, AT_PHO_NEXT)
-    k = AT_PHO_PLAY
-    if as_get(win, PHO_PLAYS) != 0
-      k = AT_PHO_STOP
-      hot_set(1)
-    end
-    btn(4, gx + 300, top, 104, k)
-    btn(5, gx + 412, top, 120, AT_PHO_PAINT)
-    k = AT_PHO_DEL
-    if as_get(win, PHO_SURE) != 0
-      k = AT_PHO_SURE
-      hot_set(1)
-    end
-    btn(6, gx + 540, top, 140, k)
-    ; this picture as the desktop's background, or the theme's own again
-    k = AT_PHO_WALL
-    if n > 0
-      if ss_get(S_WALLPIC) == pho_file(as_get(win, PHO_SEL))
-        k = AT_PHO_NOWALL
-        hot_set(1)
-      end
-    end
-    btn(15, gx + 688, top, 80, k)
-    sy = top + 48
-    sh = y + h - 52 - sy
+    sy = top
+    sh = imax(low - sy, 40)
     rrect(gx, sy, gw, sh, pk(8, th_deep(), 235))
     ino = pho_file(as_get(win, PHO_SEL))
     pho_show(win, ino)
@@ -536,24 +591,31 @@ fn pho_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
     nn = vfs_name(ino, b)
     ns = slice b 0 nn
-    cwid = dt(F_SMALL, gx + 4, y + h - 38, ns, mut)
+    i = fm_at(6)
+    fy = fm_y(i)
+    if fm_w(i) == 0
+      ret
+    end
+    dtf(F_SMALL, gx + 4, fy, ns, fit(imax(gw - 90, 20), mut))
     m = uw_utoa(b, 0, as_get(win, PHO_SEL) + 1)
     b[m] = 32
     b[m + 1] = 47
     b[m + 2] = 32
     m = uw_utoa(b, m + 3, n)
     ps = slice b 0 m
-    dsr(F_SMALL, x + w - 20, y + h - 38, ps, mut)
+    dsr(F_SMALL, gx + gw - 4, fy, ps, mut)
     ret
   end
   ; the small pictures
   m = pho_count(imax(n, 0))
   cs = slice b 0 m
-  cwid = dt(F_BODY, gx, top + 7, cs, ink)
-  btn(4, x + w - 16 - 104, top, 104, AT_PHO_PLAY)
-  gy = top + 48
+  i = fm_at(4)
+  if fm_w(i) != 0
+    dtf(F_BODY, fm_x(i), fm_y(i) + 7, cs, fit(fm_w(i), ink))
+  end
+  gy = top
   cols = clamp(gw / 176, 1, 6)
-  rows = imax((y + h - 44 - gy) / 156, 1)
+  rows = imax((low - gy) / 156, 1)
   per = imin(cols * rows, PHO_MAXP)
   if per != as_get(win, PHO_PER)
     as_set(win, PHO_PER, per)
@@ -571,19 +633,20 @@ fn pho_draw win:i64 x:i64 y:i64 w:i64 h:i64
   page = as_get(win, PHO_PAGE)
   pages = (n + per - 1) / per
   if pages > 1
-    bk = static PHO_B
-    bk[0] = 60
-    m1 = slice bk 0 1
-    btns(7, x + w - 16 - 104 - 170, top, 40, m1)
-    bk[0] = 62
-    btns(8, x + w - 16 - 104 - 60, top, 40, m1)
-    m = uw_utoa(b, 0, page + 1)
-    b[m] = 32
-    b[m + 1] = 47
-    b[m + 2] = 32
-    m = uw_utoa(b, m + 3, pages)
-    ps = slice b 0 m
-    dsc(F_SMALL, x + w - 16 - 104 - 126, top + 10, ps, fit(62, mut))
+    i = fm_at(5)
+    if fm_w(i) != 0
+      px = fm_x(i)
+      py = fm_y(i)
+      btnv(7, px, py, 40, 85)
+      btnv(8, px + 110, py, 40, 86)
+      m = uw_utoa(b, 0, page + 1)
+      b[m] = 32
+      b[m + 1] = 47
+      b[m + 2] = 32
+      m = uw_utoa(b, m + 3, pages)
+      ps = slice b 0 m
+      dsc(F_SMALL, px + 44, py + 10, ps, fit(62, mut))
+    end
   end
   s = static PHO_S
   first = page * per
@@ -612,10 +675,11 @@ fn pho_draw win:i64 x:i64 y:i64 w:i64 h:i64
       hit(100 + i, cx, cy, 172, 152)
     end
   end
+  i = fm_at(6)
   if as_get(win, PHO_ERR) == 2
-    dk(F_SMALL, gx, y + h - 38, AT_PHO_NOPIC, 0xff8a99)
+    fm_word(F_SMALL, fm_x(i), fm_y(i), AT_PHO_NOPIC, fit(fm_w(i), 0xff8a99))
   else
-    dk(F_SMALL, gx, y + h - 38, AT_PHO_KEYS, mut)
+    fm_word(F_SMALL, fm_x(i), fm_y(i), AT_PHO_KEYS, fit(fm_w(i), mut))
   end
 endfn
 

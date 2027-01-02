@@ -944,7 +944,7 @@ fn rmd_numr rx:i64 y:i64 v:i64 col:i64
 endfn
 
 ; the views and the lists at the left: 216 wide
-fn rmd_side win:i64 x:i64 y:i64 h:i64
+fn rmd_side win:i64 x:i64 y:i64 sw:i64 h:i64
   ink = th_ink()
   mut = th_muted()
   l = static RMD_L
@@ -955,14 +955,14 @@ fn rmd_side win:i64 x:i64 y:i64 h:i64
   ry = top
   for r 0 rows
     if r == 4
-      sep(x + 16, ry + 5, 184)
+      sep(x + 16, ry + 5, sw - 33)
       ry += 12
     end
     on = 0
     if r == view
       on = 1
     end
-    row_bg(x + 16, ry, 184, 34, on)
+    row_bg(x + 16, ry, sw - 33, 34, on)
     if r < 4
       ; a clock, an arrow, the grid, a tick
       ic((0x34163518 >> (r * 8)) & 255, x + 24, ry + 8, 18, pu_ink(PU_ROSE))
@@ -973,17 +973,17 @@ fn rmd_side win:i64 x:i64 y:i64 h:i64
       at = k * 24
       m = rmd_g(16 + k)
       t = slice l at m
-      dtf(F_BODY, x + 52, ry + 6, t, fit(108, ink))
+      dtf(F_BODY, x + 52, ry + 6, t, fit(sw - 109, ink))
     end
     c = rmd_count(r)
     if c > 0
-      rmd_numr(x + 190, ry + 8, c, mut)
+      rmd_numr(x + sw - 27, ry + 8, c, mut)
     end
-    hit(40 + r, x + 16, ry, 184, 34)
+    hit(40 + r, x + 16, ry, sw - 33, 34)
     ry += 36
   end
-  btni(60, x + 16, y + h - 52, 184, 28 << 16 | AT_RMD_NEWLIST)
-  rrect(x + 216, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
+  btni(60, x + 16, y + h - 52, sw - 33, 28 << 16 | AT_RMD_NEWLIST)
+  rrect(x + sw - 1, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
 endfn
 
 ; row j of the list: reminder i at (x, y), w wide
@@ -1206,8 +1206,15 @@ fn rmd_draw win:i64 x:i64 y:i64 w:i64 h:i64
   if as_get(win, RMD_DUE) > rmd_g(0)
     as_set(win, RMD_DUE, 0)
   end
-  rmd_side(win, x, y, h)
-  rmd_main(win, x + 236, y, w - 260, h)
+  fm_beside(A_REMINDERS << 16 | 217, win, x, y, w, h)
+  i = fm_at(1)
+  if fm_w(i) != 0
+    rmd_side(win, fm_x(i), y, fm_w(i), h)
+  end
+  i = fm_at(2)
+  if fm_w(i) != 0
+    rmd_main(win, fm_x(i) + 19, y, fm_w(i) - 43, h)
+  end
 endfn
 
 ; what is there again when it is opened the next time (apps/keep.p): the view, and a reminder that is being typed

@@ -139,7 +139,7 @@ s.click(235, 193).t(3).r().check(11, W + 3, 5)
 run('files: Delete moves to the Recycle bin, Restore puts it back', s)
 s = Sc().app('files').t(10).key(127, 0, 5).key(122, 4, 5).r().check(11, W + 3, 5)
 run('files: Ctrl+Z takes back a delete', s)
-s = Sc().app('files').t(10).key(127, 0, 5).click(985, 778).t(3).r().check(11, W + 3, 5)
+s = hit(Sc().app('files').t(10).key(127, 0, 5), 9).t(3).r().check(11, W + 3, 5)
 run('files: the Undo button takes back a delete', s)
 s = Sc().app('files').t(10).key(127, 0, 5).click(255, 421).t(3).key(127, 0, 4).r().check(11, W + 4, 4).r().check(11, W + 3, 1)
 s.key(27, 0, 4).r().check(11, W + 3, 1).key(127, 0, 4).key(13, 0, 4).r().check(11, W + 3, 0).r().check(11, W + 4, 0)
@@ -241,8 +241,8 @@ def look(*cmds):
 # Privacy and security, Wrong passwords and erasing
 def secur(): return Sc().app('sett').t(10).click(272, 773).t(3).click(760, 402).t(3)
 run('security: never is the choice of a new drive', secur().check(13, 7, 0).check(18, 52, 0))
-run('security: erase after wrong attempts, one try fewer', secur().click(706, 332).t(3).click(1162, 390).check(13, 7, 1).check(13, 8, 9).check(18, 52, 0x10109))
-erase = lambda pw: secur().click(882, 332).t(3).click(1212, 448).t(3).typ(pw, 1).click(1172, 334)
+run('security: erase after wrong attempts, one try fewer', hit(hit(secur(), 51), 53).check(13, 7, 1).check(13, 8, 9).check(18, 52, 0x10109))
+erase = lambda pw: hit(hit(hit(secur(), 52), 88).typ(pw, 1), 58)
 run('security: erase this drive only with the right password', erase('Nope').check(18, 52, 0x1020a))
 run('security: erase this drive', erase('Neo').check(18, 52, 0x20000))
 # Accounts, Signing in (0) or Drive password and recovery (1), Change: fields 1 to 3 have their lengths in cells 3 to 5, which are emptied once the change is done. In the simulator the password is Neo
@@ -317,7 +317,7 @@ run('calculator, converter: 12.5 metres is 41.01049868 feet', s)
 s = Sc().app('calc').t(10).key(52, 4, 1).click(585, 301 + 32 + 15, 1).typ('100').t(1)
 s.c += ['R', 'T']
 run('calculator, converter: 100 Celsius is 212 Fahrenheit', s.check(11, 2 * 128 + 26, 2120000))
-s = Sc().app('calc').t(10).key(52, 4, 1).click(585 + 160, 301 + 96 + 15, 1).click(575 + 292, 491, 1).click(575 + 292, 491, 1).typ('1').t(1)
+s = hit(hit(hit(Sc().app('calc').t(10).key(52, 4, 1), 357), 371), 371).typ('1').t(1)
 s.c += ['R', 'T']
 run('calculator, converter: 1 kilobyte is 1000 bytes', s.check(11, 2 * 128 + 9, 7).check(11, 2 * 128 + 10, 2).check(11, 2 * 128 + 26, 100000000000))
 
@@ -325,7 +325,7 @@ run('calculator, converter: 1 kilobyte is 1000 bytes', s.check(11, 2 * 128 + 9, 
 E2 = 2 * 128
 T = 'a cat and a cat and a Cat'
 s = Sc().app('edit').t(10).typ(T, 1).key(104, 4, 2).check(11, E2 + 4, 4).typ('cat', 1).key(9, 0, 1).typ('horse', 1)
-s.click(873, 228, 2).check(11, E2 + 2, 31).key(27, 0, 1).key(122, 4, 2).check(11, E2 + 2, 25)
+hit(s, 11).check(11, E2 + 2, 31).key(27, 0, 1).key(122, 4, 2).check(11, E2 + 2, 25)
 run('editor: Ctrl+H, All replaces every match whatever its capitals; Ctrl+Z takes it back in one step', s)
 s = Sc().app('edit').t(10).typ(T, 1).key(104, 4, 2).typ('cat', 1).key(9, 0, 1).typ('horse', 1).key(13, 0, 1).check(11, E2 + 2, 25).check(11, E2 + 1, 5)
 run('editor: Enter in Replace selects the first match, then replaces it and selects the next', s.key(13, 0, 1).check(11, E2 + 2, 27).check(11, E2 + 1, 17))

@@ -1051,46 +1051,53 @@ fn pdf_d_page x:i64 y:i64 w:i64 h:i64
 endfn
 
 ; ---------------------------------------------------------------- the rest of the window
-fn pdf_tb id:i64 x:i64 y:i64 w:i64 k:i64 on:i64
-  hot_set(on)
-  btn(id, x, y, w, k)
-endfn
-
-fn pdf_tools x:i64 y:i64 w:i64
-  q = static PDF_Q
-  tx = x + 16
-  btn(10, tx, y, 80, AT_PDF_OPEN)
-  tx += 88
-  btn(11, tx, y, 66, AT_PDF_BACK)
-  tx += 70
-  btn(12, tx, y, 66, AT_PDF_NEXT)
-  tx += 78
-  btnv(13, tx, y, 40, 58)
-  tx += 44
-  btnv(14, tx, y, 40, 83)
-  tx += 44
-  pdf_tb(15, tx, y, 96, AT_PDF_FIT, pdf_g(PDF_FITW))
-  tx += 108
-  n = pdf_g(PDF_QN)
-  s = slice q 0 n
-  on = 0
-  if pdf_g(PDF_FOCUS) == 1
-    on = 1
-  end
-  sfield(tx, y, 230, s, on)
-  hit(16, tx, y, 230, 36)
-  tx += 234
-  btn(17, tx, y, 64, AT_PDF_FIND)
-  tx += 76
-  on = 0
-  if pdf_g(PDF_SIGN) != 0
-    on = 1
-  end
-  pdf_tb(18, tx, y, 70, AT_PDF_SIGN, on)
-  tx += 78
+; where everything is (apps/frame.p): the tools, 1 the page, 2 the foot; 3 the search among the tools
+fn pdf_tree
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 0, 0, 0)
+  i = fm_tools()
+  el_pad(i, 4, 2, 1)
+  i = fm_word_tool(10, 80, 1 << 16 | AT_PDF_OPEN, 0)
+  fm_gap(1)
+  i = fm_word_tool(11, 66, 85 << 16 | AT_PDF_BACK, 0)
+  i = fm_word_tool(12, 66, 86 << 16 | AT_PDF_NEXT, 0)
+  fm_gap(2)
+  i = fm_tool(13, 40, 58 << 16)
+  el(i, EC_RANK, 4)
+  i = fm_tool(14, 40, 83 << 16)
+  el(i, EC_RANK, 4)
+  i = fm_word_tool(15, 96, 59 << 16 | AT_PDF_FIT, pdf_g(PDF_FITW))
+  el(i, EC_RANK, 5)
+  fm_gap(3)
+  i = fm_part(3, 130, 230, 36)
+  el(i, EC_GROW, 1)
+  el(i, EC_MAXW, 300)
+  el(i, EC_RANK, 3)
+  i = fm_word_tool(17, 64, 19 << 16 | AT_PDF_FIND, 0)
+  el(i, EC_RANK, 6)
+  fm_gap(4)
+  i = fm_word_tool(18, 70, 28 << 16 | AT_PDF_SIGN, imin(pdf_g(PDF_SIGN), 1))
   if pdf_g(PDF_SIGN) == 2
-    hot_set(1)
-    btn(19, tx, y, 170, AT_PDF_SAVESIGN)
+    i = fm_word_tool(19, 170, 34 << 16 | AT_PDF_SAVESIGN, 1)
+  end
+  el_close()
+  i = fm_part(1, 200, 600, 60)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  i = fm_part(2, 200, 600, 30)
+  el(i, EC_GROW, 1)
+  el_close()
+endfn
+fn pdf_tools win:i64
+  fm_draw(A_PDF, win)
+  i = fm_at(3)
+  if fm_w(i) != 0
+    q = static PDF_Q
+    n = pdf_g(PDF_QN)
+    s = slice q 0 n
+    sfield(fm_x(i), fm_y(i), fm_w(i), s, sel_flag(pdf_g(PDF_FOCUS), 1))
+    hit(16, fm_x(i), fm_y(i), fm_w(i), 36)
   end
 endfn
 
@@ -1140,8 +1147,11 @@ fn pdf_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_BODY, x + 24, y + 70, AT_PDF_M_NOFONT, th_ink())
     ret
   end
-  vy = y + 100
-  vh = h - 100 - 30
+  pdf_tree()
+  fm_solve(A_PDF, x, y + TITLEH, w, h - TITLEH)
+  i = fm_at(1)
+  vy = fm_y(i) + 4
+  vh = imax(fm_h(i) - 4, 40)
   rrect(x, vy, w, vh, pk(0, th_line(), 120))
   mut = th_muted()
   if pdf_g(PDF_LOADED) != 0
@@ -1161,10 +1171,14 @@ fn pdf_draw win:i64 x:i64 y:i64 w:i64 h:i64
     hot_set(1)
     btn(10, x + w / 2 - 60, vy + vh / 2 + 24, 120, AT_PDF_OPEN)
   end
-  pdf_tools(x, y + 50, w)
+  pdf_tools(win)
+  i = fm_at(2)
   ; the foot
   tx = x + 16
-  fy = y + h - 23
+  fy = fm_y(i) + 7
+  if fm_w(i) == 0
+    fy = y + h
+  end
   if pdf_g(PDF_LOADED) != 0
     if pdf_g(PDF_GOTON) != 0
       tx += dk(F_SMALL, tx, fy, AT_PDF_GOTO, th_ink()) + 5

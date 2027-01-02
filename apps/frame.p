@@ -140,3 +140,19 @@ fn fm_draw app:i64 win:i64
   end
   lt_over(LS_WIN + app, win)
 endfn
+; an app that is a side and the work beside it: part 1 the side, as = app << 16 | the width it likes, and part 2 the rest. In a narrow window
+; the side gives way, and in Edit layout it is made wider, put on the other side, or hidden
+fn fm_beside as:i64 win:i64 x:i64 y:i64 w:i64 h:i64
+  side = as & 65535
+  fm_begin()
+  r = el_open(EK_ROW, 255)
+  el_pad(r, 0, 0, 0)
+  i = fm_part(1, clamp(w * 2 / 5, 130, side), side, 100)
+  el(i, EC_GROWY, 1)
+  i = fm_part(2, 130, 600, 100)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  el_close()
+  fm_solve(as >> 16, x, y + TITLEH, w, h - TITLEH)
+  fm_draw(as >> 16, win)
+endfn

@@ -14,7 +14,7 @@ def check(ok, what):
     print(('PASS ' if ok else 'FAIL ') + what, flush=True)
     if not ok: fails.append(what)
 ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
-subprocess.run(["tools/build_sim.sh"], check=True, stdout=subprocess.DEVNULL)
+if not os.environ.get("NOBUILD"): subprocess.run(["tools/build_sim.sh"], check=True, stdout=subprocess.DEVNULL)
 os.makedirs('build/office', exist_ok=True)
 
 def sim(name, sc):
@@ -53,6 +53,11 @@ if len(p) == 8:
 else:
     check(bool(ONLY), 'three pictures of Fonts')
 
+def hit(s, *ns):
+    """presses on controls of the window in front, by their numbers"""
+    for n in ns: s.c += ['R', f'h {n}', 'T', 'g 2', 'T', 'g 3'] + ['T', 'R'] * 6
+    return s
+
 # ---------------------------------------------------------------- Writer (cells mirrored by wri_mirror in pkg/writer/wri4_ui.p)
 def page(pic): return pic[250:850, 290:1070]
 s = Sc().app('writer').t(30).check(6, 2, 1).check(11, W + 0, 1)
@@ -61,12 +66,12 @@ s.key(98, 4).typ(' and ').key(105, 4).typ('italic ones').key(105, 4)
 s.typ('. This paragraph is long enough to wrap onto a second line so that setting it to both edges can be seen clearly by anyone.').key(13)
 s.typ('First point').key(13).typ('Second point').key(13).typ('Third point').check(11, W + 4, 46).check(11, W + 0, 248).check(11, W + 5, 1)
 s.click(430, 362, 1).click(430, 362, 1).click(430, 362, 1).check(11, W + 2, 0).check(11, W + 1, 16)       # three clicks: the paragraph
-for i in range(6): s.click(414, 215, 1)                                                                # larger, six times: 28 points
-s.click(728, 215).click(245, 215).click(300, 330).click(630, 215).click(630 + 34 * 3 - 208 + 12 + 34 * 5, 277)   # centred, serif, red
+hit(s, *[22] * 6)                                                                # larger, six times: 28 points
+hit(s, 31, 20, 102, 27, 153)   # centred, serif, red
 s.check(11, W + 7, 2 | 28 << 4 | 3 << 16).check(11, W + 8, 1)
-s.click(500, 430).click(816, 215).check(11, W + 8, 3)                                                  # both edges
-s.click(420, 476).key(203, 8).key(203, 8).click(868, 215).check(11, W + 8, 4)                           # three lines as bullets
-s.click(420, 528).click(1133, 215).check(11, W + 8, 4 | 1 << 6)                                        # the last one further in
+hit(s.click(500, 430), 33).check(11, W + 8, 3)                                                  # both edges
+hit(s.click(420, 476).key(203, 8).key(203, 8), 34).check(11, W + 8, 4)                           # three lines as bullets
+hit(s.click(420, 528), 38).check(11, W + 8, 4 | 1 << 6)                                        # the last one further in
 s.key(122, 4).check(11, W + 8, 4).key(121, 4).check(11, W + 8, 4 | 1 << 6)                             # undo and redo
 s.key(115, 4).check(11, W + 6, 2).typ('report').key(13).t(3).check(11, W + 6, 0).check(11, W + 5, 0).key(208).shot()
 s.key(110, 4).t(2).check(11, W + 0, 1).key(111, 4).t(3).check(11, W + 6, 1).shot().key(203).key(13).t(3)
