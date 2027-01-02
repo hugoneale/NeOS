@@ -343,13 +343,13 @@ fn ud_env pid:i64 b:buf -> i64
       b.u64[148 + i] = v
     end
   end
-  b.u64[148] = st_dark()
+  b.u64[160] = st_dark()
   if le_looks() != 0
-    b.u64[149] = le_ver() + 1
+    b.u64[161] = le_ver() + 1
   end
-  b.u64[150] = lt_on()
+  b.u64[162] = lt_on()
   if le_count(LS_WIN + b.u64[146]) != 0
-    b.u64[151] = le_ver() + 1
+    b.u64[163] = le_ver() + 1
   end
   sty_off()
   for i 0 32
@@ -432,20 +432,77 @@ fn ud_clip_get off:i64 o:buf -> i64
   ret n
 endfn
 
+; the second form of what was just copied (clip_form in apps/sdk.p), a piece at a time. how: what it is | the look at its start << 8
+fn ud_clip_form how:i64 off:i64 s:buf -> i64
+  c = static CLIPN
+  n = len(s)
+  if off + n > 16384
+    ret 0
+  end
+  ; a picture comes another way
+  if how & 255 == 1
+    ret 0
+  end
+  d = static CLIPR
+  for i 0 n
+    d[off + i] = s[i]
+  end
+  c.u64[1] = (how & 255) % 3
+  c.u64[2] = off + n
+  c.u64[3] = (how >> 8) & 0x1ffffffff
+  cc = static UDCC
+  cc.u64[0] = cc.u64[0] + 1
+  ret 1
+endfn
+fn ud_clip_what -> i64
+  c = static CLIPN
+  ret c.u64[1] | c.u64[2] << 8 | c.u64[3] << 24
+endfn
+fn ud_clip_form_get off:i64 o:buf -> i64
+  n = clip_rlen()
+  d = static CLIPR
+  i = 0
+  while off + i < n
+    if i >= len(o)
+      break
+    end
+    o[i] = d[off + i]
+    i += 1
+  end
+  ret n
+endfn
+; a picture from a program, as a file's bytes: only one is on its way at a time, and it comes from who has the keys
+fn ud_clip_pic_open w:i64 h:i64 -> i64
+  ret clip_pic_open(w, h)
+endfn
+fn ud_clip_pic_put s:buf
+  if cpg(2) == 2
+    clip_pic_put(s)
+  end
+endfn
+fn ud_clip_small off:i64 s:buf
+  if cpg(2) == 2
+    clip_pic_small(off, s)
+  end
+endfn
+fn ud_clip_pic_into ino:i64 -> i64
+  ret clip_pic_save(clip_pic_no(), ino)
+endfn
+
 ; ---------------------------------------------------------------- settings and the system
 fn ud_ss_put k:i64 v:i64
   ss_put(k, v)
 endfn
 
 ; living colour for a program (apps/alive.p): it has not the sums, so it asks for each colour once and keeps the answer (prog/sdk.p)
-fn ud_lc_col pid:i64 kind:i64 c:i64 bg:i64 -> i64
+fn ud_lc_own pid:i64 kind:i64 c:i64 bg:i64 -> i64
   ; for its own window, which may have colours of its own (shell/style.p)
   sty_on(LS_APPW, wget(uw_of(pid), W_APP), OF_WIN)
-  v = ud_lc_one(kind, c, bg)
+  v = ud_lc_col(kind, c, bg)
   sty_off()
   ret v
 endfn
-fn ud_lc_one kind:i64 c:i64 bg:i64 -> i64
+fn ud_lc_col kind:i64 c:i64 bg:i64 -> i64
   if kind == 0
     ret lc_tint(c & 0xffffff)
   end
@@ -553,6 +610,14 @@ fn ud_sys_set pid:i64 k:i64 v:i64
             sys_set(k, v)
           end
         end
+      end
+    end
+  end
+  ; what drivers learn: on, off, forget (shell/smartdrv.p)
+  if k == SYS_LEARNGO
+    if v >= 1
+      if v <= 3
+        sys_set(k, v)
       end
     end
   end

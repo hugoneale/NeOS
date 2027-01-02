@@ -32,6 +32,8 @@ static FBN 64
 static FSU 16
 ; what was copied or cut: word 0 how many, 1 cut, then two bytes a file
 static FCB 4112
+; what was on the clipboard when FCB was filled (files_clipno)
+static FCK 8
 const F_MARKS 24    ; how many are selected together, 0 when only the row F_SEL is
 const F_ANCH 25     ; the row a selection with Shift begins at
 const F_VIEW 27     ; 0 a list, 1 tiles
@@ -951,7 +953,8 @@ fn files_delete win:i64
   end
 endfn
 
-; what is selected goes on Files' own clipboard; cut 1: the next paste moves it instead of copying it
+; what is selected goes on the clipboard: its names as text, and as the second form the folder and the names, a line each, a folder again
+; where it changes. Files keeps the numbers too, and whether the next paste moves them (cut): that holds as long as the clipboard does
 fn files_hold win:i64 n:i64 cut:i64
   p = static FPK
   c = static FCB
@@ -959,6 +962,169 @@ fn files_hold win:i64 n:i64 cut:i64
   c.u64[1] = cut
   for i 0 n
     c.u16[8 + i] = p.u16[i]
+  end
+  f = static FLB
+  m = 0
+  for i 0 n
+    if m > 16000
+      break
+    end
+    d = slice f m 128
+    k = vfs_name(c.u16[8 + i], d)
+    m += k
+    f[m] = 10
+    m += 1
+  end
+  m = imax(m - 1, 0)
+  s = slice f 0 m
+  clip_set(s)
+  q = static FCK
+  q.u64[0] = files_clipno()
+  m = 0
+  dir = 0
+  for i 0 n
+    if m > 15000
+      ; too many to name them all: they can be pasted in Files alone
+      ret
+    end
+    ino = c.u16[8 + i]
+    if vget(ino, V_PARENT) != dir
+      dir = vget(ino, V_PARENT)
+      d = slice f m 1024
+      m += vfs_path(dir, d)
+      f[m] = 10
+      m += 1
+    end
+    d = slice f m 128
+    m += vfs_name(ino, d)
+    f[m] = 10
+    m += 1
+  end
+  s = slice f 0 m
+  clip_form(2, s, 0)
+endfn
+static FLB 18432
+; the n files that window win carries are to be pasted into another app: they go on the clipboard. 0 when they are gone
+fn files_clip win:i64 n:i64 -> i64
+  fop_offer(win, n)
+  q = static FOQ
+  w = static FOW
+  n = imin(w.u64[1], 2048)
+  w.u64[1] = 0
+  p = static FPK
+  for i 0 n
+    p.u16[i] = q.u16[i]
+  end
+  if n > 0
+    files_hold(win, n, 0)
+  end
+  ret n
+endfn
+; a number that says what text is on the clipboard
+fn files_clipno -> i64
+  t = static CLIP
+  n = clip_len()
+  h = n + 1
+  for i 0 n
+    h = h * 31 + t[i]
+  end
+  ret h
+endfn
+; the files that are on the clipboard are in FCB, from whichever app they come: how many
+fn files_held -> i64
+  c = static FCB
+  h = files_clipno()
+  q = static FCK
+  if q.u64[0] == h
+    ret c.u64[0]
+  end
+  c.u64[0] = 0
+  c.u64[1] = 0
+  if clip_kind() != 2
+    ret 0
+  end
+  q.u64[0] = h
+  m = clip_rich()
+  r = static CLIPR
+  dir = 0
+  n = 0
+  a = 0
+  while a < m
+    e = a
+    while e < m
+      if r[e] == 10
+        break
+      end
+      e += 1
+    end
+    if e > a
+      w = e - a
+      s = slice r a w
+      if r[a] == 47
+        dir = afs_resolve(1, s)
+      else
+        ino = 0
+        if dir != 0
+          ino = vfs_find(dir, s)
+        end
+        if ino != 0
+          if n < 2048
+            c.u16[8 + n] = ino
+            n += 1
+          end
+        end
+      end
+    end
+    a = e + 1
+  end
+  c.u64[0] = n
+  ret n
+endfn
+; a picture on the clipboard becomes a file in folder dir: "Picture.png", "Picture 2.png" ...
+fn files_paste_pic win:i64 dir:i64
+  b = static FLB
+  h = slice b 1024 16
+  r = clip_pic_read(0, h)
+  a = static ATB
+  for k 1 1000
+    n = atext(AT_CL_PICT)
+    for i 0 n
+      b[i] = a[i]
+    end
+    if k > 1
+      b[n] = 32
+      n = uw_utoa(b, n + 1, k)
+    end
+    ; the ending says what its first bytes are: PNG, JPEG, BMP or NeOS's own
+    x = 0x676e702e
+    if b[1024] == 255
+      x = 0x67706a2e
+    end
+    if b[1024] == 66
+      x = 0x706d622e
+    end
+    if b[1024] == 78
+      x = 0x6d696e2e
+    end
+    for i 0 4
+      b[n + i] = (x >> (i * 8)) & 255
+    end
+    n += 4
+    s = slice b 0 n
+    if vfs_find(dir, s) == 0
+      ino = vfs_make(dir, s, VKIND_FILE)
+      if ino == 0
+        files_say(win, AT_FILES_NOROOM)
+        ret
+      end
+      if clip_pic_into(ino) == 0
+        r = vfs_remove(ino)
+        files_say(win, AT_FILES_NOROOM)
+        ret
+      end
+      files_say(win, AT_FILES_PASTED)
+      ret
+    end
   end
 endfn
 
@@ -995,8 +1161,11 @@ endfn
 
 ; 1 when a file that still exists has been copied
 fn files_can_paste -> i64
+  if clip_kind() == 1
+    ret 1
+  end
   c = static FCB
-  n = c.u64[0]
+  n = files_held()
   for i 0 n
     if vget(c.u16[8 + i], V_KIND) != 0
       ret 1
@@ -1011,7 +1180,7 @@ fn files_is_cut ino:i64 -> i64
   if c.u64[1] == 0
     ret 0
   end
-  n = c.u64[0]
+  n = files_held()
   for i 0 n
     if c.u16[8 + i] == ino
       ret 1
@@ -1029,12 +1198,16 @@ fn files_paste win:i64
     files_say(win, AT_FILES_NODEL)
     ret
   end
+  if clip_kind() == 1
+    files_paste_pic(win, dir)
+    ret
+  end
   if files_wait(win) != 0
     ret
   end
   c = static FCB
   p = static FPK
-  n = c.u64[0]
+  n = files_held()
   kind = FOK_COPY
   if c.u64[1] != 0
     kind = FOK_MOVE
@@ -2470,7 +2643,7 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_BODY, mx + 44, ly + 12, none, mut)
   end
   if as_get(win, F_QLEN) == 0
-    carry_area(60, lx, ly, lw, lb - ly, 6)
+    carry_area(60, lx, ly, lw, lb - ly, 14)
   end
   nm = static FTMP
   marks = as_get(win, F_MARKS)

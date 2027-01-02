@@ -740,12 +740,20 @@ fn shell_draw fb:buf
   if eq st ST_DESK
     call th_capture
   end
+  ; the screen stands still for a screenshot (shell/snip.p)
+  gw = call scg_draw
+  if ne gw 0
+    call shell_tail fb
+    ret
+  end
   gw = call gf_win
   if ne gw 0
     ; a game fills the screen: nothing else is painted, and nothing can be pressed
     call ux_clear
     call cur_clear
     call gf_draw
+    call scd_draw
+    call scg_freeze
     call apps_post fb
     call xfade_apply
     ret
@@ -756,6 +764,7 @@ fn shell_draw fb:buf
     call ux_clear
     call cur_clear
     mdm = call mds_draw
+    call scd_draw
     call shell_tail fb
     ret
   end
@@ -811,6 +820,8 @@ fn shell_draw fb:buf
     ; the switcher between the modes: the logo in the corner, and its list (shell/mode.p)
     call mds_over
   end
+  ; the card of a screenshot, and the ones kept on top (shell/snipcard.p)
+  call scd_draw
   call shell_tail fb
 endfn
 
@@ -818,6 +829,7 @@ endfn
 fn shell_tail fb:buf
   call ux_draw fb
   call cy_draw
+  call scg_freeze
   call apps_post fb
   call fl_over
   call cur_pick

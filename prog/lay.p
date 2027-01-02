@@ -13,17 +13,17 @@ fn le_other slot:i64
 endfn
 fn lay_load s:i64
   v = static LAYV
-  if v.u64[0] == env(151)
+  if v.u64[0] == env(163)
     ret
   end
-  v.u64[0] = env(151)
+  v.u64[0] = env(163)
   t = static LET
   n = lec(6)
   for i 0 n
     t.u64[i * 4] = 0
   end
   lec_set(6, 0)
-  if env(151) == 0
+  if env(163) == 0
     ret
   end
   b = static PLT
@@ -41,7 +41,7 @@ fn lt_plain s:i64 x:i64 y:i64 w:i64 h:i64
   el_solve(x, y, w, h)
 endfn
 fn lt_over s:i64 win:i64
-  if env(150) == 0
+  if env(162) == 0
     ret
   end
   n = el_count()

@@ -168,6 +168,11 @@ fn smart_tests !hw
   if lt l 0
     ok = 0
   end
+  ; and the adapter itself was started again on the way back
+  n = call nc_smart 7 0 0
+  if lt n 1
+    ok = 0
+  end
   call t_begin ok
   call pr_T_S13_UNDONE
   call knl
@@ -249,6 +254,31 @@ fn smart_tests !hw
   end
   call t_begin ok
   call pr_T_S13_NET
+  call knl
+  ; switched off: what works stays in use and nothing is tried; forgotten: the written level and no refusal left
+  lv = call nc_smart 2 0 0
+  r = call nc_smart 4 0 0
+  a = call nc_smart 0 27 0
+  b = call nc_smart 2 0 0
+  r = call nc_smart 5 0 0
+  c = call nc_smart 2 0 0
+  d = call nc_smart 0 29 0
+  r = call nc_smart 4 1 0
+  e = call nc_smart 0 27 0
+  ok = 0
+  if eq a 1
+    if eq b lv
+      if eq c 0
+        if eq d 0
+          if eq e 0
+            ok = 1
+          end
+        end
+      end
+    end
+  end
+  call t_begin ok
+  call pr_T_S13_SWITCH
   call knl
   call nc_udp_close u
 endfn

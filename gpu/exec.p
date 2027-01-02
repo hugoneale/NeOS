@@ -719,6 +719,17 @@ fn gpu_start -> i64 !hw
   ret 1
 endfn
 
+; a screenshot (shell/snip.p): the frame that was just shown, from the card into FB. 1 when it came
+fn gpu_read -> i64 !hw
+  if gb_wait() == 0
+    ret 0
+  end
+  if gb_kind() == 1
+    ret vg_read()
+  end
+  ret sv_read()
+endfn
+
 ; give the screen back to the plain frame buffer; the last frame is left in FB. failed: do not try this GPU again
 fn gpu_stop failed:i64 !hw
   if gq_get(23) == 0

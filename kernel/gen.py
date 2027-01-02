@@ -200,6 +200,7 @@ T_S13_AGAIN|smart: the undone setting is refused from then on
 T_S13_DIED|smart: the driver ended in a trial, and the next start undid and refused it
 T_S13_KEPT|smart: what was learned is still there after the restart
 T_S13_NET|smart: the network works
+T_S13_SWITCH|smart: switched off it keeps what works, forgotten it is as written
 S13_GO|smarttest: send frames
 S13_OFFER|smarttest: cut the link for level 
 S13_KILL|smarttest: ending the driver in the trial of level 
@@ -242,6 +243,13 @@ T_P12_DENY|sound from a program that was not given the right is refused
 T_P12_LOW|sound from a program with little delay: never more than 62 ms ahead, never dry
 T_P12_LATE|sound from a program that is late again and again: what comes late is heard late
 T_P12_AFTER|sound from programs: the service is well and silent afterwards
+T_P12_SQUIET|smart sound: while it plays cleanly nothing is tried
+P12_SQGAPS|smart sound: gaps until it had learned: 
+P12_SQLEVEL|smart sound: level in use: 
+T_P12_SLEARN|smart sound: late again and again, it learned to keep more ready
+T_P12_SCLEAN|smart sound: as late as before, and no gap any more
+T_P12_SKEEP|smart sound: started again it still knows
+T_P12_SOFF|smart sound: forgotten it is as written, switched off it tries nothing
 P12_HEARD|a program that records heard on two channels: 
 P12_HEARD1|a program that records heard on one channel: 
 T_P12_RECTWO|recording: a second program is told that another records, the first goes on

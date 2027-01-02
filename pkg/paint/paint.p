@@ -818,8 +818,63 @@ fn pnt_click win:i64 hit:i64 x:i64 y:i64
   end
 endfn
 
+; the picture on the clipboard is laid on the canvas, its corner at the corner of what is seen. Undo takes it back. On an empty new canvas
+; it becomes the canvas
+fn pnt_paste win:i64
+  if clip_kind() != 1
+    ret
+  end
+  if pic_clip() != 0
+    as_set(win, PNT_MSG, 4)
+    ret
+  end
+  s = as_get(win, PNT_SLOT)
+  if s == 0
+    ret
+  end
+  if as_get(win, PNT_DIRTY) + as_get(win, PNT_INO) + as_get(win, PNT_CAN) == 0
+    pix_free(s)
+    s = pix_keep(win)
+    as_set(win, PNT_SLOT, s)
+    if s == 0
+      as_set(win, PNT_MSG, 3)
+      ret
+    end
+    as_set(win, PNT_DIRTY, 1)
+    ret
+  end
+  t = pix_keep(win)
+  if t == 0
+    as_set(win, PNT_MSG, 3)
+    ret
+  end
+  pnt_keep(win)
+  im = static VIMG
+  ox = as_get(win, PNT_OX)
+  oy = as_get(win, PNT_OY)
+  w = imin(pix_w(t), pnt_w(win) - ox)
+  h = imin(pix_h(t), pnt_h(win) - oy)
+  from = pix_at(t)
+  to = pix_at(s) + oy * PIX_W + ox
+  for y 0 h
+    for x 0 w
+      im.u32[to + y * PIX_W + x] = im.u32[from + y * PIX_W + x]
+    end
+  end
+  pix_free(t)
+  pix_touch(s, oy, oy + h)
+endfn
 fn pnt_key win:i64 c:i64 mods:i64
   if mods & 4 != 0
+    if c == 99
+      s = as_get(win, PNT_SLOT)
+      if s != 0
+        r = pic_copy(pix_at(s), pix_w(s) << 16 | pix_h(s), 0, 0)
+      end
+    end
+    if c == 118
+      pnt_paste(win)
+    end
     if c == 122
       pnt_undo(win)
       pnt_flush(win)
@@ -898,7 +953,7 @@ fn pnt_tree win:i64 h:i64
   i = fm_word_tool(1, 70, 5 << 16 | AT_PNT_NEW, 0)
   i = fm_word_tool(2, 76, 1 << 16 | AT_PNT_OPEN, as_get(win, PNT_MODE))
   i = fm_word_tool(3, 70, 34 << 16 | AT_PNT_SAVE, 0)
-  i = fm_word_tool(4, 74, 192 << 16 | AT_PNT_UNDO, 0)
+  i = fm_word_tool(4, 74, 212 << 16 | AT_PNT_UNDO, 0)
   fm_gap(1)
   i = fm_tool(5, 40, 58 << 16)
   el(i, EC_RANK, 4)
@@ -1041,6 +1096,7 @@ fn pnt_draw win:i64 x:i64 y:i64 w:i64 h:i64
       as_set(win, PNT_CY, cy)
       pix_draw(s, cx, cy, (vw << 16) | vh, (ox << 32) | oy, z)
       drag_area(30, cx, cy, vw, vh)
+      carry_area(30, cx, cy, vw, vh, 8)
     end
   end
   ; the colour in use, the palette, and what there is to say

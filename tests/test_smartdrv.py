@@ -32,7 +32,7 @@ def host():
     r = subprocess.run([PC], input=src.encode(), stdout=open(exe, 'wb'))
     os.chmod(exe, 0o755)
     code = subprocess.run([exe]).returncode if r.returncode == 0 else -1
-    check('the learning frame alone: 58 checks of keeping, undoing, refusing and starting again', code == 0,
+    check('the learning frame alone: 85 checks of keeping, undoing, refusing and starting again', code == 0,
           'the first check that did not hold: %d (tests/smart_host.p)' % code)
 
 class Qmp:
@@ -112,6 +112,8 @@ def adapter(ad, port):
           and any('ended in a trial' in l for l in said) and 'user process fault' in o, tail)
     check(ad + ': what was learned is still there after the restart', ok('what was learned is still there'), tail)
     check(ad + ': the network works after each of the two', k.count('ok  smart: the network works') == 2, tail)
+    check(ad + ': going back started the adapter again', any('adapter started again' in l for l in said), tail)
+    check(ad + ': switched off and forgotten when asked', ok('switched off it keeps'), tail)
     check(ad + ': no FAIL lines, no kernel panic', 'FAIL' not in o and 'NEOS-PANIC' not in o and 'all tests passed' in k, tail)
 
 def main():
@@ -119,7 +121,7 @@ def main():
     if 'host' in names: host()
     ads = [n for n in names if n != 'host']
     if ads and not os.path.exists(BIN): sys.exit('build first: tools/build.sh')
-    for i, ad in enumerate(ads): adapter(ad, 7300 + i)
+    for i, ad in enumerate(ads): adapter(ad, 7300 + list(ADAPTERS).index(ad))
     print('\n%d failed' % len(fails) if fails else '\nall smart driver tests passed')
     sys.stdout.flush()
     os._exit(1 if fails else 0)

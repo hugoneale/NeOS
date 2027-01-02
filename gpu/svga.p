@@ -661,20 +661,26 @@ fn sv_drop cmd:i64 id:i64 !hw
 endfn
 
 ; the last frame back into FB, then give up every object so that a later start finds the card empty
+; the frame as the card holds it, before its light and its pointer, into FB: 1 when it came
+fn sv_read -> i64 !hw
+  sc_head(1104, 1)
+  sc(GT_SCENE + 1)
+  sv_send(0)
+  if sv_wait() == 0
+    ret 0
+  end
+  xa = svg(7)
+  n = gget(G_W) * gget(G_H) / 2
+  f = static FB
+  x = phys xa 8294400
+  for i 0 n
+    f.u64[i] = x.u64[i]
+  end
+  ret 1
+endfn
 fn sv_stop failed:i64 !hw
   if failed == 0
-    sc_head(1104, 1)
-    sc(GT_SCENE + 1)
-    sv_send(0)
-    if sv_wait() != 0
-      xa = svg(7)
-      n = gget(G_W) * gget(G_H) / 2
-      f = static FB
-      x = phys xa 8294400
-      for i 0 n
-        f.u64[i] = x.u64[i]
-      end
-    end
+    ok = sv_read()
     sc_head(1125, 1)
     sc(0)
     sc_head(1144, 1)

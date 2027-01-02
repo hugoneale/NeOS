@@ -2,12 +2,12 @@
 """Apps without tabs come back with what they showed (apps/keep.p; docs/TABS.md, "What comes back"), in the simulator: each is brought somewhere,
 photographed, and everything is ended; after the restart its window must look the same to the pixel's neighbourhood, unsaved work included, and
 not like the app freshly opened. Run: python3 tests/test_session_apps.py [--built] [--show] [an app's name]   (--show keeps build/keep-<app>.png)"""
-import io, os, subprocess, sys
+import io, os, subprocess, sys, zipfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, 'tools')); os.chdir(ROOT)
-from shotlib import Sc
+from shotlib import NEW, Sc
 import shot
 if '--built' not in sys.argv: subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL)
 DATA = open('build/assets.bin', 'rb').read()
@@ -44,13 +44,36 @@ APPS = {   # what is opened (None: the script does it), what is done there
     'photos': lambda s: s.key(201).key(13, 0, 20),
     'viewer': lambda s: s.typ('view lava.nim').key(13, 0, 24).key(43).key(43),
     'font book': lambda s: s.key(203).key(203),
+    'clock': lambda s: s.key(9).key(9).key(9).key(32).t(90).key(32).t(5),
+    'music': lambda s: s.key(203).key(203),
+    'video': lambda s: s.key(203),
+    'zip': lambda s: s.key(255, 0, 14).typ('box.zip', 1).key(13, 0, 40),
+    'pdf': lambda s: s.key(255, 0, 14).typ('box.pdf', 1).key(13, 0, 60).key(207, 0, 20),
 }
+MADE = {'music': ('a.wav', 'b.wav', 'c.wav'), 'video': ('a.mp4', 'b.mp4', 'c.mp4'), 'zip': ('box.zip',), 'pdf': ('box.pdf',)}
+def data(name):
+    if name == 'pdf': return open('tests/pdf/packed.pdf', 'rb').read()
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, 'w') as z:
+        for n in ('one.txt', 'two.txt', 'in/three.txt'): z.writestr(n, 'some words ' * 9)
+    return b.getvalue()
+def files(name):
+    """the files the app is to show, made in the Terminal, which is closed again"""
+    s = Sc().click(1257, 359).t(20).app('term').t(8)
+    for n in MADE[name]: s.typ('echo x > ' + n, 1).key(13, 0, 3)
+    if name in ('zip', 'pdf'):
+        d = data(name); s.c += ['W %d 256' % NEW] + ['W %d %d' % (NEW, x) for x in d] + ['E 12 %d %d' % (NEW, len(d))]
+    return s.key(204, 2, 20)
 def one(name, do):
     # Getting Started, which does not come back, is closed first
     new = lambda: Sc().click(1257, 359).t(20).app(name)
     if name == 'viewer':   # the Terminal opens it, and both come back
         new = lambda: Sc().click(1257, 359).t(20).app('term').t(8).typ('cd Pictures').key(13, 0, 3)
-    a = do(new()); b = rest(new()).t(40)
+    fresh_ = new
+    if name in MADE:   # a fresh one is the app opened by itself, with the same files there
+        fresh_ = lambda: files(name).app(name)
+        new = fresh_ if name in ('music', 'video') else lambda: files(name)
+    a = do(new()); b = rest(fresh_()).t(40)
     a = rest(a).t(60); a.c += ['M 1900 700', 'T', 'T', 'T', 'S', 't', 'z 0', 'T', 'T']; rest(a).t(40); rest(a).c += ['M 1900 700', 'T', 'T', 'T', 'S']
     b.c += ['M 1900 700', 'T', 'T', 'T', 'S']
     ((was, now), wins), ((fresh,), _) = pics(a), pics(b)
@@ -58,7 +81,8 @@ def one(name, do):
     x0, y0, w, h = wins[0]
     # the window and nothing of the desktop around it: what moves there (clock, tiles) says nothing
     part = lambda x: x[y0 + 2:y0 + h - 2, x0 + 2:x0 + w - 2]
-    far = lambda x, y: float((abs(part(x) - part(y)).max(2) > 40).mean() * 100)
+    least = 16 if name in ('music', 'video') else 40   # the row that is chosen there is pale
+    far = lambda x, y: float((abs(part(x) - part(y)).max(2) > least).mean() * 100)
     if '--show' in sys.argv: Image.fromarray(np.concatenate([was, now, fresh], 1)[::2, ::2].astype(np.uint8)).save('build/keep-%s.png' % name.replace(' ', '-'))
     return name, far(was, now), far(was, fresh)
 def main():

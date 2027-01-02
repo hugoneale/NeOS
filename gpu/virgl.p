@@ -621,10 +621,14 @@ fn vg_init -> i64 !hw
 endfn
 
 ; the last frame back into FB, then reset: the display falls back to the VGA frame buffer
+; the frame as the card holds it, before its light and its pointer, into FB: 1 when it came
+fn vg_read -> i64 !hw
+  vg_move(0x206, GT_SCENE + 1, 0, 0, (gget(G_W) << 16) | gget(G_H), gget(G_W) * 4)
+  ret vg_wait()
+endfn
 fn vg_stop failed:i64 !hw
   if failed == 0
-    vg_move(0x206, GT_SCENE + 1, 0, 0, (gget(G_W) << 16) | gget(G_H), gget(G_W) * 4)
-    ok = vg_wait()
+    ok = vg_read()
   end
   vg_status(0)
 endfn

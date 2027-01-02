@@ -40,7 +40,7 @@ fn env_load
   r = dcall(0, ENV_BYTES)
   d = static DKB
   e = static ENV
-  for i 0 160
+  for i 0 168
     e.u64[i] = d.u64[i]
   end
   s = static SETS
@@ -91,6 +91,112 @@ fn clip_fetch
   end
   cn = static CLIPN
   cn.u64[0] = n
+  w = d_clip_what()
+  cn.u64[1] = w & 255
+  cn.u64[2] = (w >> 8) & 0xffff
+  cn.u64[3] = w >> 24
+  cn.u64[4] = w & 1
+  ; the second form is not here yet
+  cn.u64[5] = 0
+endfn
+fn clip_rich -> i64
+  cn = static CLIPN
+  n = cn.u64[2]
+  if cn.u64[5] == 0
+    c = static CLIPR
+    off = 0
+    while off < n
+      rest = 16384 - off
+      t = slice c off rest
+      if d_clip_form_get(off, t) != n
+        ; something else was copied meanwhile
+        ret 0
+      end
+      off += 4032
+    end
+    cn.u64[5] = 1
+  end
+  ret n
+endfn
+fn clip_form kind:i64 s:buf look:i64
+  n = len(s)
+  if n > 16384
+    ret
+  end
+  c = static CLIPN
+  d = static CLIPR
+  for i 0 n
+    d[i] = s[i]
+  end
+  c.u64[1] = kind
+  c.u64[2] = n
+  c.u64[3] = look
+  c.u64[5] = 1
+  off = 0
+  while off < n
+    m = imin(n - off, 4032)
+    t = slice s off m
+    r = d_clip_form(kind | look << 8, off, t)
+    px_set(6, px(6) + 1)
+    off += m
+  end
+endfn
+; pictures (shell/clippic.p keeps them): the desktop's functions under their own names
+fn clip_pic_open w:i64 h:i64 -> i64
+  ret d_clip_pic_open(w, h)
+endfn
+fn clip_pic_put s:buf
+  n = len(s)
+  off = 0
+  while off < n
+    m = imin(n - off, 4032)
+    t = slice s off m
+    d_clip_pic_put(t)
+    off += m
+  end
+endfn
+fn clip_pic_small off:i64 s:buf
+  n = len(s)
+  at = 0
+  while at < n
+    m = imin(n - at, 4032)
+    t = slice s at m
+    d_clip_pic_small(off + at, t)
+    at += m
+  end
+endfn
+fn clip_pic_file ino:i64 -> i64
+  ret d_clip_pic_file(ino)
+endfn
+fn clip_pic_end -> i64
+  ret d_clip_pic_end()
+endfn
+fn clip_pic_wh -> i64
+  ret d_clip_pic_wh()
+endfn
+fn clip_pic_len -> i64
+  ret d_clip_pic_len()
+endfn
+fn clip_pic_read off:i64 o:buf -> i64
+  n = len(o)
+  at = 0
+  while at < n
+    m = imin(n - at, 4032)
+    t = slice o at m
+    k = d_clip_pic_read(off + at, t)
+    if k <= 0
+      break
+    end
+    at += k
+    if k < m
+      break
+    end
+  end
+  ret at
+endfn
+; the picture on the clipboard into the empty file ino
+fn clip_pic_into ino:i64 -> i64
+  ret d_clip_pic_into(ino)
 endfn
 
 fn clip_set s:buf
@@ -101,6 +207,9 @@ fn clip_set s:buf
   end
   c = static CLIPN
   c.u64[0] = n
+  for i 1 5
+    c.u64[i] = 0
+  end
   off = 0
   loop
     m = imin(n - off, 4032)
@@ -198,11 +307,11 @@ endfn
 ; (0 for all buttons), | the kind of change << 24, and how much. Asked for again when the desktop says there is another
 static BSTT 2064
 fn bst_get id:i64 what:i64 -> i64
-  if env(149) == 0
+  if env(161) == 0
     ret 0
   end
   t = static BSTT
-  if t.u64[0] != env(149)
+  if t.u64[0] != env(161)
     b = static PLT
     n = clamp(d_bst(b), 0, 128)
     t.u64[1] = n
@@ -210,7 +319,7 @@ fn bst_get id:i64 what:i64 -> i64
     for i 0 n
       t.u64[2 + i] = b.u64[i]
     end
-    t.u64[0] = env(149)
+    t.u64[0] = env(161)
   end
   n = t.u64[1]
   k = id | what << 24
@@ -227,7 +336,7 @@ fn bst_get id:i64 what:i64 -> i64
 endfn
 ; while the layout is edited the desktop is told where the button is
 fn bst_mark id:i64 x:i64 y:i64 wp:i64
-  if env(150) != 0
+  if env(162) != 0
     pl_put(51 | (id << 32), x, y, (wp & 65535) << 16 | 36, wp >> 32)
   end
 endfn
@@ -248,6 +357,9 @@ endfn
 fn ux_drag_area k:i64 x:i64 y:i64 w:i64 h:i64
   pl_put(29 | ((k & 4095) << 32), x, y, (imin(w, 65535) << 16) | imin(h, 65535), 0)
 endfn
+fn ux_drag_rows k:i64 n:i64 x:i64 y:i64 w:i64 h:i64
+  pl_put(29 | ((k & 4095) << 32), x, y, (imin(w, 65535) << 16) | imin(h, 65535), n)
+endfn
 
 ; an area files can be picked up from (1) or let go over (2, a whole list 6): app_drag and app_drop hear of it
 fn carry_area id:i64 x:i64 y:i64 w:i64 h:i64 what:i64
@@ -257,6 +369,11 @@ endfn
 ; what is carried: file ino and n - 1 more, picked with fop_pick
 fn carry_give win:i64 ino:i64 n:i64
   d_carry(ino, n)
+endfn
+
+; what is dragged has been put on the clipboard: it hangs at the pointer until the button comes up
+fn carry_clip win:i64
+  d_carry_clip()
 endfn
 
 ; a control that cannot be used yet, with the desktop's own words for why
@@ -665,6 +782,16 @@ fn pic_fetch ino:i64
   got = afs_read(ino, 0, s, n)
 endfn
 
+; a picture from the clipboard lies there too
+fn clip_pic_base n:i64 -> i64
+  d = static VD
+  px_set(13, 0)
+  if n > len(d)
+    ret 0 - 1
+  end
+  ret 0
+endfn
+
 fn pic_src ino:i64 -> i64
   pic_fetch(ino)
   ret 0
@@ -702,7 +829,7 @@ endfn
 
 ; whether its window is a dark sheet: one window can be dark on a light desktop (shell/style.p)
 fn st_dark -> i64
-  ret env(148)
+  ret env(160)
 endfn
 
 fn lk_or k:i64 d:i64 -> i64
@@ -744,7 +871,7 @@ fn lc_ask kind:i64 c:i64 bg:i64 -> i64
       break
     end
   end
-  v = d_lc_col(kind, c, bg)
+  v = d_lc_own(kind, c, bg)
   t.u64[i * 2] = k
   t.u64[i * 2 + 1] = v
   ret v
@@ -763,7 +890,7 @@ fn lc_acc -> i64
 endfn
 
 fn lc_hue -> i64
-  ret d_lc_col(2, 0, 0)
+  ret d_lc_own(2, 0, 0)
 endfn
 
 fn lc_strip i:i64 -> i64

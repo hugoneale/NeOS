@@ -1,9 +1,6 @@
-; shell/shot.p: screenshots. Print Screen, or Super+Shift+S, keeps the screen as it was last drawn as a PNG file in
-; /home/neo/Pictures/Screenshots ("Screenshot.png", "Screenshot 2.png" ...). The picture is taken inside the round of the desktop the
-; key arrives in, straight from the frame, a row at a time (apps/pngz.p): nothing draws meanwhile, so no second copy of the frame is
-; needed. The bell says for twenty seconds that it was saved, or that it could not be; its line opens the picture.
-; Only the desktop is kept, never the sign-in or the lock screen. With a graphics card composing the screen there is no frame in
-; memory to read: the bell then says it could not be saved.
+; shell/shot.p: screenshots as files. Taking them is shell/snip.p, which keeps them in the Paste History only; the Save button of its card
+; puts a copy here, in /home/neo/Pictures/Screenshots ("Screenshot.png", "Screenshot 2.png" ...). The bell says for twenty seconds that
+; it was saved, or that it could not be; its line opens the picture.
 ; 0: 0, 1 saved, 2 could not; 1 the tick it happened at; 2 the file
 static SHS 64
 static SHN 64
@@ -53,34 +50,36 @@ fn shot_new dir:i64 -> i64
   ret 0
 endfn
 
-fn shot_take
-  if gget(G_STAGE) != ST_DESK
-    ret
-  end
+; picture number no of the Paste History as a file there (0: the one that was taken last, straight from SNA): 1, or 0. The bell says so too, and its line opens it
+fn shot_keep no:i64 -> i64
   st = static SHS
   st.u64[0] = 2
   st.u64[1] = gget(G_TICK)
   st.u64[2] = 0
-  if gq_on() != 0
-    ret
-  end
   dir = shot_dir()
   if dir == 0
-    ret
+    ret 0
   end
   f = shot_new(dir)
   if f == 0
-    ret
+    ret 0
   end
-  fb = static FB
-  W = gget(G_W)
-  H = gget(G_H)
-  if pnz_file(f, fb, 0, W | (W << 32) | (H << 48)) == 0
+  ok = 0
+  if no == 0
+    ; the history had no room for it: straight from where it was taken
+    a = static SNA
+    w = scgs(SCG_CW)
+    ok = pnz_file(f, a, SCG_C, w | (w << 32) | (scgs(SCG_CH) << 48))
+  else
+    ok = clip_pic_save(no, f)
+  end
+  if ok == 0
     r = vfs_remove(f)
-    ret
+    ret 0
   end
   st.u64[0] = 1
   st.u64[2] = f
+  ret 1
 endfn
 
 ; for the bell: 0 nothing to say, 1 saved, 2 could not be saved

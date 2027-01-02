@@ -10,7 +10,7 @@ static EYS 192
 static EYB 128           ; the line
 static EYL 128
 static EYW 1024          ; how easily writing reads on the two bars and on what was drawn last, 0 to 2
-const UX_EY 3600
+const UX_EY 3680
 const EY_N 110
 const EY_TOOLS 13        ; 0 Undo 1 Redo 2 Put back 3 Move 4 Size 5 Room 6 Hide 7 Colour 8 Shape 9 See-through 10 Text 11 Shadow 12 Bars
 const EY_SAY 13
@@ -1163,15 +1163,15 @@ fn ey_right f:i64 x:i64 y:i64 k:i64 col:i64
 endfn
 fn ey_icon t:i64 -> i64
   if t == 0
-    ret 192
+    ret 212
   end
   if t == 1
-    ret 170
+    ret 190
   end
   if t == 2
-    ret 171
+    ret 191
   end
-  ret 169 + t
+  ret 189 + t
 endfn
 fn ey_bar
   W = gget(G_W)
@@ -1254,7 +1254,7 @@ fn ey_bar
   end
   rrect(sx, y + 14, sw, 44, pk(22, edge, 256))
   rrect(sx + 1 + f, y + 15 + f, sw - 2 - 2 * f, 42 - 2 * f, pk(21 - f, th_field(), 256))
-  ic(194, sx + 14, y + 27, 18, pu_ink(PU_VIOLET))
+  ic(214, sx + 14, y + 27, 18, pu_ink(PU_VIOLET))
   if n == 0
     k = AT_LY_HINT
     if ey_what() == EC_PART
@@ -1275,10 +1275,10 @@ fn ey_bar
   dw = el_get(2 + EY_TOOLS, EC_W)
   rrect(dx, y + 14, dw, 44, pk(12, th_acc(), 256))
   if dw >= d - 8
-    ic(193, dx + 14, y + 27, 18, 0xffffff)
+    ic(213, dx + 14, y + 27, 18, 0xffffff)
     dk(F_BTN, dx + 38, y + 26, AT_LT_B7, 0xffffff)
   else
-    ic(193, dx + (dw - 18) / 2, y + 27, 18, 0xffffff)
+    ic(213, dx + (dw - 18) / 2, y + 27, 18, 0xffffff)
   end
   ux_hit(UX_EY + EY_DONE, dx, y + 14, dw, 44)
   ; its answer, for eight seconds
@@ -1445,46 +1445,46 @@ fn ey_pic g:i64 i:i64 cx:i64 y:i64 col:i64
   a = 0
   s = 20
   if g == EG_PLACE
-    a = 183 + i
+    a = 203 + i
   end
   if g == EG_SEEN
-    a = 185 + i
+    a = 205 + i
   end
   if g == EG_SIZE
-    a = 173
+    a = 193
     s = 14 + i * 4
   end
   if g == EG_TSIZE
-    a = 179
+    a = 199
     s = 18 + i * 4
   end
   if g == EG_SHOW
-    a = 194
+    a = 214
     if i == 1
-      a = 179
+      a = 199
     end
     if i == 2
-      a = 190
+      a = 210
     end
   end
   if g == EG_HIDE
-    a = 175
+    a = 195
     if i == 1
-      a = 189
+      a = 209
     end
   end
   if g == EG_ORDER
     a = 90
     if i == 1
-      a = 170
+      a = 190
     end
   end
   if g == EG_WIDE
-    a = 173
+    a = 193
     s = 14 + i * 8
   end
   if g == EG_ROOM
-    a = 174
+    a = 194
     s = 14 + i * 8
   end
   if a != 0
@@ -1517,39 +1517,39 @@ fn ey_pic g:i64 i:i64 cx:i64 y:i64 col:i64
 endfn
 fn ey_gicon g:i64 -> i64
   if g == EG_PLACE
-    ret 181
+    ret 201
   end
   if g == EG_SEEN
-    ret 182
+    ret 202
   end
   if g == EG_FILL
-    ret 176
+    ret 196
   end
   if g == EG_FORM
-    ret 177
+    ret 197
   end
   if g == EG_ROUND
-    ret 177
+    ret 197
   end
   if g == EG_SIZE
-    ret 173
+    ret 193
   end
   if g == EG_SHOW
-    ret 179
+    ret 199
   end
   if g == EG_CLEAR
-    ret 178
+    ret 198
   end
   if g == EG_DEEP
-    ret 180
+    ret 200
   end
   if g == EG_TSIZE
-    ret 179
+    ret 199
   end
   if g == EG_HIDE
-    ret 175
+    ret 195
   end
-  ret 172 + g - EG_ORDER
+  ret 192 + g - EG_ORDER
 endfn
 ; how high the body of group g is
 fn ey_high g:i64 -> i64
@@ -1602,7 +1602,7 @@ fn ey_body g:i64 x:i64 y:i64 w:i64
         rrect(cx, y + 1, 36, 36, pk(18, th_outline(), 150))
         rrect(cx + 1, y + 2, 34, 34, pk(17, ey_col(i), 256))
         if i == lit
-          ic(193, cx + 10, y + 11, 16, ink_on(ey_col(i)))
+          ic(213, cx + 10, y + 11, 16, ink_on(ey_col(i)))
         end
       else
         rrect(cx, y + 1, 36, 36, pk(18, th_field(), 256))
@@ -1681,18 +1681,18 @@ endfn
 fn ey_face -> i64
   k = ey_what()
   if k == EC_BARS
-    ret 191 - (lte(2) - 1) * 3
+    ret 211 - (lte(2) - 1) * 3
   end
   if (k - EC_WINS) * (k - EC_MENUS) == 0
-    ret 189
+    ret 209
   end
   if k == EC_BTNS
-    ret 190
+    ret 210
   end
   if k == EC_NONE
-    ret 176
+    ret 196
   end
-  ret 172
+  ret 192
 endfn
 ; how well writing reads on what is chosen, times 10: measured where it is drawn when something shows through, else on its own colour
 fn ey_reads -> i64
@@ -1872,7 +1872,7 @@ fn ey_card
       c = PU_AMBER
     end
     rrect(x + 20, yy, w - 40, 50, pk(12, pu_tint(c), 256))
-    ic(182, x + 34, yy + 15, 20, pu_ink(c))
+    ic(202, x + 34, yy + 15, 20, pu_ink(c))
     b = static EYL
     n = uw_utoa(b, 0, good / 10)
     if good % 10 != 0

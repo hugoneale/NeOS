@@ -9,71 +9,12 @@
 const SN_ROUND 256
 const SN_TIME 300
 const SN_WAIT 50
+; ticks a new level waits for its note to reach the drive
+const SN_DRIVE 1000
 ; SNS words: 0 learning is on, 1 frames this round, 2 cycles this round, 3 when the round began, 4 a ping is out, 5 when it was
 ; sent, 6 how many were sent, 7 the count of answers before it, 8 check at once, 9 the event last printed, 10 cost of the last round
 static SNS 128
 static SNB 512
-static SNL 256
-static SNC 16
-static SNM 32
-
-fn putc c:i64
-  b = static SNL
-  s = static SNC
-  n = ld64 s 0
-  if ult n 250
-    st8 b n c
-    n = add n 1
-    st64 s 0 n
-  end
-endfn
-
-; up to eight letters in a word, the first one lowest
-fn putw w:i64
-  x = w
-  loop
-    c = and x 255
-    if eq c 0
-      break
-    end
-    call putc c
-    x = shr x 8
-  end
-endfn
-
-fn knl
-  b = static SNL
-  s = static SNC
-  call putc 10
-  n = ld64 s 0
-  t = slice b 0 n
-  r = syscall 1 1 t
-  st64 s 0 0
-endfn
-
-fn kdec v:i64
-  b = static SNM
-  n = 0
-  x = v
-  loop
-    q = urem x 10
-    x = udiv x 10
-    c = add q 48
-    st8 b n c
-    n = add n 1
-    if eq x 0
-      break
-    end
-  end
-  loop
-    if eq n 0
-      break
-    end
-    n = sub n 1
-    c = ld8 b n
-    call putc c
-  end
-endfn
 
 fn sn_g i:i64 -> i64
   s = static SNS
@@ -85,6 +26,9 @@ fn sn_s i:i64 v:i64
   s = static SNS
   st64 s i v
 endfn
+
+; SNP: 0 a level is written down as being tried and not applied yet, 1 since when, 2 how often the adapter was started again
+static SNP 32
 
 ; the record goes to the kernel, which still has it when this process has been started again
 fn sn_keep
@@ -100,6 +44,93 @@ fn sn_apply
   end
   ev = shl 1 l
   call nic_set 9 ev
+endfn
+
+; has the record reached the drive? 1 yes, or this kernel keeps none there; 0 not yet; 2 it cannot: there is no open drive
+fn sn_saved -> i64
+  b = static SNB
+  t = slice b 0 512
+  r = syscall 39 2 t
+  ret r
+endfn
+
+; the adapter from the beginning, as at a start: reset, rings, registers. A level that stopped it may have left it, or the driver,
+; in a state no level puts right. Connections stay: for them it is a pause
+fn sn_restart !hw
+  ok = call dma_again
+  if eq ok 0
+    ret
+  end
+  p = static SNP
+  n = ld64 p 2
+  n = add n 1
+  st64 p 2 n
+  call nic_set 10 0
+  k = call nic_init
+  call pr_SM_HEAD
+  call pr_SM_RESTART
+  call knl
+endfn
+
+; what a call of the frame asks for: store the record (bit 0), then apply the levels (bit 1). A new level waits until the record is on the
+; drive (sn_tick): should it stop the whole PC, the next start still finds the note. Going back waits for nothing
+fn sn_act r:i64 !hw
+  b = and r 1
+  if ne b 0
+    call sn_keep
+  end
+  b = and r 2
+  if eq b 0
+    ret
+  end
+  st = call sm_g SM_W_STATE
+  p = static SNP
+  if eq st SM_TRYING
+    now = call net_now
+    st64 p 0 1
+    st64 p 1 now
+    ret
+  end
+  st64 p 0 0
+  if eq st SM_RECHECK
+    call sn_restart
+  end
+  call sn_apply
+endfn
+
+; a level is waiting for the drive: 1 while it does
+fn sn_wait -> i64 !hw
+  p = static SNP
+  w = ld64 p 0
+  if eq w 0
+    ret 0
+  end
+  s = call sn_saved
+  if eq s 1
+    st64 p 0 0
+    call sn_apply
+  else
+    now = call net_now
+    t = ld64 p 1
+    dt = sub now t
+    if eq s 0
+      if ult dt SN_DRIVE
+        ret 1
+      end
+    end
+    ; what cannot be written down is not tried
+    st64 p 0 0
+    call sm_cancel
+    call sn_keep
+    call pr_SM_HEAD
+    call pr_SM_NOTE
+    call knl
+  end
+  now = call net_now
+  call sn_s 1 0
+  call sn_s 2 0
+  call sn_s 3 now
+  ret 0
 endfn
 
 ; say what happened last, once
@@ -119,6 +150,11 @@ fn sn_say
   end
   if eq e SM_E_FACTORY
     call pr_SM_FACTORY
+    call knl
+    ret
+  end
+  if eq e SM_E_FORGOT
+    call pr_SM_FORGOT
     call knl
     ret
   end
@@ -142,6 +178,14 @@ fn sn_say
   end
   if eq e SM_E_NODATA
     call pr_SM_NODATA
+  end
+  if eq e SM_E_ADOPT
+    call pr_SM_ADOPT
+    call pr_SM_LEVEL
+    v = call sm_level 0
+    call kdec v
+    call knl
+    ret
   end
   call pr_SM_KNOB
   v = call sm_g SM_W_EVK
@@ -221,15 +265,10 @@ fn sn_end works:i64 !hw
   end
   call sn_s 10 cost
   st0 = call sm_g SM_W_STATE
+  h = call sn_saved
+  h = shr h 1
+  call sm_hold h
   r = call sm_round works cost
-  ch = and r 1
-  if ne ch 0
-    call sn_keep
-  end
-  ch = and r 2
-  if ne ch 0
-    call sn_apply
-  end
   st = call sm_g SM_W_STATE
   if ne st SM_STEADY
     if ne st st0
@@ -242,6 +281,7 @@ fn sn_end works:i64 !hw
       end
     end
   end
+  call sn_act r
   call sn_say
   now = call net_now
   call sn_s 1 0
@@ -270,6 +310,10 @@ endfn
 fn sn_tick !hw
   on = call sn_g 0
   if eq on 0
+    ret
+  end
+  w = call sn_wait
+  if ne w 0
     ret
   end
   now = call net_now
@@ -355,8 +399,9 @@ fn sn_tick !hw
 endfn
 
 ; the service's request 22: what 0 a word of the record, 1 a level suggested from outside (knob, level), 2 the level in use,
-; 3 how many levels a knob has
-fn sn_ask what:i64 a:i64 b:i64 -> i64
+; 3 how many levels a knob has, 4 learning on (1) or off (0), 5 forget everything, 6 the drive is open now: take over what was
+; learned before this start of the PC, 7 how often the adapter was started again after a level
+fn sn_ask what:i64 a:i64 b:i64 -> i64 !hw
   on = call sn_g 0
   if eq on 0
     ret -19
@@ -381,6 +426,43 @@ fn sn_ask what:i64 a:i64 b:i64 -> i64
   end
   if eq what 3
     r = call sm_levels a
+    ret r
+  end
+  if eq what 4
+    r = call sm_learn a
+    call sn_act r
+    ret 0
+  end
+  if eq what 5
+    r = call sm_forget
+    call sn_act r
+    call sn_say
+    ret 0
+  end
+  if eq what 6
+    kb = static SNB
+    t = slice kb 0 512
+    x = syscall 39 3 t
+    if ne x 1
+      ret -2
+    end
+    r = call sm_adopt kb
+    if lt r 0
+      ret r
+    end
+    ; said whatever number the record came with
+    call sn_s 9 -1
+    call sn_act 3
+    call sn_say
+    ; and looked at now: does the device work with it?
+    call sn_s 4 0
+    call sn_s 6 0
+    call sn_s 8 1
+    ret r
+  end
+  if eq what 7
+    p = static SNP
+    r = ld64 p 2
     ret r
   end
   ret -22

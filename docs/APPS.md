@@ -43,6 +43,7 @@ pkg/clock/tips.txt      what each control does, shown after two seconds: 118|Sta
 | `gen` | a command that makes such files before anything is built, run from the top of the repository (optional) |
 | `prog` | sources that go into its program only, after `prog/sdk.p`, where the last definition of a name wins: what a program does another way than the desktop, such as `media/playprog.p`, which reaches the sound service (optional) |
 | `room` | memory of the desktop that its program needs a share of, as `NAME bytes` pairs. An app that reads picture files says `room VD 8388608 AMEM 33554432`: `VD` holds the file, `AMEM` is the JPEG decoder's work memory. Inside the desktop the app uses the desktop's own (optional) |
+| `later` | names of large statics that have no memory when the program starts. The program asks with `late_room(a slice of one)` just before it uses that part, and hears 0 when the computer has none left (`prog/later.p`, `tools/laterprog.py`; Writer's pictures) (optional) |
 
 Its handlers are found by their names, `<prefix>_` and:
 
@@ -122,11 +123,10 @@ A picture file is averaged down to 640 x 480. A program that reads picture files
 (8192 bytes a row). `pkg/paint` and `pkg/photos` are the worked examples; `tests/test_paint.py` and `tests/test_photos.py` drive them
 in the simulator, `tests/test_os_pictures.py` in the booted system.
 
-**Screenshots.** Print Screen, or Super+Shift+S, keeps the desktop as it was last drawn as a PNG in `/home/neo/Pictures/Screenshots`
-("Screenshot.png", "Screenshot 2.png" ...). The desktop does this itself (`shell/shot.p`): no program is given a right to read the
-screen. The picture is written a row at a time straight from the frame (`apps/pngz.p`, 240 KB of memory). The bell says for twenty
-seconds that it was saved, or that it could not be, and its line opens the picture. The sign-in and lock screens are never kept.
-With a graphics card composing the screen there is no frame in memory to read yet, and the bell says it could not be saved.
+**Screenshots** are the desktop's own (`shell/snip.p`, `docs/WINDOWS.md`): no program is given a right to read the screen. They go to the
+Paste History only. Save on the card that follows puts a PNG in `/home/neo/Pictures/Screenshots` ("Screenshot.png",
+"Screenshot 2.png" ..., `shell/shot.p`); the bell then says for twenty seconds that it was saved, or that it could not be, and its line
+opens the picture.
 
 **A picture as the background.** Setting 40 (`S_WALLPIC`) names a picture file; `wall_set(ino)` and `wall_off()` set and clear it
 (a program needs the right to read files, and the file must lie in what it was given). The desktop (`shell/wallpic.p`) shows the
@@ -135,7 +135,7 @@ passes over the file so that the full 1920 x 1080 is kept, smaller ones are enla
 memory the theme paints its own background in, so it costs no memory of its own, and only on the desktop: sign-in and lock keep
 the theme. Setting 41 keeps what the file's path adds up to, because files get new numbers at every start.
 A file that is gone or damaged leaves the theme's background. `tests/test_wallpic.py` compares it with Pillow,
-`tests/test_shot.py` drives both in the simulator.
+`tests/test_shot.py` drives it and saving a screenshot in the simulator.
 
 **The held pointer.** `drag_area(id, x, y, w, h)` in the draw handler makes a place that follows the pointer while the button is held.
 The click handler then gets `hit & 4095 == id` and `hit >> 12`: 1 where the button went down, 2 for each move, 3 where it came up.
@@ -207,6 +207,32 @@ path (`shell/bigfile.p`). `vfs_big(i)` says whether a file is one of these. What
 
 `tests/test_bigfiles.py` writes a 6 MB file into `/home/neo/Music` from an app, reads it back, restarts, copies it until the folder
 holds 42 MB, then moves, renames and removes, checking the drive with the independent reference each time.
+
+## Copy and paste
+
+The clipboard holds one thing in up to two forms (`apps/sdk.p`; a program has the same calls). Every app that reads text finds text there.
+
+| What | First form | Second form | How an app puts it there |
+|---|---|---|---|
+| Text | the text | Rich Text with its style, up to 16 KB | `clip_set(text)`, then `clip_form(0, rtf, colour and app)` |
+| A picture | none | a PNG or JPEG file in the desktop's store (`shell/clippic.p`), up to 16 MB in all | `pic_copy` (`apps/viewer.p`), or `clip_pic_open`, `clip_pic_put`, `clip_pic_end` |
+| Files | their names | each folder and the names in it | `files_hold` (`apps/files.p`) |
+
+`clip_kind()` says which it is: 0 text, 1 a picture, 2 files. `clip_rich()` brings the second form into `CLIPR`; `pic_clip()` works the picture out.
+
+| App | Copies | Takes |
+|---|---|---|
+| Writer | text with its style, a picture | the same, and picture files; after styled text a small choice: keep its style (Ctrl+K), match this document (Ctrl+M), plain text (Ctrl+T) |
+| Photos, Image Viewer, Paint | the picture | Photos and Paint: a picture |
+| Files | files | files; a picture becomes `Picture.png` |
+| every line of text | text | text; of files their names |
+
+**Dragging to another window** is the same with the mouse: an app that has text or a picture under the held pointer copies it and calls `carry_clip(win)`. Where
+it is let go the desktop presses, so that the caret is there, and sends Ctrl+V. Text can go over every line of text (the pointer is the text one). An app that
+takes pictures says where with `carry_area(..., 8)`; with 24 it takes everything and its click handler hears where the pointer is on the way (phase 4, and 5 when
+it has left). Inside one window nothing is moved this way. `tests/test_drag.py` checks it.
+
+**Lines of text** that are chosen with the held button: `drag_rows(id, n, x, y, w, h)` beside the `hit` of each line (Notes and the Text Editor).
 
 ## Carrying files with the mouse
 
@@ -328,7 +354,7 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 | **Reminders** (`pkg/reminders`) | Lists of your own, a day, a time, a priority and a way to come round again for each; Today, Scheduled, All and Done; a banner and the system's sound when one is due | With its window closed the desktop says so instead: the chime, and a note in the bell that opens Reminders (`shell/due.p`) |
 | **Contacts** (`pkg/contacts`) | Up to 150 people with phone, email, organisation, address, birthday and a note; search, favourites; kept as vCard 3.0 in Documents/Contacts.vcf | Parts of an imported card that the app does not show are not kept when it writes the file again |
 | **Dictionary** (`pkg/dictionary`) | 1,500 common English words with their meanings from WordNet 3.0, found as you type; words of your own in Documents/My words.txt | A full dictionary needs a data file on the drive that programs can read: data inside a program costs about three times its size |
-| **Writer** | Styled documents on A4 or Letter pages: 12 typefaces and the user's own, size, bold, italic, underline, strike, 16 colours, four alignments, lists, spacing, indents, undo and redo, find, zoom; saved as Rich Text, which Word, WordPad and Pages open | Missing: pictures, tables, headers, spelling, printing |
+| **Writer** | Styled documents on A4 or Letter pages: 12 typefaces and the user's own, size, bold, italic, underline, strike, 16 colours, four alignments, lists, pictures, spacing, indents, undo and redo, find, zoom; saved as Rich Text, which Word, WordPad and Pages open | Missing: tables, headers, spelling, printing |
 | **Sheets** | 26 columns by 400 rows, formulas with 24 functions, number, money and percent formats, fill, sort, column widths, undo and redo, bar, line and pie charts; saved as CSV | Missing: formats in the file, several sheets, .xlsx |
 | **Slides** | Up to 60 slides in four layouts and six themes, points one step in, notes for the speaker, undo and redo, a show that fills the window; saved as Markdown | Missing: pictures, transitions, .pptx |
 | **PDF Reader** | Opens, zooms, searches every page, and signs: a typed name is drawn where the user clicks and saved in a copy, with the original untouched inside it | Pictures are shown as grey boxes; letters are drawn in NeOS's own typefaces; files with a password and files over 4 MB are refused |

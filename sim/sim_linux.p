@@ -1177,6 +1177,53 @@ fn main -> i64 !os
       if eq a 44
         v = call cl_pinned bb
       end
+      ; E 55 cell value, E 56, E 57: the screenshot (shell/snip.p), its pictures on top, what is drawn on it; E 58 i: pixel i of its memory
+      if eq a 55
+        v = call scgs bb
+      end
+      if eq a 56
+        v = call pins bb
+      end
+      if eq a 57
+        v = call mku bb
+      end
+      if eq a 58
+        t = static SNA
+        v = ld32 t bb
+        v = and v 0xffffff
+      end
+      ; E 45 0 number: the screen goes into the Paste History as a picture, as the screenshot tool does it (shell/clippic.p); E 46 k: what
+      ; the clipboard is (0), how long its second form (1), how large and long its picture (2, 3); E 47 i: what entry i is
+      if eq a 45
+        w45 = call gget G_W
+        h45 = call gget G_H
+        f45 = static FB
+        v = sub 0 1
+        v = call clip_pic_new w45 h45 v
+        for y45 0 h45
+          at45 = mul y45 w45
+          up45 = sub at45 w45
+          call clip_pic_row f45 at45 up45
+        end
+        v = call clip_pic_end
+      end
+      if eq a 46
+        if eq bb 0
+          v = call clip_kind
+        end
+        if eq bb 1
+          v = call clip_rlen
+        end
+        if eq bb 2
+          v = call clip_pic_wh
+        end
+        if eq bb 3
+          v = call clip_pic_len
+        end
+      end
+      if eq a 47
+        v = call cl_x8 bb 2
+      end
       if eq a 12
         ; E 12 inode value: size of a file in the app file system
         v = call afs_size bb

@@ -29,6 +29,7 @@ game.p
 ../shell/tablet.p
 picw.p
 ../shell/shot.p
+../shell/clippic.p
 ../shell/wallpic.p
 taskmgr.p
 settings.p

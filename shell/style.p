@@ -230,10 +230,10 @@ endfn
 ; ---------------------------------------------------------------- a step that changed the whole look
 ; the numbers of the look as they were before a step, for going back to them: 8 of them, each with the number it was given
 const SL_W 52
-static STL 3744          ; the ninth place is for changing two over
+static STLK 3744          ; the ninth place is for changing two over
 static STN 8
 fn sl_read o:i64
-  t = static STL
+  t = static STLK
   for k 0 LK_W
     t.u64[o + k] = lkv(LKB_NOW, k)
   end
@@ -241,7 +241,7 @@ fn sl_read o:i64
 endfn
 ; called before the look is changed by the editor: this is one step that can be taken back, or a part of the step that is held
 fn le_look
-  t = static STL
+  t = static STLK
   n = static STN
   ; held: what there was when the step began is there already
   for j 0 8
@@ -270,13 +270,13 @@ fn le_unlook
       lec_set(2, lec(2) - 1)
     end
   end
-  t = static STL
+  t = static STLK
   n = static STN
   t.u64[((n.u64[0] - 1) & 7) * SL_W + 49] = 0
 endfn
 ; the look of step k and the one there is change places
 fn le_other k:i64
-  t = static STL
+  t = static STLK
   o = (k & 7) * SL_W
   if t.u64[o + 50] != k
     ; longer ago than is kept

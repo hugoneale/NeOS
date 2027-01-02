@@ -489,16 +489,6 @@ fn key_super c:i64 mods:i64 -> i64
     call tv_toggle
     ret 1
   end
-  if eq mods 9
-    if eq c 115
-      call shot_take
-      ret 1
-    end
-    if eq c 83
-      call shot_take
-      ret 1
-    end
-  end
   if eq mods 5
     ; Super+Ctrl: virtual desktops
     if eq c 100
@@ -814,11 +804,6 @@ fn shell_key c:i64 mods:i64
   st = call gget G_STAGE
   if eq c 253
     call ov_set 13 0
-    ret
-  end
-  ; Print Screen, or Super+Shift+S: a picture of the screen into Pictures/Screenshots (shell/shot.p)
-  if eq c 209
-    call shot_take
     ret
   end
   ; a game fills the screen: it gets the keys, but not the desktop's own (apps/game.p)
@@ -1366,7 +1351,10 @@ fn shell_middle x:i64 y:i64
     s = 1
   end
   if eq s 0
-    call ts_middle x y
+    k = call cy_middle x y
+    if eq k 0
+      call ts_middle x y
+    end
   end
 endfn
 
@@ -1812,6 +1800,11 @@ fn shell_event kind:i64 a:i64 b:i64
   call gset G_LASTIN t
   call rs_touch kind
   call vega_note_event
+  ; Print Screen, and everything while the screen stands still for it (shell/snip.p)
+  gw = call scg_event kind a b
+  if ne gw 0
+    ret
+  end
   if ne kind 4
     gw = call gf_win
     if ne gw 0
@@ -1865,7 +1858,9 @@ fn shell_tick
   call wm_reap
   call ts_tick
   call se_tick
+  call cy_tick
   call tab_tick
+  call scg_tick
   call vega_tick
   call vega_reflex_tick
   call agst_tick

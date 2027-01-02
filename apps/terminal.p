@@ -1391,9 +1391,87 @@ fn mod_line win:i64 i:i64 -> i64
   ret 1
 endfn
 
+; modules learned: what the network's driver has learned, and the user's say in it (docs/SMART.md)
+fn term_learned win:i64 in:buf
+  t = static TARGS
+  if t.u64[TA_N] > 2
+    c = in[targ_s(2)]
+    if c == 102
+      sys_set(SYS_LEARNGO, 3)
+      term_say(win, AT_LRN_GOFORGET, 3)
+      ret
+    end
+    if c == 111
+      if targ_l(2) == 2
+        sys_set(SYS_LEARNGO, 1)
+        term_say(win, AT_LRN_GOON, 3)
+        ret
+      end
+      sys_set(SYS_LEARNGO, 2)
+      term_say(win, AT_LRN_GOOFF, 3)
+      ret
+    end
+  end
+  st = sys_get(SYS_LEARN) & 15
+  sn = sys_get(SYS_LEARNSND) & 15
+  any = st | sn
+  if any == 0
+    term_say(win, AT_LRN_NONE, 3)
+    ret
+  end
+  k = AT_LRN_ON
+  if st == 2
+    k = AT_LRN_TRY
+  end
+  if st == 4
+    k = AT_LRN_FIX
+  end
+  if st == 3
+    k = AT_LRN_OFF
+  end
+  if st != 0
+    term_say(win, k, 3)
+  end
+  o = static TNAME
+  said = st & 3
+  if said != 0
+    n = lrn_text(o, 0)
+    s = slice o 0 n
+    term_msg(win, AT_LRN_USE, s, 3)
+    n = lrn_text(o, 1)
+    s = slice o 0 n
+    term_print(win, s, 3)
+  end
+  if sn != 0
+    k = AT_LRN_SON
+    if sn == 2
+      k = AT_LRN_STRY
+    end
+    ; that learning is off was said above
+    if sn == 3
+      k = AT_LRN_OFF
+    end
+    both = st * 4 + sn
+    if both != 15
+      term_say(win, k, 3)
+    end
+    n = lrn_text(o, 2)
+    s = slice o 0 n
+    term_msg(win, AT_LRN_SUSE, s, 3)
+    n = lrn_text(o, 3)
+    s = slice o 0 n
+    term_print(win, s, 3)
+  end
+  term_say(win, AT_LRN_HOW, 3)
+endfn
+
 fn term_modules win:i64 in:buf
   t = static TARGS
   if t.u64[TA_N] > 1
+    if in[targ_s(1)] == 108
+      term_learned(win, in)
+      ret
+    end
     i = 0
     if t.u64[TA_N] > 2
       if in[targ_s(2)] == 115

@@ -139,6 +139,13 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 20
     ss_put(S_BRIGHT, imax(slider_val(as_get(win, 100), as_get(win, 101), x), 20))
   end
+  ; let the network's driver learn, and have it forget (shell/smartdrv.p)
+  if hit == 120
+    ss_put(S_LEARN, ss_get(S_LEARN) ^ 1)
+  end
+  if hit == 121
+    ss_put(S_LEARN, ss_get(S_LEARN) + 2)
+  end
   if hit == 21
     set_flip(S_NIGHT)
   end

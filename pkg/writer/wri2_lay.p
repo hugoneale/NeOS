@@ -27,6 +27,9 @@ fn wri_adv a:i64 c:i64 w:i64 -> i64
   if c == 10
     ret 0
   end
+  if c == WRI_PIC
+    ret wri_pic_w(a) * 64
+  end
   ret tt_adv(wri_use(a), wri_px(a), c)
 endfn
 
@@ -80,6 +83,10 @@ fn wri_tall ls:i64 lz:i64
   last = 0 - 1
   for j ls lz
     v = a.u32[j] & 0xffff
+    if wri_ch(j) == WRI_PIC
+      asc = imax(asc, wri_pic_h(a.u32[j]) + 4)
+      v = last
+    end
     if v != last
       last = v
       u = wri_use(v)
@@ -370,6 +377,38 @@ fn wri_run rs:i64 re:i64 w:i64 xb:i64
   end
 endfn
 
+; 1 when place j is chosen
+fn wri_has j:i64 -> i64
+  r = wri_sel()
+  if j < r >> 32
+    ret 0
+  end
+  if j >= r & 0xffffffff
+    ret 0
+  end
+  ret 1
+endfn
+
+; the picture drawn at x y of the screen: its place in the text, or -1
+fn wri_pic_hit x:i64 y:i64 -> i64
+  ln = wri_line_at(y)
+  s = wri_l(ln, WRI_L_START)
+  e = wri_l(ln, WRI_L_END)
+  px = wri_page_x()
+  by = wri_line_sy(ln) + wri_l(ln, WRI_L_ASC)
+  for j s e
+    if wri_ch(j) == WRI_PIC
+      a = wri_at(j)
+      if x - px - wri_xof(ln, j) u< wri_pic_w(a)
+        if by - 1 - y u< wri_pic_h(a)
+          ret j
+        end
+      end
+    end
+  end
+  ret 0 - 1
+endfn
+
 ; line ln with its page's left edge at px and its own top at sy
 fn wri_draw_line ln:i64 px:i64 sy:i64
   t = static WRI_T
@@ -400,6 +439,14 @@ fn wri_draw_line ln:i64 px:i64 sy:i64
     end
     if cut != 0
       wri_run(rs, j, rw, xb)
+      if c == WRI_PIC
+        pcx = (xb >> 32) + ((w + 32) >> 6)
+        pcy = (xb & 0xffffffff) - wri_pic_h(v)
+        wri_pic_draw(v, pcx, pcy)
+        if wri_has(j) != 0
+          wri_box(pcx, pcy, wri_pic_w(v), wri_pic_h(v), pk(0, th_acc(), 70))
+        end
+      end
       rs = j
       rw = w
       ; a tab, a line end and a widened space are not drawn: the next run starts behind them
@@ -432,7 +479,7 @@ fn wri_mark ln:i64 px:i64 sy:i64
   if kind == 0
     ret
   end
-  a = wri_at(wri_l(ln, WRI_L_START))
+  a = wri_lk(wri_l(ln, WRI_L_START))
   u = wri_use(a & 0xfff)
   p = wri_px(a)
   n = 1
@@ -449,6 +496,7 @@ endfn
 
 ; the pages, the lines in view, what is chosen and the caret
 fn wri_draw_doc focus:i64
+  wri_s(WRI_PSEEN, wri_g(WRI_PSEEN) + 1)
   vy = wri_g(WRI_VY)
   vh = wri_g(WRI_VH)
   px = wri_page_x()
@@ -491,6 +539,17 @@ fn wri_draw_doc focus:i64
         end
         wri_mark(ln, px, sy)
         wri_draw_line(ln, px, sy)
+        q = wri_g(WRI_OVERP) - 1
+        if q >= s
+          if q < e
+            ; where what is carried would go
+            if wri_g(WRI_BELOW) != 0
+              wri_box(px + wri_g(WRI_MARG), sy + h + 6, wri_g(WRI_PW) - wri_g(WRI_MARG) * 2, 3, pk(1, th_acc(), 256))
+            else
+              wri_box(px + wri_xof(ln, q) - 1, sy - 2, 3, h + 4, pk(1, th_acc(), 256))
+            end
+          end
+        end
         if focus != 0
           if hi == lo
             if cur >= s

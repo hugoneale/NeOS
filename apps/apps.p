@@ -216,6 +216,14 @@ fn apps_drag win:i64 hit:i64 x:i64 y:i64
     view_click(win, hit, x, y)
     ret
   end
+  if wget(win, W_APP) == A_NOTE
+    nt_held(win, hit, x, y)
+    ret
+  end
+  if wget(win, W_APP) == A_EDIT
+    edit_click(win, hit, x, y)
+    ret
+  end
   if wget(win, W_APP) == A_TERM
     term_click(win, hit, x, y)
     ret
@@ -231,7 +239,9 @@ fn apps_carry win:i64 id:i64
   end
   if wget(win, W_APP) == A_FILES
     files_drag(win, id)
+    ret
   end
+  r = pkg_carry(win, id, wget(win, W_APP))
 endfn
 fn apps_drop win:i64 id:i64 mods:i64
   cw_set(win)

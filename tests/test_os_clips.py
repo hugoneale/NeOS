@@ -31,7 +31,7 @@ try:
     for _ in range(4): q.press('ret', settle=1)
     q.sign_in(ACC, 300)
     terminal(q); copied(q, 'keep this'); copied(q, 'not this')
-    q.key('meta_l', 'v'); time.sleep(2); q.press('down', settle=1); q.press('p', settle=1)
+    q.key('meta_l', 'v'); time.sleep(2); q.press('down', settle=1); q.key('ctrl', 'p'); time.sleep(1)
     try: q.wait_for('csC', 1, 60); ok = True
     except TimeoutError: ok = False
     q.shot('build/clips-1.ppm')

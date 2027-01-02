@@ -24,7 +24,7 @@ class Shot:
         env = p.env
         def envd():
             e = bytearray(env()); struct.pack_into('<q', e, (16 + S_DARK) * 8, int(s.dark)); return bytes(e)
-        p.calls['d_lc_col'] = lambda w, d, r: w[1]
+        p.calls['d_lc_col'] = p.calls['d_lc_own'] = lambda w, d, r: w[1]
         p.env = envd; p.textw = lambda f, t: s.width(f, t.decode('latin1'))
         p.calls.update(d_pix_new=s.new, d_pix_put=s.put, d_pix_box=s.box, d_pix_free=lambda w, d, r: 1 if s.pix.pop(w[0], None) is not None else 0, d_pix_fast=s.bind, pix_rows=s.rows)
     def width(s, f, t): return int(round(s.f.get(f, s.f[1]).getlength(s.uni(t))))
