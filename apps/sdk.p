@@ -66,7 +66,8 @@ const S_WALLPIC 40  ; the picture file shown as the desktop's background, 0 for 
 const S_WALLNAME 41 ; what that file's path adds up to: file numbers are handed out anew at every start (wall_find). 43 is free for pictures
 const S_NOTILES 42  ; 1: no tiles on the desktop (shell/tiles.p)
 const S_SOON 44     ; Settings also shows what waits for something (apps/setpages.p)
-const S_KEPT 45     ; cells 0..44 are kept on the drive
+const S_LEARN 46    ; drivers that learn (shell/smartdrv.p): bit 0 learning is off, above it how often "forget" was asked for. 45 is the theme maker's
+const S_KEPT 47     ; cells 0..46 are kept on the drive
 const S_INIT 63
 const APP_CARD 8
 ; widget context (cells in AX): the window being drawn, a one-shot "hot" look and a one-shot key kind
@@ -960,6 +961,41 @@ endfn
 fn dkr f:i64 rx:i64 y:i64 k:i64 col:i64
   tw = dkw(f, k)
   dk(f, rx - tw, y, k, col)
+endfn
+
+; what the network's driver has learned (SYS_LEARN), as words into o: what 0 the setting in use, 1 how many were tried, kept and undone.
+; Their length
+fn lrn_part o:buf n:i64 k:i64 -> i64
+  b = static ATB
+  m = atext(k)
+  for i 0 m
+    o[n + i] = b[i]
+  end
+  ret n + m
+endfn
+
+fn lrn_text o:buf what:i64 -> i64
+  v = sys_get(SYS_LEARN)
+  if what == 0
+    l = (v >> 4) & 15
+    k = AT_LRN_L0
+    if l == 1
+      k = AT_LRN_L1
+    end
+    if l == 2
+      k = AT_LRN_L2
+    end
+    if l == 3
+      k = AT_LRN_L3
+    end
+    ret lrn_part(o, 0, k)
+  end
+  n = uw_utoa(o, 0, (v >> 8) & 255)
+  n = lrn_part(o, n, AT_LRN_T)
+  n = uw_utoa(o, n, (v >> 16) & 255)
+  n = lrn_part(o, n, AT_LRN_K)
+  n = uw_utoa(o, n, (v >> 24) & 255)
+  ret lrn_part(o, n, AT_LRN_U)
 endfn
 
 ; right edge at rx

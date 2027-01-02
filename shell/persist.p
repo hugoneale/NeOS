@@ -1250,6 +1250,8 @@ fn pst_boot !hw
   call lkf_load
   call clips_load
   call shr_start
+  ; what the drivers learned before this start
+  call sdv_load
 endfn
 
 ; ---------------------------------------------------------------- paired devices (apps/link.p, boot/link.p)
@@ -2190,6 +2192,7 @@ fn pst_tick !hw
   end
   call uw_tick
   call lkf_tick
+  call sdv_tick
   now = call ms_now
   gap = ld64 q 13
   st64 q 13 now
@@ -2276,6 +2279,7 @@ fn pst_final !hw
   if eq rd 0
     ret
   end
+  call sdv_tick
   call pst_settings_save
   call pst_state_save
   call dkf_final
