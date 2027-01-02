@@ -332,26 +332,7 @@ IMG_SUNSET|sunset.nim
 IMG_BARS|bars.nim
 IMG_PHOTO|photo.bmp
 TM_PROC|Processes
-TM_PERF|Performance
 TM_NAME|Name
-TM_WIN|Window
-TM_PAINT|Paint (Mpx)
-TM_MEM|Memory
-TM_STATE|State
-TM_RUNNING|Running
-TM_MINIMISED|Minimised
-TM_END|End task
-TM_APPS| apps running
-TM_APP| app running
-TM_UP|Uptime
-TM_FILES|Files in RAM
-TM_DRIVE|File system
-TM_PAINTL|Paint load (Mpx per frame)
-TM_WINS|Open windows
-TM_MPX| Mpx
-TM_KB| KB
-TM_NOTE|Paint is the pixels an app filled in its last frame. Memory is the app's own state buffers.
-TM_SEC|s
 ST_ACCENT|Colour
 ST_SQUARE|Square
 ST_ROUND|Round
@@ -1958,3 +1939,403 @@ LT_S1|Attached
 LT_P0|Always shown
 LT_P1|Auto-hide
 LT_P2|Hidden
+# --- the Task Manager (apps/taskmgr.p, tmpages.p, tmrec.p, perf.p)
+TM_DASH|—
+TM_S| s
+TM_MIN| min
+TM_H| h
+TM_N0|Processes
+TM_N1|Performance
+TM_N2|Agents
+TM_N3|Circuits
+TM_N4|Overview
+TM_N5|Services
+TM_N6|History
+TM_N7|Recordings
+TM_N8|Options
+TS_DESK|Desktop
+TS_NET|Network service
+TS_FILES|Files service
+TS_SOUND|Sound service
+TS_USB|USB service
+TS_KERNEL|Kernel
+TS_DRIVE|Drive service
+TM_HOME|/home/neo/Documents
+TM_FOLDER|Performance
+TM_LAYFILE|Task Manager layout.txt
+TM_LAYHEAD|How your Task Manager looks. NeOS writes this file, delete it to start afresh: 
+TM_NONE|Nothing to show yet
+TM_NRUN| running.
+TM_ADDS|The processor column adds up to the whole computer.
+TM_F0|All
+TM_F1|Apps
+TM_F2|Agents
+TM_F3|NeOS
+TM_G0|Apps
+TM_G1|Agents
+TM_G2|NeOS
+TM_C0|Processor
+TM_C1|Memory
+TM_C2|Files
+TM_C3|Wake-ups
+TM_C4|System calls
+TM_C5|Started
+TM_C6|Time used
+TM_C7|Last minute
+TM_COLS|Columns
+TM_OGROUP|Apps, agents and NeOS apart
+TM_OTIGHT|Rows close together
+TM_THIS|this window
+TM_MIN0|minimised
+TM_ENDED|ended
+TM_NOLINK|no cable
+TM_AG0|asleep
+TM_AG1|working for you
+TM_AG2|asks you something
+TM_AG3|paused
+TM_K0|part of NeOS
+TM_K1|app inside the desktop
+TM_K2|app, a program of its own
+TM_K3|agent
+TM_NOFIND|No process has that in its name
+TM_PICK|Nothing chosen
+TM_PICK2|Choose a process in the list to see everything about it here.
+TM_D_SYS|System calls a second
+TM_D_WAKE|Wake-ups a second
+TM_D_DRAW|Draws a picture in
+TM_D_PID|Process number
+TM_ENDSAY|Ending closes its window. It asks first when something is not saved.
+TM_ENDAG|Agents rest when they have no job. Pause one on the Agents page.
+TM_ENDSYS|NeOS needs this, so it cannot be ended here.
+TM_GOTO|Go to window
+TM_ENDB|End
+TM_SEEAG|See what it does
+TM_HUNG| has not answered for 
+TM_LETBE|Wait
+TM_M0|Processor
+TM_M1|Memory
+TM_M2|Drive
+TM_M3|Network
+TM_M4|Screen
+TM_M5|Battery
+TM_AT| at 
+TM_OF| of 
+TM_FULL|% full
+TM_LINK0|not connected
+TM_LINK1|connected
+TM_RESTING|resting, 
+TM_APICS| pictures a second
+TM_CHARGING|charging
+TM_LEFT| left
+TM_MAINS|on mains power
+TM_AGO0|a minute ago
+TM_AGO1|10 minutes ago
+TM_AGO2|an hour ago
+TM_NOWW|now
+TM_R0|1 min
+TM_R1|10 min
+TM_R2|1 hour
+TM_NOREAD|Not measured yet
+TM_ASEC|a second
+TM_WHOLE|Share of the whole computer
+TM_CORE|Core 
+TM_NOTUSED|Not in use
+TM_SWITCH|Switches
+TM_IRQ|Interrupts
+TM_CALLS|System calls
+TM_FAULTS|Page faults
+TM_UPT|Running for
+TM_SINCE|since 
+TM_NOTMEAS|Not measured on this computer
+TM_MEMT|Memory taken
+TM_PARTS|What takes it
+TM_P0|Programs
+TM_P1|Desktop
+TM_P2|Kernel
+TM_P3|Taken
+TM_P4|Free
+TM_WHOMEM|Who takes most
+TM_READ|Read
+TM_WRITE|Written
+TM_DBUSY|Busy
+TM_OFTIME|of the time
+TM_ANSWER|Answers in
+TM_AVER|on average
+TM_TAKENW|Taken
+TM_FREEW|Free
+TM_WHOFILE|Who reads and writes most
+TM_DOWNL|Down
+TM_UPL|Up
+TM_LINKW|Connection
+TM_NETSAY|These are the totals of the computer. NeOS does not count the network for each app.
+TM_LINE60|16.7 ms, smooth at 60 a second
+TM_RESTSAY|Resting. Nothing moves, so NeOS draws only what changes: 
+TM_RESTSAY2| pictures in the last second.
+TM_LAST64|Time for each of the last 64 pictures
+TM_ST0|Apps draw
+TM_ST1|Put together
+TM_ST2|Sent to the screen
+TM_OLDEST|oldest
+TM_NEWEST|newest
+TM_WHODRAW|Who draws, for each picture
+TM_SLOWEST|Slowest picture
+TM_LASTMIN|in the last minute
+TM_OVER|Over 16.7 ms
+TM_CHANGED|Changed
+TM_OFSCR|of the screen
+TM_GPU0|Processor
+TM_GPU1|Graphics card
+TM_DRAWNBY|Drawn by the
+TM_WHOPOW|Who has used the processor longest
+TM_COPY|Copy
+TM_COPIED|Copied
+TM_NOMON|Nothing measures this computer here. In the full NeOS the numbers appear within a second.
+TM_SV0|not here
+TM_SV1|running
+TM_SV2|stopped
+TM_AGAIN1|running, started again once
+TM_AGAIN|running, started again 
+TM_TIMES| times
+TM_SERV|Services
+TM_SERVSAY|The parts of NeOS that run outside the kernel. When one fails, NeOS starts it again and the rest goes on.
+TM_SD0|Connects to the network and the internet
+TM_SD1|Reads and writes the drive
+TM_SD2|Opens and keeps your files
+TM_SD3|Plays and records sound
+TM_SD4|Mouse, keyboard and USB sticks
+TM_SERVNOTE|Started again means that the service had an error and NeOS put it right by itself.
+TM_HIST|History
+TM_HISTSAY|What began, ended, was slow or had to be started again since NeOS started.
+TM_LOST| older entries were lost.
+TM_E0| did something
+TM_E1| started
+TM_E2| ended
+TM_E3| had an error and was started again
+TM_E4|A picture took 
+TM_E5| came to the front
+TM_E6| was opened
+TM_E7| was closed
+TM_E8| began to work for you
+TM_E9| finished its job
+TM_E10|You marked this moment
+TM_LATEBY|, most of it for 
+TM_ECRASH| ended with an error
+TM_QUIET|Nothing out of the ordinary
+TM_NOEVENTS|Nothing is written down yet. This needs the performance monitor of the full NeOS.
+TM_CD0|Processor
+TM_CD1|Memory
+TM_CD2|Network
+TM_CD3|Drive
+TM_CD4|Screen
+TM_CD5|Battery
+TM_CD6|Busiest now
+TM_CD7|Services
+TM_CD8|What happened
+TM_CD9|Agents
+TM_CD10|Each core
+TM_CD11|Recorder
+TM_NOBATT|No battery in this computer
+TM_OVER0|Overview
+TM_HEALTHY|Healthy
+TM_BUSY|Very busy
+TM_MEMFULL|Memory nearly full
+TM_UNMEAS|Not measured
+TM_EDSAY|Drag a card to move it, its corner to resize it.
+TM_EDIT|Edit layout
+TM_CARDS|Cards
+TM_CARDSAY|Switch on what you want to see.
+TM_SHOWS| card shows
+TM_SH0|Both
+TM_SH1|Graph
+TM_SH2|Number
+TM_UNDO|Undo
+TM_PUTBACK|Put back
+TM_HIDE|Hide
+TM_DONE|Done
+TM_OPENS|The Task Manager opens with
+TM_OPTSAY|Your columns, cards and choices are kept in Documents, Performance.
+RC_OTHERS|Everything else
+RC_PAGE|Record performance
+RC_PAGESAY|Carry on with what you are doing. NeOS writes down what the computer does, then tells you what was slow and why.
+RC_WHAT|What to record
+RC_G0|Processor
+RC_G1|Memory
+RC_G2|Files and drive
+RC_G3|Network
+RC_G4|Screen
+RC_G5|Services
+RC_G6|Agents
+RC_G7|Kernel counters
+RC_GS0|whole computer and each process
+RC_GS1|each process, every second
+RC_GS2|how much, never which files
+RC_GS3|totals for the computer
+RC_GS4|slow pictures, and who drew them
+RC_GS5|stops and restarts
+RC_GS6|when a job begins and ends
+RC_GS7|interrupts, switches, system calls
+RC_WHICH|Which apps
+RC_S0|Everything
+RC_S1|Only these
+RC_SSAY0|New apps you open are included.
+RC_SSAY1|The report calls the rest Everything else.
+RC_READY|Ready to record
+RC_L0|Length
+RC_L1|Reminder
+RC_L2|Stops by itself
+RC_L3|Kept in
+RC_V0|until you stop
+RC_V1|after 30 minutes
+RC_V2|after 1 hour
+RC_V3|Documents, Performance
+RC_PRIV|Only names of apps and numbers. No page addresses, file names or anything you type. A restart before the end loses the recording.
+RC_NOMEM|There is not enough free memory for a recording. Close something large and try again.
+RC_NOMON|This NeOS has no performance monitor, so it cannot record.
+RC_NOSAVE|The report could not be saved. Is the drive full? It stays here until you start a new one.
+RC_BADFILE|That recording could not be read.
+RC_SURE|A finished recording is still waiting to be saved. Press Start again to throw it away.
+RC_READING|Reading the recording
+RC_START|Start recording
+RC_STOP|Stop and see the report
+RC_MARK|Mark this moment
+RC_NEW|New recording
+RC_EARLIER|Earlier recordings
+RC_NOEARLY|None yet
+RC_RUNS|Recording
+RC_HALF|reminder
+RC_STOPS|stops by itself
+RC_SLOWSO|Slow moments so far
+RC_COST|Used by the recording
+RC_OFPROC| of the processor, 
+RC_MEMONLY|You can close the Task Manager, the recording goes on. Until it ends it is only in memory: a restart loses it.
+RC_CARDSAY|Records up to an hour and tells you what was slow and why.
+RC_M0|
+RC_M1|Measured
+RC_M2|Best guess
+RC_M3|Not known
+RC_T0|
+RC_T1|measured
+RC_T2|best guess
+RC_T3|not known
+RC_H1| slowed the screen
+RC_H1B|The screen stuttered
+RC_H2| worked hard
+RC_H2B|The computer was busy
+RC_H3| was started again
+RC_H4| ended with an error
+RC_H5|You marked this moment
+RC_H6|Memory was nearly full
+RC_EFIX|NeOS put it right by itself. No picture came late.
+RC_ECRASH|Its window closed. No picture came late.
+RC_ENONE|No picture came late.
+RC_ELATE| pictures came late, the slowest took 
+RC_ELATE1| picture came late, it took 
+RC_WSVC|It ended with an error, and NeOS started it again.
+RC_WCRASH|The program ended with an error.
+RC_WMEM|The most memory taken was 
+RC_WALL|The computer was busy at 
+RC_WUSED| used 
+RC_WUSUAL| of the computer, usually 
+RC_WDRAW|It took up to 
+RC_WDRAW2| to draw one picture.
+RC_NOTSVC|What caused the error is not recorded.
+RC_GMEM|Memory was nearly full, which slows everything.
+RC_GFILE|It waited for the drive, which moved 
+RC_GNET|Something large was arriving from the network, 
+RC_GOWN|Work of its own. Little was read, written or downloaded at the time.
+RC_NOTKNOWN|Nothing that was measured stands out.
+RC_DNONE|Nothing to do. No pictures came late for long.
+RC_DMARK|If it happens again, press Mark this moment while it is slow.
+RC_DCLOSE|If it happens again, close 
+RC_DCLOSE2| before a call or a game.
+RC_DMEM|Close what you do not use when memory is nearly full.
+RC_DSVC|The service runs again. There is nothing to do.
+RC_DGOOD|All in all the computer was smooth: fewer than 1 picture in 100 came late.
+RC_TITLE|NeOS performance report
+RC_NOMOM|nothing slow
+RC_MOMS| moments
+RC_MOM1| moment
+RC_TMOM|moment 
+RC_TTIME|time
+RC_TFOR|, for 
+RC_TWHAT|what
+RC_TEFF|effect
+RC_TELSE|meanwhile
+RC_TELSE1| processor, files 
+RC_TELSE2|, network 
+RC_TSTART|began
+RC_TPROC|processor
+RC_TAVG| on average, 
+RC_THIGH| at most
+RC_TMEMO|memory
+RC_THIGH1| at most, of 
+RC_TPICS|pictures
+RC_TDRAWN| drawn, 
+RC_TLATE| late (over 16.7 ms), slowest 
+RC_TOWN|recorder
+RC_TLOST|lost
+RC_TTAB|process             average   highest   memory      longest drawing
+RC_TGUESS|measured: was recorded. best guess: happened at the same time, and can be wrong. not known: the recording does not say.
+RC_NUMS|The numbers behind the pictures:
+RC_FILE|Recording 
+RC_EXT|.txt
+RC_REPORT|Report, 
+RC_TODAY|today
+RC_ALLP|Every process.
+RC_SOMEP|The apps you chose.
+RC_COSTS| The recording itself used 
+RC_COSTS2| of the processor.
+RC_COMP|Compare
+RC_F0|Recorded
+RC_F1|Processor, average
+RC_F2|Late pictures
+RC_F3|Most memory
+RC_UPTO|highest 
+RC_OVER|longer than 16.7 ms
+RC_WORTH|Worth doing
+RC_SHARE|Share this report
+RC_SHARESAY|Saved as text in Documents, Performance. You and your agents can read it.
+RC_COPIED|Copied. Paste it where you want to ask about it.
+RC_VEGA|Ask VEGA
+RC_COPYT|Copy as text
+RC_WHOWHEN|Who used the processor, and when
+RC_PALE|paler is less, deeper is more
+RC_WHOLEC|Whole computer
+RC_AVG|average
+RC_HIGH|highest
+RC_WHY|What happened and why
+RC_QUIET|Nothing slowed the computer while it was recorded.
+RC_GUESSAY|A best guess comes from things that happened together. It can be wrong.
+RC_MOMNO|Moment 
+RC_BEFORE|Before
+RC_NEXT|Next
+RC_WHOBUSY|Who was busy
+RC_USUALLY|usually 
+RC_WHYSLOW|Why
+RC_AROUND|At the same time
+RC_FREE| free
+RC_TIMES| times in this recording.
+RC_ONCE|Only once in this recording.
+RC_EACH1|Slowest picture in each second
+RC_EACHN|Slowest picture in every 
+RC_EACHN2| seconds
+RC_ONTIME|On time
+RC_LATEW|Late
+RC_167|16.7 ms
+RC_STEPS|Step by step
+RC_NOSTEPS|No app was opened, ended or came to the front around this time.
+RC_ASREAD|The same moment, as your agents read it
+RC_COMPH|Compare two recordings
+RC_COMPSAY|This recording beside another one. Green is less, red is more.
+RC_WITH|Compare with
+RC_THIS|this
+RC_OTHER|other
+RC_DIFF|change
+RC_PICKONE|Choose a recording at the right.
+RC_Q0|Processor, average
+RC_Q1|Processor, highest
+RC_Q2|Late pictures
+RC_Q3|Most memory
+RC_Q4|Slowest picture
+RC_Q5|Slow moments
+RC_SAME|same

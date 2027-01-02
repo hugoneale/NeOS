@@ -31,3 +31,8 @@ endfn
 fn app_right win:i64 hit:i64
   task_right(win, hit)
 endfn
+
+; a recording that has ended is read a piece at a time, between the pictures
+fn app_work win:i64 -> i64
+  ret tr_work(win)
+endfn

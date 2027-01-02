@@ -349,3 +349,6 @@ mds_play        mds_play           op     i<NAPPS               -> v
 mds_info        mds_info           op     i<400                 -> i
 # Media leaves the corner empty while a film plays and nobody touches anything (shell/mode.p)
 mds_bare        mds_bare           op     i<2                   -> v
+# the performance monitor (docs/APPS.md, "What the Task Manager reads"): facts of kind k, and the recorder's start, stop, mark and drop
+d_prf           prf_get            sy     i<8 i o            -> i
+d_prf_do        prf_do             sy     i<8 i              -> i

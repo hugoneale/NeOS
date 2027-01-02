@@ -24,6 +24,9 @@ game.p
 picw.p
 ../shell/shot.p
 ../shell/wallpic.p
+perf.p
+tmpages.p
+tmrec.p
 taskmgr.p
 settings.p
 setpages.p
