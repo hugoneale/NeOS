@@ -132,7 +132,7 @@ jobs:
           again git clone -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" NeOS
           again git -C NeOS fetch -q --depth 1 origin "$REF"
           git -C NeOS checkout -q --detach FETCH_HEAD
-          again git clone -q --depth 1 -b claude/project-thread-e1xr3p https://github.com/hugoneale/P-Type P-Language
+          again git clone -q --depth 1 https://github.com/hugoneale/P-Type P-Language
       - run: tools/setup.sh
       - name: let the tests use KVM
         run: |
