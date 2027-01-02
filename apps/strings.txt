@@ -1961,7 +1961,7 @@ LT_P2|Hidden
 # privacy mode (apps/priv.p, docs/PRIVACY.md)
 PM_ON|Privacy on
 PM_NAME|Privacy mode
-PM_HERE|Covers what is private, here and in screenshots
+PM_HERE|Covers what is private on the screen
 PM_K1|Messages
 PM_K2|File names, photos and documents
 PM_K3|Calendar, notes and contacts
