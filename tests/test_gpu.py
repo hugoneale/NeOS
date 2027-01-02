@@ -39,7 +39,7 @@ class Machine(Q):
         while s.count('.') < c + n and time.time() - t < limit: time.sleep(.05)
         return (s.count('.') - c) / (time.time() - t)
     def picture(s, name):
-        s.frames(5); time.sleep(2); p = '%s/%s-%s' % (OUT, name.replace(' ', '-'), s.name)
+        s.frames(30 if AMD else 5); time.sleep(2); p = '%s/%s-%s' % (OUT, name.replace(' ', '-'), s.name)      # on the stand-in an app takes many pictures' time to open
         if s.name == 'gpu' and AMD: s.scanout(p + '.png'); return np.asarray(Image.open(p + '.png').convert('RGB')).astype(int)
         s.shot(p + ('.png' if s.gpu else '.ppm'))
         if not s.gpu: Image.open(p + '.ppm').save(p + '.png'); os.remove(p + '.ppm')

@@ -33,7 +33,7 @@
 
 | Check | What it shows |
 |---|---|
-| `tests/test_gpu.py OUT amd` | Six screens drawn by the driver against the same six drawn by the processor. Mean difference 0.6 to 3.2 of 255; the largest is the live charts of System resources |
+| `tests/test_gpu.py OUT amd` | Six screens drawn by the driver against the same six drawn by the processor. Mean difference 0.8 to 1.7 of 255; the largest is the picture tile, which shows another picture by then |
 | `tests/test_amd.py` | A chip with a real laptop's numbers gets not one register write. A chip that takes its firmware and then never answers is given up and NeOS goes on |
 | `tests/amd/record.py VRAM FILE check` | The last picture, drawn again outside NeOS through a pretended Linux, comes out the same |
 
