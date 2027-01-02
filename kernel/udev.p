@@ -20,7 +20,9 @@
 ;  39 smart(how, 64 words)  what the driver has learned about its device (kernel/smart.p), kept here so that it is still there when
 ;                           the process has been started again: how 0 reads it (1 when there was one), 1 writes it. One record for
 ;                           each class of device, and only for the process that holds a device of that class. The kernel does not
-;                           read it: a driver checks its own record
+;                           read it: a driver checks its own record. 2 asks whether what was written last has reached the drive
+;                           (1 yes, or this kernel keeps none there; 0 not yet; 2 no drive is open). 3 reads the record the drive
+;                           had when it was opened (1 when there was one)
 ;
 ; Ports: `in` and `out` fault in ring 3. The fault handler (udev_port) looks at the instruction and does it for the process when the
 ; port is one it was given, so driver code reads the same inside the kernel and outside it.
@@ -44,6 +46,28 @@ const SYS_SMART 39
 static SMST 4096
 static SMSC 64
 static SMSX 512
+; The drive's side (shell/smartdrv.p writes and reads the file). SMSG: 0 how it is kept: 0 in memory only, 1 on a drive that is not open
+; yet, 2 on the drive; 1 a count that goes up with every record a driver writes, 2 that count when the file was last written.
+; SMSD: the records as the drive had them, with their classes in SMSE
+static SMSG 32
+static SMSD 4096
+static SMSE 64
+
+fn smst_mode m:i64
+  g = static SMSG
+  st64 g 0 m
+endfn
+
+fn smst_gen -> i64
+  g = static SMSG
+  v = ld64 g 1
+  ret v
+endfn
+
+fn smst_kept n:i64
+  g = static SMSG
+  st64 g 2 n
+endfn
 
 ; the record of a class of device: its place, or -1; `make` takes a free place for it
 fn smst_slot cls:i64 make:i64 -> i64
@@ -86,6 +110,44 @@ endfn
 fn smst_call pid:i64 cls:i64 how:i64 va:i64 -> i64 !hw
   x = static SMSX
   b = static SMST
+  if eq how 2
+    g = static SMSG
+    m = ld64 g 0
+    if eq m 0
+      ret 1
+    end
+    if eq m 1
+      ret 2
+    end
+    n = ld64 g 1
+    k = ld64 g 2
+    if eq n k
+      ret 1
+    end
+    ret 0
+  end
+  if eq how 3
+    c = static SMSE
+    d = static SMSD
+    w = add cls 1
+    for i 0 8
+      v = ld64 c i
+      if eq v w
+        k = shl i 6
+        for j 0 64
+          kk = add k j
+          v = ld64 d kk
+          st64 x j v
+        end
+        r = call ucopy_out pid va x 512
+        if lt r 0
+          ret r
+        end
+        ret 1
+      end
+    end
+    ret 0
+  end
   if eq how 0
     i = call smst_slot cls 0
     if lt i 0
@@ -118,6 +180,10 @@ fn smst_call pid:i64 cls:i64 how:i64 va:i64 -> i64 !hw
       v = ld64 x j
       st64 b kk v
     end
+    g = static SMSG
+    n = ld64 g 1
+    n = add n 1
+    st64 g 1 n
     ret 0
   end
   ret E_INVAL

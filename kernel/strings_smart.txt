@@ -10,6 +10,10 @@ SM_UNSURE|still not working without it: not this setting
 SM_DIED|the driver ended in a trial: undone and refused
 SM_FACTORY|back to the written settings
 SM_NODATA|nothing to measure, back
+SM_RESTART|adapter started again
+SM_NOTE|could not be written down on the drive, so not tried
+SM_FORGOT|forgotten, back to the written settings
+SM_ADOPT|taken over from the drive,
 SM_KNOB| knob 
 SM_LEVEL| level 
 SM_COST| cost 

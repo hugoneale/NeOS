@@ -200,6 +200,7 @@ T_S13_AGAIN|smart: the undone setting is refused from then on
 T_S13_DIED|smart: the driver ended in a trial, and the next start undid and refused it
 T_S13_KEPT|smart: what was learned is still there after the restart
 T_S13_NET|smart: the network works
+T_S13_SWITCH|smart: switched off it keeps what works, forgotten it is as written
 S13_GO|smarttest: send frames
 S13_OFFER|smarttest: cut the link for level 
 S13_KILL|smarttest: ending the driver in the trial of level 

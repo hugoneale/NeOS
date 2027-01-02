@@ -14,7 +14,8 @@
 ;      the next start finds the note and does the same.
 ;   3. The start count. Every start is counted until the device has been seen working. Three starts without that, and the
 ;      driver goes back to the levels it was written with and stops learning for a good while: what was learned may itself
-;      have gone bad.
+;      have gone bad. Or the cable was out three times: so what was learned is kept as a suggestion, and has to pass a trial
+;      again like any other.
 ;
 ; The record is 64 words. It lives outside the driver's process (kernel/udev.p keeps it for a service), so it is still there after
 ; the process has been started again. A driver calls, in this order: sm_begin, sm_knob for each knob, sm_load with what was kept
@@ -51,6 +52,8 @@ const SM_W_NEXT 23
 const SM_W_BAD 24
 const SM_W_AGE 25
 const SM_W_EVN 26
+; 1: the user switched learning off. The levels in use stay, and nothing is tried
+const SM_W_OFF 27
 ; four words for each knob from here: the level that works, levels never to try again, levels that measured no better
 const SM_W_KNOB 28
 const SM_W_SUM 63
@@ -69,6 +72,8 @@ const SM_E_DIED 6
 const SM_E_FACTORY 7
 const SM_E_NODATA 8
 const SM_E_NEW 9
+const SM_E_FORGOT 10
+const SM_E_ADOPT 11
 ; rounds a driver stays as it is between two trials, rounds a trial is measured for, rounds a trial may go without anything to
 ; measure, and how long learning rests after a return to the written levels
 const SM_SETTLE 4
@@ -78,7 +83,8 @@ const SM_REST 64
 static SMR 512
 ; the knobs as the driver declared them: levels and the written level, two words each
 static SMK 128
-static SMN 8
+; SMN: 0 how many knobs, 1 no trial may begin now (sm_hold)
+static SMN 16
 
 fn sm_g i:i64 -> i64
   r = static SMR
@@ -224,9 +230,21 @@ fn sm_fresh
   end
 endfn
 
-; back to the levels the driver was written with; what was refused stays refused
+; back to the levels the driver was written with; what was refused stays refused, and the first level that was learned becomes
+; the next suggestion
 fn sm_factory
   c = call sm_count
+  for k 0 c
+    w = call sm_written k
+    i = call sm_kw k 0
+    g = call sm_g i
+    if ne g w
+      x = add k 1
+      call sm_s SM_W_OFK x
+      call sm_s SM_W_OFL g
+      break
+    end
+  end
   for k 0 c
     w = call sm_written k
     i = call sm_kw k 0
@@ -239,7 +257,6 @@ fn sm_factory
   call sm_s SM_W_QUIET 0
   call sm_s SM_W_STARTS 0
   call sm_s SM_W_BAD 0
-  call sm_s SM_W_OFK 0
   call sm_s SM_W_PAUSE SM_REST
   n = call sm_g SM_W_FACTORY
   n = add n 1
@@ -357,6 +374,83 @@ fn sm_load kept:buf -> i64
   end
   x = call sm_seal
   ret res
+endfn
+
+; A record found later than the start, on the drive that was locked until now: take it over when it is this driver's for this
+; device, as sm_load does, and say so (1 to 3). -1: it is not, and the driver goes on with what it has
+static SMT 512
+fn sm_adopt kept:buf -> i64
+  key = call sm_g SM_W_KEY
+  r = static SMR
+  t = static SMT
+  for i 0 64
+    v = ld64 r i
+    st64 t i v
+    v = ld64 kept i
+    st64 r i v
+  end
+  ok = call sm_valid key
+  for i 0 64
+    v = ld64 t i
+    st64 r i v
+  end
+  if eq ok 0
+    ret -1
+  end
+  x = call sm_load kept
+  if eq x 1
+    call sm_event SM_E_ADOPT 0 0
+    s = call sm_seal
+  end
+  ret x
+endfn
+
+; 1: no trial may begin from now on, because it could not be written down where it would still be found (the driver knows). 0: it may
+fn sm_hold on:i64
+  n = static SMN
+  st64 n 1 on
+endfn
+
+; A trial that was written down and not applied after all. Nothing is known about its level. The record has to be stored
+fn sm_cancel
+  st = call sm_g SM_W_STATE
+  if eq st SM_TRYING
+    call sm_s SM_W_STATE SM_STEADY
+  end
+  call sm_s SM_W_QUIET 0
+  x = call sm_seal
+endfn
+
+; the user switches learning on (1) or off (0). Answers as sm_round does
+fn sm_learn on:i64 -> i64
+  off = 1
+  if ne on 0
+    off = 0
+  end
+  was = call sm_g SM_W_OFF
+  if eq was off
+    ret 0
+  end
+  call sm_s SM_W_OFF off
+  r = 1
+  st = call sm_g SM_W_STATE
+  if eq st SM_TRYING
+    r = 3
+  end
+  call sm_cancel
+  ret r
+endfn
+
+; the user wants everything forgotten, refusals too: the written levels, as on the first day. Answers as sm_round does
+fn sm_forget -> i64
+  off = call sm_g SM_W_OFF
+  n = call sm_g SM_W_EVN
+  call sm_fresh
+  call sm_s SM_W_OFF off
+  call sm_s SM_W_EVN n
+  call sm_event SM_E_FORGOT 0 0
+  x = call sm_seal
+  ret 3
 endfn
 
 ; put the sum on the record; a driver stores SMR after this
@@ -645,6 +739,14 @@ fn sm_round works:i64 cost:i64 -> i64
   q = call sm_g SM_W_QUIET
   q = add q 1
   call sm_s SM_W_QUIET q
+  hb = static SMN
+  h = ld64 hb 1
+  off = call sm_g SM_W_OFF
+  h = or h off
+  if ne h 0
+    q = 0
+    call sm_s SM_W_QUIET 0
+  end
   if ult q SM_SETTLE
     if ne ch 0
       x = call sm_seal
