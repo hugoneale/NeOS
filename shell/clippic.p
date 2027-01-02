@@ -334,8 +334,20 @@ fn clip_pic_end -> i64
   a = static ATB
   m = atext(k)
   l = static CLPT
+  at = p * CL_CAP
   for i 0 m
-    l[p * CL_CAP + i] = a[i]
+    l[at + i] = a[i]
+  end
+  if cpg(6) > 0
+    ; and the app it is from
+    n = atext(AT_CL_FROM)
+    for i 0 n
+      l[at + m + i] = a[i]
+    end
+    m += n
+    e = at + m
+    d = slice l e 64
+    m += app_name(cpg(6) - 1, d)
   end
   cl_x8_set(0, 0, m)
   cl_x8_set(0, 1, 0)
@@ -389,10 +401,13 @@ fn clip_pic_save no:i64 f:i64 -> i64
   at = cp_x(cl_at(i), 0)
   n = cp_x(cl_at(i), 1)
   s = slice b at n
-  if afs_put(f, s, n) != n
+  if afs_put(f, s, n) == 0
     ret 0
   end
   ret 1
+endfn
+fn clip_pic_into f:i64 -> i64
+  ret clip_pic_save(clip_pic_no(), f)
 endfn
 ; for the picture on the clipboard: its size (w << 16 | h) and how many bytes it has, 0 when there is none
 fn clip_pic_wh -> i64

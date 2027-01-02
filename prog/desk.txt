@@ -351,3 +351,16 @@ mds_info        mds_info           op     i<400                 -> i
 mds_bare        mds_bare           op     i<2                   -> v
 # the ground of a window in a colour of its own, and how solid it is (the Terminal)
 d_ts_paper      ts_paper           -      w i                -> v
+# the second form of what is on the clipboard, and pictures (apps/sdk.p, shell/clippic.p)
+d_clip_form     ud_clip_form      -      i i<16384 s        -> i
+d_clip_what     ud_clip_what      -                         -> i
+d_clip_form_get ud_clip_form_get  -      i<16384 o          -> i
+d_clip_pic_open ud_clip_pic_open  -      i i                -> i
+d_clip_pic_put  ud_clip_pic_put   -      s                  -> v
+d_clip_pic_small ud_clip_small    -      i<40960 s          -> v
+d_clip_pic_file clip_pic_file     fr     n                  -> i
+d_clip_pic_end  clip_pic_end      -                         -> i
+d_clip_pic_wh   clip_pic_wh       -                         -> i
+d_clip_pic_len  clip_pic_len      -                         -> i
+d_clip_pic_read clip_pic_read     -      i o                -> i
+d_clip_pic_into ud_clip_pic_into  fw     n                  -> i

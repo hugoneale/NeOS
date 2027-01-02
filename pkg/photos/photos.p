@@ -393,8 +393,41 @@ fn pho_click win:i64 hit:i64 x:i64 y:i64
   end
 endfn
 
+; the chosen picture on the clipboard
+fn pho_copy win:i64
+  n = as_get(win, PHO_N)
+  sel = as_get(win, PHO_SEL)
+  if sel >= n
+    ret
+  end
+  ino = pho_file(sel)
+  pho_show(win, ino)
+  if as_get(win, PHO_ERR) != 0
+    ret
+  end
+  wh = as_get(win, PHO_SW) << 16 | as_get(win, PHO_SH)
+  r = pic_copy(pix_at(as_get(win, PHO_SCR)), wh, ino, pic_get(PC_SW) << 16 | pic_get(PC_SH))
+endfn
+; the picture on the clipboard as a new file of the album that is open
+fn pho_paste win:i64
+  if clip_kind() != 1
+    ret
+  end
+  files_paste_pic(win, as_get(win, PHO_CUR))
+  r = pho_scan(win)
+  pho_drop()
+endfn
 fn pho_key win:i64 c:i64 mods:i64
   as_set(win, PHO_SURE, 0)
+  if mods & 4 != 0
+    if c == 99
+      pho_copy(win)
+    end
+    if c == 118
+      pho_paste(win)
+    end
+    ret
+  end
   cols = imax(as_get(win, PHO_COLS), 1)
   n = as_get(win, PHO_N)
   one = as_get(win, PHO_MODE)

@@ -79,6 +79,14 @@ for px, py in ((300, 300), (1900, 300), (300, 1000), (1900, 1000), (960, 540)):
     x, y, w, h = where(s.c, ROW)
     ok = (0 <= x - 8 - px <= 20 or 0 <= px - (x - 8 + 420) <= 20) and y - 128 > 60 and y - 128 + 524 < 1010
     CASES.append((f'it opens next to the pointer at {px} {py}, wholly on the screen', s if ok else None))
+C, V = 99, 118
+def photo(): return Sc().app('phot').t(20).key(201, 0, 4).ctrl(C).t(6)
+case('Photos copies the chosen picture', photo().check(46, 0, 1).check(46, 2, 192 << 16 | 120))
+case('Files pastes it as a file, which can be copied again', photo().app('file').t(10).ctrl(V).t(10).key(DOWN, 0, 3).key(DOWN, 0, 3).key(DOWN, 0, 3).key(DOWN, 0, 3).ctrl(C).t(4).check(46, 0, 2).clip('Picture.png'))
+case('Paint pastes it, and copies what it shows', photo().app('pain').t(10).ctrl(V).t(6).ctrl(C).t(8).has(len('Picture from Paint'), len('Picture from Photos')).check(46, 2, 192 << 16 | 120))
+def readme(): return Sc().app('file').t(20).key(DOWN, 0, 3).key(DOWN, 0, 3).key(DOWN, 0, 3).key(DOWN, 0, 3).ctrl(C).t(4)
+case('a file copied in Files is its name in a text, and a file in the history', readme().check(46, 0, 2).check(47, 0, 2).app('note').ctrl(V).typ('!').all().clip('README.txt!'))
+case('a file taken from the history is pasted as a file', readme().app('note').typ('x').ctrl(97).ctrl(120).t(6).app('file').t(6).hist().key(DOWN).key(ENTER).t(8).check(46, 0, 2))
 SIGNIN = int(re.search(r'^const SP_SIGNIN (\d+)', open('build/setmap.p').read(), re.M).group(1))
 pw = three().app('settings')
 pw.c += [f'o {SIGNIN}'] + ['T'] * 30

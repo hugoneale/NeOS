@@ -1289,6 +1289,10 @@ fn clip_set s:buf
   cc = static UDCC
   cc.u64[0] = cc.u64[0] + 1
 endfn
+; the second form is in CLIPR: its length. A program fetches it only now (prog/sdk.p)
+fn clip_rich -> i64
+  ret clip_rlen()
+endfn
 ; after clip_set: the second form of the same thing. One that is too long is left out, and the text stands alone
 fn clip_form kind:i64 s:buf look:i64
   c = static CLIPN

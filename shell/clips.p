@@ -595,6 +595,10 @@ fn cl_facts i:i64 -> i64
     n = cl_say(0, w)
   end
   a = cl_x8(i, 4)
+  ; a picture says it above, and files come from Files
+  if either(k, CK_PIC, CK_FILES) != 0
+    a = 0
+  end
   if a > 0
     n = cl_say(n, AT_CL_FROM)
     d = slice b n 64
