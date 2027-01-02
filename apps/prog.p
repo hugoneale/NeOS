@@ -280,6 +280,15 @@ fn ua_font n:i64 -> i64
   if n == 13
     ret F_SUB2
   end
+  if n == 14
+    ret F_TERM13
+  end
+  if n == 15
+    ret F_TERM22
+  end
+  if n == 16
+    ret F_TERM18
+  end
   ret F_BODY
 endfn
 

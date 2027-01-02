@@ -4,11 +4,12 @@
 static TSY 4096
 
 fn app_init win:i64
+  tabs_init(win)
   term_init(win)
 endfn
 
 fn app_key win:i64 c:i64 mods:i64
-  nsh_key(win, c, mods)
+  term_key(win, c, mods)
 endfn
 
 fn app_click win:i64 hit:i64 x:i64 y:i64
@@ -16,11 +17,12 @@ fn app_click win:i64 hit:i64 x:i64 y:i64
 endfn
 
 fn app_tick win:i64
-  term_tick(win)
+  term_ticks(win)
 endfn
 
 fn app_draw win:i64 w:i64 h:i64
   term_draw(win, 0, 0, w, h)
+  tabs_tell(win)
 endfn
 
 ; kind: 0 look, 1 devices, 2 chat. Each line comes as its kind, its length and its letters
@@ -138,4 +140,27 @@ endfn
 
 fn app_right win:i64 hit:i64
   term_right(win, hit)
+endfn
+
+; its tabs (apps/tabs.p, apps/termwin.p)
+fn app_tab win:i64 op:i64 s:i64 t:i64
+  term_tab(win, op, s, t)
+endfn
+fn ap_pack win:i64 o:buf -> i64
+  ret term_pack(win, o)
+endfn
+fn ap_unpack win:i64 s:buf
+  term_unpack(win, s)
+endfn
+fn ap_fresh win:i64
+  term_fresh(win)
+endfn
+fn ap_tell win:i64 o:buf -> i64
+  ret term_tabname(win, o)
+endfn
+fn ap_ask win:i64 -> i64
+  ret 1
+endfn
+fn ap_dirty win:i64 -> i64
+  ret 0
 endfn

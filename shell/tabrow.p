@@ -11,6 +11,9 @@ const HT_TAB 1000     ; what ts_at finds: a tab, its close button, a group's nam
 const HT_X 2000
 const HT_G 3000
 const HT_PLUS 4000
+const HT_OWN 4005     ; the two buttons of ts_own
+const UX_TABO 3195
+const UX_TGI 780      ; the pictures a group can have
 const TD_WHOLE 19     ; the tabs in the hand are whole groups: they keep them and go into no other
 const TD_FRAC 20      ; how far into the block the pointer holds it, of 256
 const TD_PRE 21       ; the group the first of them was in, when that is not a whole one
@@ -21,13 +24,17 @@ static TGM 128
 ; ---------------------------------------------------------------- where everything stands
 fn tbr_chipw w:i64 g:i64 -> i64
   n = tgr(w, g, 3)
+  pic = 0
+  if tgr(w, g, 12) != 0
+    pic = 20
+  end
   if n == 0
-    ret 22
+    ret 22 + pic / 2
   end
   t = static TSG
   a = ((w * TSG_N + g - 1) * 16 + 4) * 8
   s = slice t a n
-  ret tbuf_w(F_SMALL, s) + 18
+  ret tbuf_w(F_SMALL, s) + 18 + pic
 endfn
 ; the room for tabs, from wt_left on (shell/latui.p)
 fn tbr_room w:i64 -> i64
@@ -36,7 +43,7 @@ fn tbr_room w:i64 -> i64
     ret imax(wget(w, W_H) - vt_top(m) - TV_FOOT, 60)
   end
   ww = wget(w, W_W)
-  ret imax(ww - wt_right(w) - TS_LIST - 40 - wt_left(w) - 24, 60)
+  ret imax(ww - wt_right(w) - TS_LIST - ts_own(w) - 40 - wt_left(w) - 24, 60)
 endfn
 ; where each tab, group's name and the plus belong, into TT_TX and TT_TW
 fn tbr_place w:i64
@@ -452,6 +459,16 @@ fn tbr_closes w:i64 s:i64 -> i64
 endfn
 ; what the row of w has at dx, dy from the window's corner, 0 nothing
 fn ts_at w:i64 dx:i64 dy:i64 -> i64
+  if dy u< TITLEH
+    if ts_own(w) != 0
+      if ts_has(w) != 0
+        b = dx - wget(w, W_W) + wt_right(w) + ts_own(w)
+        if b u< 68
+          ret HT_OWN + b / 34
+        end
+      end
+    end
+  end
   if ts_side(w) != 0
     ret vt_at(w, dx, dy)
   end
@@ -489,7 +506,7 @@ fn ts_at w:i64 dx:i64 dy:i64 -> i64
   if dx - tw(w, TW_PLUS) / 256 - 4 u< 30
     ret HT_PLUS
   end
-  if dx - wget(w, W_W) + wt_right(w) + TS_LIST u< 30
+  if dx - wget(w, W_W) + wt_right(w) + TS_LIST + ts_own(w) u< 30
     ret HT_LIST
   end
   ret 0
@@ -637,7 +654,7 @@ fn tbr_words w:i64 s:i64 x:i64 y:i64 bg:i64
   if s == tw(w, TW_ACT)
     on = 1
   end
-  ink = th_ink()
+  ink = ts_ink(w)
   if on == 0
     ink = mix(th_ink(), th_muted(), 150)
   end
@@ -686,6 +703,12 @@ fn tbr_words w:i64 s:i64 x:i64 y:i64 bg:i64
       ic(11, ix + room + 4, cy - 7, 14, ink)
     end
   end
+  if f & (TF_DONE | TF_BAD) != 0
+    if room > 40
+      room -= 16
+      rrect(ix + room + 6, cy - 4, 8, 8, pk(4, tbr_dot(f), 256))
+    end
+  end
   tbr_name(w, s, ix, cy - 11, room, ink | bg << 24)
   if close == 0
     ret
@@ -711,6 +734,20 @@ fn tbr_words w:i64 s:i64 x:i64 y:i64 bg:i64
   end
   ic(54, cx - 7, cy - 7, 14, ink)
 endfn
+; the colour of the point that says how what ran behind another tab has ended
+fn tbr_dot f:i64 -> i64
+  if f & TF_BAD != 0
+    ret pu_bar(PU_ROSE)
+  end
+  ret pu_bar(PU_GREEN)
+endfn
+; the pictures a group can have, 1 to 16
+fn tg_pic i:i64 -> i64
+  if i <= 8
+    ret 0x02a6081c052d2103 >> ((i - 1) * 8) & 255
+  end
+  ret 0x201023151127062b >> ((i - 9) * 8) & 255
+endfn
 fn tc_priv on:i64 -> i64
   if on != 0
     ret 0x5a4a86
@@ -718,7 +755,7 @@ fn tc_priv on:i64 -> i64
   ret 0x3a3150
 endfn
 fn tbr_front w:i64 s:i64 x:i64 y:i64 up:i64
-  c = tc_card()
+  c = ts_ground(w)
   if tt(w, s, TT_FLAG) & TF_PRIV != 0
     c = tc_priv(1)
   end
@@ -771,6 +808,27 @@ fn tbr_back w:i64 s:i64 x:i64 y:i64 up:i64
   tbr_words(w, s, tx, y, bg)
 endfn
 ; under the page's first line: the row's ground, then every tab. x y where the window is drawn, ww how wide
+fn ts_owndraw w:i64 x:i64 y:i64
+  if ts_own(w) == 0
+    ret
+  end
+  x -= wt_right(w) + ts_own(w)
+  for i 0 2
+    bx = x + i * 34
+    if tw(w, TW_HOT) == HT_OWN + i
+      rrect(bx + 1, y + 7, 32, 30, pk(8, th_ink(), 30))
+    end
+    if i == 0
+      ; a window with a line down its middle
+      rrect(bx + 8, y + 14, 18, 16, pk(4, th_ink(), 256))
+      rrect(bx + 10, y + 16, 14, 12, pk(2, tc_row(), 256))
+      rrect(bx + 16, y + 15, 2, 14, pk(0, th_ink(), 256))
+    else
+      ic(47, bx + 8, y + 13, 18, th_ink())
+    end
+    ux_hit(w << 12 | UX_TABO + i, bx + 1, y + 7, 32, 30)
+  end
+endfn
 fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
   tbr_step(w)
   if vt(w) != 0
@@ -850,11 +908,12 @@ fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
     ic(83, px + 6, y0 + 10, 16, th_ink())
   end
   ; the list of all of them, for a row that is full
-  lx = x + ww - wt_right(w) - TS_LIST
+  lx = x + ww - wt_right(w) - TS_LIST - ts_own(w)
   if hot == HT_LIST
     rrect(lx + 1, y0 + 4, 28, 28, pk(14, th_ink(), 30))
   end
   ic(147, lx + 8, y0 + 11, 14, th_ink())
+  ts_owndraw(w, x + ww, y)
   ; every tab can be reached with the keys, as any control can (shell/ux.p)
   for p 0 n
     s = to(w, p)
@@ -877,13 +936,23 @@ fn tbr_chip w:i64 g:i64 x:i64 y:i64
     rrect(cx, y + 8, cw_, 21, pk(7, pu_ink(col), 40))
   end
   n = tgr(w, g, 3)
+  pic = tgr(w, g, 12)
+  tx = cx + 9
+  if pic != 0
+    if cw_ > 24
+      ic(tg_pic(pic), tx - 1, y + 11, 16, pu_ink(col))
+    end
+    tx += 20
+  end
   if n != 0
     t = static TSG
     a = ((w * TSG_N + g - 1) * 16 + 4) * 8
     s = slice t a n
-    r = dtf(F_SMALL, cx + 9, y + 7, s, fit(imax(cw_ - 12, 1), pu_ink(col)))
+    r = dtf(F_SMALL, tx, y + 7, s, fit(imax(cx + cw_ - 3 - tx, 1), pu_ink(col)))
   else
-    rrect(cx + cw_ / 2 - 4, y + 14, 8, 8, pk(4, pu_ink(col), 256))
+    if pic == 0
+      rrect(cx + cw_ / 2 - 4, y + 14, 8, 8, pk(4, pu_ink(col), 256))
+    end
   end
   f = ts_gfirst(w, g)
   l = to(w, f + ts_gcount(w, g) - 1)
@@ -913,7 +982,7 @@ fn ts_seam w:i64 x:i64 y:i64
   if tbr_hand(w) * (tt(w, a, TT_SEL) >> 1) != 0
     ret
   end
-  c = tc_card()
+  c = ts_ground(w)
   if tt(w, a, TT_FLAG) & TF_PRIV != 0
     c = tc_priv(1)
   end

@@ -305,56 +305,58 @@ const T_TAB_CLOSE 301
 const T_TAB_OTHERS 302
 const T_TAB_RIGHT 303
 const T_TAB_BACK 304
-const T_TAB_GNAME 305
-const T_TAB_B0 306
-const T_TAB_B1 307
-const T_TAB_B2 308
-const T_TAB_B3 309
-const T_TAB_BELOW 310
-const T_TAB_SIDE 311
-const T_TAB_TOP 312
-const T_TAB_FIND 313
-const T_MD_DESK 314
-const T_MD_GAMES 315
-const T_MD_MEDIA 316
-const T_MD_AI 317
-const T_MD_TAB 318
-const T_MD_HERE 319
-const T_MD_READY 320
-const T_MD_COLD 321
-const T_TB_HOME 322
-const T_TB_KEYS 323
-const T_TB_BACK 324
-const T_TB_CHOOSE 325
-const T_TB_DEL 326
-const T_TB_ENTER 327
-const T_TB_TAB 328
-const T_TB_ESC 329
-const T_TB_HIDE 330
-const T_TB_NUM 331
-const T_TB_ABC 332
-const T_TB_SHIFT 333
-const T_TB_G1 334
-const T_TB_G2 335
-const T_TB_G3 336
-const T_TB_G4 337
-const T_TB_G5 338
-const T_TB_L0 339
-const T_TB_L1 340
-const T_TB_L2 341
-const T_TB_N0 342
-const T_TB_N1 343
-const T_TB_N2 344
-const T_MG_LIB 345
-const T_MG_MENU 346
-const T_MG_NOW 347
-const T_MG_BACK 348
-const T_MG_LIBN 349
-const T_MG_LEAVE 350
-const T_MG_LEAVEN 351
-const T_MG_END 352
-const T_MG_VOL 353
-const T_MG_HOW 354
+const T_TAB_BESIDE 305
+const T_TAB_BESIDE1 306
+const T_TAB_GNAME 307
+const T_TAB_B0 308
+const T_TAB_B1 309
+const T_TAB_B2 310
+const T_TAB_B3 311
+const T_TAB_BELOW 312
+const T_TAB_SIDE 313
+const T_TAB_TOP 314
+const T_TAB_FIND 315
+const T_MD_DESK 316
+const T_MD_GAMES 317
+const T_MD_MEDIA 318
+const T_MD_AI 319
+const T_MD_TAB 320
+const T_MD_HERE 321
+const T_MD_READY 322
+const T_MD_COLD 323
+const T_TB_HOME 324
+const T_TB_KEYS 325
+const T_TB_BACK 326
+const T_TB_CHOOSE 327
+const T_TB_DEL 328
+const T_TB_ENTER 329
+const T_TB_TAB 330
+const T_TB_ESC 331
+const T_TB_HIDE 332
+const T_TB_NUM 333
+const T_TB_ABC 334
+const T_TB_SHIFT 335
+const T_TB_G1 336
+const T_TB_G2 337
+const T_TB_G3 338
+const T_TB_G4 339
+const T_TB_G5 340
+const T_TB_L0 341
+const T_TB_L1 342
+const T_TB_L2 343
+const T_TB_N0 344
+const T_TB_N1 345
+const T_TB_N2 346
+const T_MG_LIB 347
+const T_MG_MENU 348
+const T_MG_NOW 349
+const T_MG_BACK 350
+const T_MG_LIBN 351
+const T_MG_LEAVE 352
+const T_MG_LEAVEN 353
+const T_MG_END 354
+const T_MG_VOL 355
+const T_MG_HOW 356
 ; put text number k into TXT; returns its length. From 65536 (T_PKG0) on it is the name of an app in a folder of its own, 256 further its short name (tools/genapps.py)
 fn text k:i64 -> i64
   if uge k 65536
@@ -2382,6 +2384,21 @@ fn text k:i64 -> i64
     st64 b 1 0x65736f6c63206568
     st64 b 2 0x6261742064
     n = 21
+  end
+  ; 'Put beside this one'
+  if eq k T_TAB_BESIDE
+    st64 b 0 0x6973656220747550
+    st64 b 1 0x2073696874206564
+    st64 b 2 0x656e6f
+    n = 19
+  end
+  ; 'Put the next tab beside it'
+  if eq k T_TAB_BESIDE1
+    st64 b 0 0x2065687420747550
+    st64 b 1 0x626174207478656e
+    st64 b 2 0x2065646973656220
+    st64 b 3 0x7469
+    n = 26
   end
   ; 'Name this group'
   if eq k T_TAB_GNAME

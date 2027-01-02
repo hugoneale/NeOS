@@ -12,7 +12,9 @@ alive.p
 files.p
 perm.p
 editor.p
+termlook.p
 terminal.p
+termwin.p
 pic.p
 viewer.p
 pngz.p

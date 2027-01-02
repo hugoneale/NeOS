@@ -345,6 +345,17 @@ fn draw_window fb:buf id:i64
   if ne pp 0
     ma = 238
   end
+  ; or a ground the app has chosen for itself (ts_paper in shell/tabs.p): its colour, and how solid
+  pv = call tw id TW_PAPER
+  ph = call ts_has id
+  if eq ph 0
+    pv = 0
+  end
+  if ne pv 0
+    surf = and pv 0xffffff
+    ma = shr pv 24
+    ma = and ma 255
+  end
   call fxset FX_STR 300
   call material surf ma 16 3 14
   call glass fb x sy w sh
@@ -429,6 +440,7 @@ fn draw_window fb:buf id:i64
   end
   if ne tabs 0
     call ts_seam id x y
+    call ts_halfdraw id x y w h
   end
   if eq a A_CTL
     ny = add y h

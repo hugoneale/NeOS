@@ -35,6 +35,11 @@ fn tk_window win:i64
   d_win_more()
 endfn
 
+; the ground behind this window, as tms_paper in apps/termlook.p says it
+fn tk_paper win:i64 v:i64
+  d_ts_paper(v)
+endfn
+
 ; where the tabs of this window stand: 0 on top, 1 at the side, 2 at the side and folded; -1 only asks. The answer is what was chosen
 fn tk_vert win:i64 m:i64 -> i64
   ret d_ts_vert(m)
