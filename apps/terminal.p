@@ -10,6 +10,8 @@ const T_HSEL 5
 ; 1 while this Terminal waits for the compiler (shell/pcrun.p), and for the transfer drive (shell/xfer.p)
 const T_PC 6
 const T_XF 7
+; what goes on in this Terminal by itself (apps/neosh.p): the number of its job, 0 none
+const T_JB 11
 ; what is selected of the lines it said: where it begins and where it ends, as line << 8 | letter, + 1; 0: nothing. Then how the page was
 ; drawn last, for the pointer: its first line, the line after its last, the top, the left edge, and where the line that is typed stands
 const T_SA 8
@@ -133,6 +135,10 @@ endfn
 
 ; append s as one or more lines: a new line and the edge of the window split it
 fn term_print win:i64 s:buf attr:i64
+  ; what an old command says on its way to another one or into a file goes there (apps/neosh.p)
+  if nsh_took(win, s, attr) != 0
+    ret
+  end
   cols = term_cols(win)
   n = len(s)
   l = static TLINES
@@ -2825,7 +2831,7 @@ fn term_submit win:i64
     end
     h[hb + 95] = m
     tq_set(win, T_HN, hn + 1)
-    nsh_exec(win)
+    nsh_line(win)
     ; an error among what it said marks the command. One that said more than is kept, or cleared the screen, has no line left to mark
     cnt = tq_get(win, T_CNT)
     if cnt > at
@@ -2908,6 +2914,9 @@ endfn
 
 ; Tab: complete the last word from the names in the current folder
 fn term_complete win:i64
+  if nsh_complete(win) != 0
+    ret
+  end
   in = static ATIN
   n = tq_get(win, T_ILEN)
   base = win * 128
@@ -2980,6 +2989,11 @@ fn nsh_key win:i64 c:i64 mods:i64
     if tq_get(win, T_SA) != tq_get(win, T_SZ)
       if c == 99
         term_copy(win)
+        ret
+      end
+    end
+    if c == 99
+      if nsh_stop(win) != 0
         ret
       end
     end
@@ -3448,6 +3462,7 @@ endfn
 
 ; what the compiler and the transfer drive have to say once they are done
 fn term_tick win:i64
+  nsh_tick(win)
   if tq_get(win, T_PC) != 0
     o = static TPCO
     ob = slice o 0 500

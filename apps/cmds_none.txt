@@ -1,0 +1,25 @@
+# Windows and Linux commands that have nothing to do in NeOS, or not yet: the names | what the Terminal says instead of "command not found"
+sudo su runas doas|every command already runs with your own rights. What changes the PC asks you first, or has a page in Settings
+chmod chown chgrp umask icacls cacls takeown attrib setfacl getfacl chcon|files have no permissions of their own here. A program only reaches the folder it was given: Settings, Apps
+useradd userdel usermod groupadd groupdel passwd chpasswd gpasswd adduser cmdkey chage|one PC, one account. Its name and password are in Settings
+ssh scp sftp ftp telnet tftp rsh rexec nc ncat winrs mstsc rpcping rpcinfo ssh-keygen|connecting to other computers from here is not there yet. Devices pairs NeOS computers
+traceroute tracert mtr arp iptables nft firewall-cmd ufw ethtool tcpdump netcfg|the network has no tool for this yet. network, traffic, ping and lookup say what is known
+format mkfs fdisk parted diskpart fsck chkdsk chkntfs defrag mkswap swapon swapoff e2fsck tune2fs mkfs.ext4 label select clean shrink extend|a drive is set up by the installer, and Disk Utility looks after it. drives and room say what is there
+umount mountvol automount losetup|drives need no mounting. import and export reach a transfer drive, and Files shows USB drives
+apt apt-get dnf yum pacman snap flatpak brew zypper dpkg rpm winget msiexec choco scoop pip npm|apps come with NeOS and with its updates. apps lists them
+reg regini regedit regsvr32 setx gpupdate gpresult secedit dconf gsettings|there is no registry. setting lists what can be changed here, and Settings has the rest
+crontab at atq batch schtasks|nothing runs by a calendar yet. every, timer and wait work while a Terminal is open
+jobs bg fg nohup disown screen tmux|what waits goes on by itself, also in a tab that is not shown. Ctrl+Shift+D puts two Terminals side by side
+ln link mklink unlink readlink|a file has one name and one place. copy makes a second one
+print lpr lp lpq lprm prnmngr prnjobs prncnfg prndrvr prnport prnqctl pubprn|NeOS does not print yet
+stty tty chcp mode tset|the Terminal needs no setting up. The palette button has its styles
+strace ltrace gdb perf valgrind dtrace|P-Type Studio looks into programs, and reports says what went wrong in one
+git svn hg|there is no version control here yet
+ps1 bash sh zsh fish cmd powershell pwsh python python3 perl ruby node php|NeOS has its own language for this: help pipes, and script file
+make gcc cc clang cl ld cmake msbuild rustc go-build|pc compiles P-Type programs
+chkconfig bcdedit bcdboot bootcfg grub efibootmgr|how the PC starts is chosen in the menu at start-up
+patch|differ shows what changed, but nothing applies it to another file yet
+sha512sum sha384sum sha224sum sha1sum md5sum b2sum|hash makes SHA-256, which is what these are for
+cipher manage-bde cryptsetup|the NeOS drive is always sealed with your password, every file on it
+nice renice ionice taskset|the system shares the processor out by itself. tasks shows who has it
+sync|files go to the drive by themselves, there is nothing to hand over

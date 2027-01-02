@@ -112,6 +112,9 @@ update, ending a service or taking a driver out (for testing), tying the drive t
 fail. For each of them the desktop lets one value through and nothing else (`ud_sys_set` in `shell/deskcalls.p`); rule 7's test holds
 that only this program can ask for `fetch` (`tests/test_rules.py`). `look`, `devices` and `chat` are the desktop's own: the program
 sends the line that was typed and the folder it was typed in, the desktop runs it and hands back the lines to print (`d_term_sys`).
+With the same right its commands ([COMMANDS.md](COMMANDS.md)) read what the kernel knows about the PC (`mc_facts`: processor, network,
+devices, drives; `shell/machine.p`), take random bytes (`mc_random`) and put one question to the network, a name's address or a ping
+(`mc_net_ask`, `boot/netask.p`). `dark`, `volume`, `bright`, `night` and `setting` change settings with the right `st`.
 `crash this` makes the Terminal's own program fail, which is how its test shows that the window offers to open it again and that
 nothing else stops.
 
@@ -405,6 +408,15 @@ nothing else stops.
 | 285 | `d_clip_pic_read(i, o)` | none |
 | 286 | `d_clip_pic_into(n)` | change files |
 | 287 | `d_carry_clip()` | none |
+| 270 | `mds_leave()` | open apps |
+| 271 | `mds_play(i<NAPPS)` | open apps |
+| 272 | `mds_info(i<400)` | open apps |
+| 273 | `mds_bare(i<2)` | open apps |
+| 274 | `d_ts_paper(i)` | none |
+| 275 | `mc_facts(i<4, i<4096, o)` | the system's commands |
+| 276 | `mc_random(o)` | the system's commands |
+| 277 | `mc_net_ask(i<3, s)` | the system's commands |
+| 278 | `mc_net_got(o)` | the system's commands |
 
 ## The Browser
 

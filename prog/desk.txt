@@ -379,3 +379,9 @@ d_clip_pic_read clip_pic_read     -      i o                -> i
 d_clip_pic_into ud_clip_pic_into  fw     n                  -> i
 # what the user drags was put on the clipboard (shell/carry.p)
 d_carry_clip    carry_clip        -      w                  -> v
+# the Terminal's own commands (apps/cm_sys.p): what the kernel knows about this PC (shell/machine.p), random bytes, and one question to
+# the network, a name's address or a ping (boot/netask.p)
+mc_facts        mc_facts           tm     i<4 i<4096 o         -> i
+mc_random       mc_random          tm     o                    -> i
+mc_net_ask      mc_net_ask         tm     p i<3 s              -> i
+mc_net_got      mc_net_got         tm     p o                  -> i
