@@ -377,8 +377,14 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     appcard(x, y, w, h)
   end
   if st == US_DEAD
-    dkc(F_ROWT, x, w, y + h / 2 - 70, AT_PROG_DEAD, th_ink())
-    dkc(F_BODY, x, w, y + h / 2 - 36, AT_PROG_DEAD2, th_muted())
+    ; -12: it was never started, for want of memory (shell/usrwin.p). That is no error of the app's, and there is no report
+    if ua_get(win, UA_CODE) == -12
+      dkc(F_ROWT, x, w, y + h / 2 - 70, AT_PROG_ROOM, th_ink())
+      dkc(F_BODY, x, w, y + h / 2 - 36, AT_PROG_ROOM2, th_muted())
+    else
+      dkc(F_ROWT, x, w, y + h / 2 - 70, AT_PROG_DEAD, th_ink())
+      dkc(F_BODY, x, w, y + h / 2 - 36, AT_PROG_DEAD2, th_muted())
+    end
     hot_set(1)
     btn(UA_AGAIN, x + w / 2 - 146, y + h / 2 + 10, 140, AT_PROG_AGAIN)
     btn(UA_CLOSE, x + w / 2 + 6, y + h / 2 + 10, 140, AT_PROG_CLOSE)

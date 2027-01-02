@@ -267,8 +267,31 @@ endfn
 ; start the program of window w; 1 when it runs
 fn uw_start w:i64 -> i64 !hw
   i = call ua_get w UA_PROG
+  ; UA_CODE says why it did not start: E_NOMEM, or 0 for a file that is missing or no program
+  call ua_set w UA_CODE 0
   n = call uw_load i
   if lt n 40
+    ret 0
+  end
+  ok = call uimg_ok n
+  if eq ok 0
+    ret 0
+  end
+  ; room for it, with what can be done without given up first (shell/reclaim.p). Log line: "app nor N", the pages it wanted
+  z = call uimg_pages
+  ok = call bud_make_room BUD_PROG z
+  if eq ok 0
+    call ua_set w UA_CODE E_NOMEM
+    call putc 97
+    call putc 112
+    call putc 112
+    call putc 32
+    call putc 110
+    call putc 111
+    call putc 114
+    call putc 32
+    call kdec z
+    call putc 10
     ret 0
   end
   ; the lock is held until the new process has its rights: it may start on another CPU at once
@@ -307,6 +330,7 @@ fn uw_start w:i64 -> i64 !hw
   end
   call irq_restore f
   if le pid 0
+    call ua_set w UA_CODE pid
     ret 0
   end
   d = static UWD

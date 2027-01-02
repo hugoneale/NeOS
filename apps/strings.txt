@@ -471,6 +471,8 @@ ST_CHANGE|Change
 ST_SHOW|Show
 PROG_DEAD|This app stopped because of an error
 PROG_DEAD2|Nothing else was affected. A report is in the Reports folder.
+PROG_ROOM|Not enough memory to open this app
+PROG_ROOM2|Close another app, then open this one again.
 PROG_AGAIN|Open again
 PROG_CLOSE|Close
 PROG_OPENING|Opening...

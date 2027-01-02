@@ -159,7 +159,7 @@ half and then a quarter of the size, and `film_fast` spares the work on H.264 pi
 
 A program gets all its memory when it starts, used or not: Video 57 MB (most of it the pictures H.264 keeps), Music 27, Recorder 23. The
 system itself takes about 390 MB, so a machine with 512 MB runs any one of them but not all three beside many other windows; the one that
-does not fit says that it stopped because of an error. Giving out memory only as it is touched would end that and belongs to the kernel.
+does not fit says that there is not enough memory to open it. Giving out memory only as it is touched would end that and belongs to the kernel.
 A film of 1 MB or more is kept on the drive, and a program reads it 4 KB a request (docs/APPS.md, "Music, films and photos"): until a
 request carries more, such a film is read too slowly to play at its full rate.
 

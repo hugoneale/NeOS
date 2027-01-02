@@ -48,11 +48,18 @@ level        bud_level: 0 calm, 1 short (free < 2 x reserve), 2 tight (free < 1.
 | `bud_room cls` | how many frames the class could still be given now |
 | `bud_limit cls n` | set a class's ceiling in frames (0: none) |
 | `bud_level`, `bud_asked`, `bud_asked_clear` | how short memory is, and the largest request that was refused |
-| `bud_reclaim need` | called by the kernel when it has to refuse: whoever can do without memory gives it up. `ai/model.p` in the full image, nothing in the kernel alone (`kernel/bud_none.p`) |
+| `bud_reclaim need` | called by the kernel when it has to refuse: whoever can do without memory gives it up. `shell/reclaim.p` in the full image (the model in `ai/model.p`), nothing in the kernel alone (`kernel/bud_none.p`) |
 | `bud_card_set n` | a driver names its card's memory; `BUD_CARD` then takes and gives like any class, from that pool and not from RAM |
 
 Everything is frames (4 KiB) and plain numbers in one static. The calls that change a count belong under the kernel lock
 (`irq_save`), as the frame allocator's do.
+
+### An app that does not fit
+
+`uw_start` (`shell/usrwin.p`) asks for all of a program's pages before it takes one. If they are not there, `bud_make_room`
+(`shell/reclaim.p`) has whoever can do without memory give it up, the model's caches first and then its weights, and asks again.
+If that is not enough the window says "Not enough memory to open this app. Close another app, then open this one again.", and
+"Open again" tries once more. Nothing was started, so there is no report.
 
 ### Rules for a new user of memory
 
@@ -128,6 +135,8 @@ the log has one line for each change (`mdl rdy`, `rst`, `wak`, `asd`, `nof`, `ba
   the reclaim off with a switch, at the place where `proc_page` would.
 - **The real model was not run here.** The tests use P-Type's 81 KB random model: same file format, same code, no meaning.
   The fit check for a 996 MB model on a small PC is arithmetic until someone starts that image.
+- **A program that asks for more while it runs** (`sys_room`, the Browser's scripts) and is refused still ends, and its window
+  then says that it stopped because of an error.
 - **Programs are held to the reserve, not counted as a class.** Their pages are counted per process (`P_PAGES`), and the
   ceiling of 240 MiB a process is unchanged.
 - **The Reflex Engine still controls nothing.** The budget's level is a rule, not a prediction (rule 8).
