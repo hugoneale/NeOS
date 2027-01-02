@@ -466,12 +466,12 @@ fn ud_sys_set pid:i64 k:i64 v:i64
       end
     end
   end
-  ; a driver taken out (1) or loaded (2): the network's, plus 16 the sound card's, plus 32 USB's
+  ; a driver taken out (1) or loaded (2): the network's, plus 16 the sound card's, plus 32 USB's, plus 48 the trackpad's
   if k == SYS_MODCMD
     m = v & 15
     if m >= 1
       if m <= 2
-        if v >> 4 <= 2
+        if v >> 4 <= 3
           if v >= 0
             sys_set(k, v)
           end

@@ -68,6 +68,9 @@ fn os_mod_name i:i64 -> i64
   if eq i 2
     ret 0x627375
   end
+  if eq i 3
+    ret 0x6863756f74
+  end
   ret 0x74656e
 endfn
 
@@ -1629,6 +1632,9 @@ fn sys_read !hw
   mv = or mv x
   x = call os_mod_state 2
   x = shl x 8
+  mv = or mv x
+  x = call os_mod_state 3
+  x = shl x 12
   mv = or mv x
   call sys_set SYS_MODS mv
   ; the sound service and the USB service

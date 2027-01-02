@@ -1259,8 +1259,8 @@ endfn
 
 ; drivers that are modules (kernel/mod.p): loaded when the machine has their device, and taken out and loaded again while the
 ; system runs. `modules` says how each stands, `modules out` takes one out, `modules in` loads it. Without a name that is the
-; network's; `sound` and `usb` name the others
-; the line for module i (0 the network's, 1 the sound card's, 2 USB's): 0 loaded, 1 out, 2 no device, 3 going out, 4 going in,
+; network's; `sound`, `usb` and `touch` name the others
+; the line for module i (0 the network's, 1 the sound card's, 2 USB's, 3 the trackpad's and touch screen's): 0 loaded, 1 out, 2 no device, 3 going out, 4 going in,
 ; 5 loaded and it stays (USB's only)
 fn mod_text i:i64 what:i64 -> i64
   if i == 1
@@ -1295,6 +1295,19 @@ fn mod_text i:i64 what:i64 -> i64
       ret AT_MODU_HELD
     end
     ret AT_MODU_GOIN
+  end
+  if i == 3
+    ; only known on a laptop that has one, so there is no line for a PC without
+    if what == 0
+      ret AT_MODT_IN
+    end
+    if what == 3
+      ret AT_MODT_GOOUT
+    end
+    if what == 4
+      ret AT_MODT_GOIN
+    end
+    ret AT_MODT_OUT
   end
   if what == 0
     ret AT_MOD_IN
@@ -1342,6 +1355,9 @@ fn term_modules win:i64 in:buf
       if in[targ_s(2)] == 117
         i = 2
       end
+      if in[targ_s(2)] == 116
+        i = 3
+      end
     end
     st = (sys_get(SYS_MODS) >> (i * 4)) & 15
     ; what is already so, or cannot be, is not asked for: the line below says how it stands instead
@@ -1364,7 +1380,7 @@ fn term_modules win:i64 in:buf
     ret
   end
   n = 0
-  for i 0 3
+  for i 0 4
     n += mod_line(win, i)
   end
   if n == 0
