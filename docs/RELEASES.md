@@ -84,8 +84,12 @@ Engram memories or brain signals, and nothing outside the four running builds st
   one processor instead of 100% ([DEPTH.md](DEPTH.md), "When nothing needs drawing").
 * **The dock and the top bar on Lattice**, the new way to lay things out: they keep their spacing at every size, and a layout someone made is
   kept over a restart ([LATTICE.md](LATTICE.md)). Every screen is tested for contrast.
+* **Even spacing.** About 35 places in Settings, All apps, search, the top bar and the apps had words too close to an edge, a row out of line
+  or a gap of its own; they keep one rhythm now. A test measures it on every screen, and in every packaged app on a large and a small
+  display ([LATTICE.md](LATTICE.md), "The tests of spacing").
 * **Put right:** the three buttons of a window with tabs that fills the screen answer to the mouse. Files finds room for everything in a
-  narrow window.
+  narrow window. The small icons in Settings and the Browser are their own again: a heart stood where the arrow of a drop-down
+  list belongs. The pointer is an arrow right after signing in.
 
 ### The shells and the switcher: NeOS 0.16.0
 

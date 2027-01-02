@@ -40,12 +40,16 @@ def faults(name, lines, controls, assets):
         if cards: continue
         for a in box:
             cx, cy = a[0] + a[2] / 2, a[1] + a[3] / 2
-            inside = [c for c in ctl if c[2] <= cx < c[2] + c[4] and c[3] <= cy < c[3] + c[5] and
+            last = max([i for i, (k, x, y, w, h) in enumerate(controls) if k & 4095 == 999 and x <= cx < x + w and y <= cy < y + h] or [-1])
+            shut = {(k >> 12, k & 4095, x, y, w, h) for k, x, y, w, h in controls[:max(last, 0)]} - {(k >> 12, k & 4095, x, y, w, h) for k, x, y, w, h in controls[last + 1:]}
+            inside = [c for c in ctl if c not in shut and c[2] <= cx < c[2] + c[4] and c[3] <= cy < c[3] + c[5] and
                       (sheet is None or (c[2] >= sheet[1] - 2 and c[3] >= sheet[2] - 2 and c[2] + c[4] <= sheet[1] + sheet[3] + 2 and c[3] + c[5] <= sheet[2] + sheet[4] + 2))]
             if not inside: continue
             c = min(inside, key=lambda c: c[4] * c[5]); l, r = a[0] - c[2], c[2] + c[4] - a[0] - a[2]
             button = 28 <= c[5] <= 44
-            if c[4] > 16 and min(l, r) < (6 if c[5] == 36 and c[4] > 50 else 3): out.append(('words at the edge of their control', a[:4], c[2:]))
+            if 1 <= a[2] <= 18 and l > c[4] / 2 and cy < c[3] + c[5] / 2 and c[4] <= 48: continue      # the count on the corner of a picture
+            need = 6 if c[5] == 36 and c[4] > 50 else 2 if c[5] > 64 and abs(l - r) <= 1 else 3        # a name in the middle under its picture: the place next to it starts 4 further on
+            if c[4] > 16 and min(l, r) < need: out.append(('words at the edge of their control', a[:4], c[2:]))
             t, b = a[1] - c[3], c[3] + c[5] - a[1] - a[3]
             alone = [q for q in box if c[2] <= q[0] + q[2] / 2 < c[2] + c[4] and c[3] <= q[1] + q[3] / 2 < c[3] + c[5]]
             if len(alone) == 1 and button and abs(t - b) > 5: out.append(('words not in the middle', a[:4], c[2:]))

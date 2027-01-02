@@ -101,6 +101,13 @@ the veil stays as it was.
 behind it in its worst 32 pixels. 4.5 to 1 is the floor, 2.9 for a control that waits. `glass` checks `ground.p` with random stacks over random
 backdrops. `colour` checks the purpose colours: writing on each fill, one lightness for all, and told apart by eyes that see red, green or blue poorly.
 
+## The tests of spacing
+
+`tests/space.py` measures what was drawn: every line of words, the sheet it stands on and every control. Words do not run into
+each other, and they keep clear of the edge of their control. What is written alone in a button stands in the middle of its height. Like
+controls in a row have like gaps, and no control lies half over another. `tests/test_ground.py map` runs these rules over every screen it
+reads, `tests/test_space.py` over every packaged app at 1920 by 1080 and at 1280 by 720. Cards and tiles of games are left out.
+
 ## What is not there yet
 
 On Lattice now: the top bar, the dock, window title bars, menus, the Getting Started window, the places of tips and of the volume list and the bar of Edit layout. In the shell everything else still places itself by hand.
