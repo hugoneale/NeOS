@@ -634,6 +634,11 @@ fn cl_hint x:i64 y:i64 k:i64 w:i64 -> i64
   ret x + kw + 6 + dkw(F_SMALL, w) + 14
 endfn
 fn cl_draw
+  was = pm_cover(pm_kind(PK_COPY))
+  cl_paint()
+  was = pm_cover(was)
+endfn
+fn cl_paint
   cl_see()
   x = cl_x()
   y = cl_y(CL_H)

@@ -351,7 +351,7 @@ mds_leave       mds_leave          op                        -> v
 mds_play        mds_play           op     i<NAPPS               -> v
 mds_info        mds_info           op     i<400                 -> i
 # Media leaves the corner empty while a film plays and nobody touches anything (shell/mode.p)
-mds_bare        mds_bare           op     i<2                   -> v
+mds_bare        mds_bare           op     i                     -> v
 # the ground of a window in a colour of its own, and how solid it is (the Terminal)
 d_ts_paper      ts_paper           -      w i                -> v
 # the Theme Maker (pkg/thememaker, apps/themes.p): one of the six main colours tried, a theme file's text tried, the look in effect as
@@ -379,6 +379,18 @@ d_clip_pic_read clip_pic_read     -      i o                -> i
 d_clip_pic_into ud_clip_pic_into  fw     n                  -> i
 # what the user drags was put on the clipboard (shell/carry.p)
 d_carry_clip    carry_clip        -      w                  -> v
+# the Terminal's own commands (apps/cm_sys.p): what the kernel knows about this PC (shell/machine.p), random bytes, and one question to
+# the network, a name's address or a ping (boot/netask.p)
+mc_facts        mc_facts           tm     i<4 i<4096 o         -> i
+mc_random       mc_random          tm     o                    -> i
+mc_net_ask      mc_net_ask         tm     p i<3 s              -> i
+mc_net_got      mc_net_got         tm     p o                  -> i
+# the screen, or one window, for a program that shows or records it (apps/share.p, docs/SHARE.md). NeOS asks the person first; the
+# pixels come through system call 56
+d_share_ask     ud_share_ask      se     p w i<2            -> i
+d_share_state   ud_share_state    se     p                  -> i
+d_share_next    ud_share_next     se     p                  -> i
+d_share_stop    ud_share_stop     se     p                  -> i
 # the colours and forms its buttons were given in Edit layout (shell/style.p)
 d_bst           ud_bst             -      p o                   -> i
 # what was moved, resized or hidden in what it laid out with Lattice (prog/lay.p)

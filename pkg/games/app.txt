@@ -9,3 +9,4 @@ folder /home/neo/Documents
 tick 30
 group play
 uses games/kit.p
+private open

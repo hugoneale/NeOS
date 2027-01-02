@@ -29,6 +29,8 @@
 ;   O mods                    the keys held with the clicks that follow: 4 Ctrl, 8 Shift
 ;   E what id value           check: 34 the online AI service; 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
 ;                             33 a byte is as wide as "?" (the fonts hold no letter for it)
+;   h win kind                the program in that window asks to show (0) or record (1) the screen (apps/share.p); 2: the next picture
+;   v                         the picture it was given, in place of a frame
 ;   p state n                 what the controllers hold (kernel/pad.p) and how many there are
 ;   l thing what value        a change as Edit layout makes it (shell/latedit.p): surface << 24 | key, LP_, how much
 ;   B                         start-up begins, as the host begins it (shell/flow.p)
@@ -39,6 +41,7 @@ static SBRN 64
 ; the clock the motion system reads: 33 ms per shell tick, so a recording is the same on every run
 ; a made-up drive for the file jobs: what shell/persist.p does in the NeOS image, by whole files, about SDRV word 0 bytes a tick.
 ; Word 1 not 0: nothing can be written, and each save ends with a failure
+static SNK 8
 static SDRV 32
 fn sim_drive
   sd = static SDRV
@@ -515,6 +518,23 @@ fn emit_ppm fb:buf !os
     end
     p = add p r
   end
+endfn
+
+fn emit_share !os
+  w = call gget G_W
+  h = call gget G_H
+  b = static SSHB
+  pw = call shg 4
+  ph = call shg 5
+  if eq pw 0
+    pw = 2
+    ph = 2
+  end
+  call gset G_W pw
+  call gset G_H ph
+  call emit_ppm b
+  call gset G_W w
+  call gset G_H h
 endfn
 
 fn dec4 o:buf at:i64 v:i64
@@ -1002,6 +1022,18 @@ fn main -> i64 !os
       call shell_draw fb
       call emit_ppm fb
     end
+    if eq op 104
+      ; h win kind: the program in that window asks to show (0) or record (1) the screen (apps/share.p); kind 2: it wants the next picture
+      if eq bb 2
+        r = call share_next 9
+      else
+        r = call share_ask 9 a bb
+      end
+    end
+    if eq op 118
+      ; v: the picture that program has been given, in place of a frame
+      call emit_share
+    end
     if eq op 76
       call emit_hits
     end
@@ -1087,6 +1119,19 @@ fn main -> i64 !os
       end
       if eq a 99
         call fop_cancel
+      end
+      if eq a 90
+        ; J 90 0: the messages are packed as for the drive and forgotten, J 90 1: read back from there
+        if eq bb 0
+          knk = call nk_pack
+          kept = static SNK
+          st64 kept 0 knk
+          call nk_forget
+        else
+          kept = static SNK
+          knk = ld64 kept 0
+          knk = call nk_unpack knk
+        end
       end
       if ge a 100
         sd = static SDRV
@@ -1328,6 +1373,49 @@ fn main -> i64 !os
         if eq bb 2
           v = call note_count
         end
+      end
+      if eq a 45
+        ; E 45 what value: the cards (shell/notepop.p): 0 to 2 the kind of that card, 3 how Focus stands, 4 messages it held back, 5 the page of the
+        ; list, 6 the line a controller is on, 7 the first line shown, 8 how many lines, 9 reminders that wait, 10 the source of the
+        ; page, 11 what was chosen for Focus, 12 the menu that is open (9 the list). E 46 source value: how messages from it arrive
+        v = 0
+        if lt bb 3
+          v = call nps bb 0
+        end
+        if eq bb 3
+          v = call nfo_now
+        end
+        if eq bb 4
+          v = call np_held
+        end
+        if eq bb 5
+          v = call nlc 4
+        end
+        if eq bb 6
+          v = call nlc 9
+        end
+        if eq bb 7
+          v = call nlc 1
+        end
+        if eq bb 8
+          v = call nlc 0
+        end
+        if eq bb 9
+          v = call due_count
+        end
+        if eq bb 10
+          v = call nlc 5
+        end
+        if eq bb 11
+          v = call nfo_chosen
+        end
+        if eq bb 12
+          v = call gget G_MENU
+        end
+      end
+      if eq a 46
+        v = call nsrc_row bb
+        v = call nsrc v 1
       end
       if eq a 39
         ; E 39 what value: the modes (shell/mode.p). 0 to 4: the state of that mode, 4 the Tablet, 2 in front, 1 kept ready, 0 not loaded. 10: the mode

@@ -105,11 +105,47 @@ UX_NOTE+5|Your drive is nearly full. Opens the place where you can make room.
 UX_NOTE+6|Memory is nearly full. Opens the list of what is using it.
 UX_NOTE+7|Your files were put back from a snapshot. Press to put this message away.
 UX_NOTE+8|Something you asked to be reminded of is due. Opens it.
-UX_NOTE+9|The picture of your screen. Press to open it.
 UX_MYES|Allows the agent to do this one thing, now.
 UX_MNO|Tells the agent no. It goes on without doing this.
-UX_MCLR|Removes all finished messages from this list. What waits for you stays.
-UX_MSG-UX_MSG+11|Opens the app this message came from.
+UX_MCLR|Removes every message that has arrived. What waits for you stays.
+UX_NL-UX_NL+63|Opens what this is about. A stack opens in place. The right button says how its app may arrive.
+UX_NL+64-UX_NL+127|This one is done. A message goes from the list, a stack goes with all that is in it.
+UX_NL+128-UX_NL+191|Brings it back in ten minutes.
+UX_NLQ|Focus|Keeps the screen quiet: until a time, with the people you pick still coming through.
+UX_NLQ+1|Who may interrupt you|Every app that sends messages, and how each may arrive.
+UX_NLQ+2|Back|Goes back to your messages.
+UX_NLQ+3|Shows the messages from before today, or folds them away.
+UX_NLQ+4|Pause|Stops this work for a while, or lets it go on.
+UX_NLQ+5|Stop|Ends this work. Files that were on their way go back to where they were.
+UX_NLQ+6|Messages that came while this project was open.
+UX_NLQ+7|Every message, from all your work.
+UX_NLQ+10|Messages pop up as they arrive.
+UX_NLQ+11|Messages wait in the list, except from the people you pick below.
+UX_NLQ+12|Everything waits in the list. An alarm and a drive that is failing still show.
+UX_NLQ+13|When Focus ends by itself. Press for a later time.
+UX_NLQ+14|Keeps messages off the screen while a film or a game fills it.
+UX_NLQ+15|Messages come from devices that are paired. Opens the place where you pair one.
+UX_NLQ+20|Its messages show on the screen for a moment, then wait in the list.
+UX_NLQ+21|Its messages wait in the list and make no sound.
+UX_NLQ+22|Nothing from it is shown or kept.
+UX_NLQ+23|A short sound when one of its messages pops up.
+UX_NLQ+24|On the sign-in screen only its name shows, until you sign in.
+UX_NLQ+25|Every app that sends messages, and how each may arrive.
+UX_NLP-UX_NLP+7|Let through|Messages from this device show even while Focus is on.
+UX_NLS-UX_NLS+31|How messages from this one may arrive.
+UX_NP|Opens what this is about.
+UX_NP+8|Opens what this is about.
+UX_NP+16|Opens what this is about.
+UX_NP+1|Close|Puts the card away. It stays in the list behind the bell.
+UX_NP+9|Close|Puts the card away. It stays in the list behind the bell.
+UX_NP+17|Close|Puts the card away. It stays in the list behind the bell.
+UX_NP+2|Does what the button says.
+UX_NP+10|Does what the button says.
+UX_NP+18|Does what the button says.
+UX_NP+3|Brings it back in ten minutes.
+UX_NP+11|Brings it back in ten minutes.
+UX_NP+19|Brings it back in ten minutes.
+UX_NPBELL|Notifications|What needs you, what runs, and what has arrived.
 ; ---- arranging windows
 UX_SA-UX_SA+15|Puts this window in the free place beside the other one.
 UX_ALT-UX_ALT+29|Brings this window to the front.
@@ -261,3 +297,22 @@ UX_MKU|Undo|Takes away what you drew last. (Ctrl+Z)
 UX_MKU+1|Redo|Brings back what you took away. (Ctrl+Y)
 UX_MKU+2|Copies the picture with your drawing. The first one stays in the Paste History.
 UX_MKU+3|Close|Goes back without a copy. Your drawing is kept until the next screenshot.
+; ---- privacy mode (apps/priv.p)
+UX_PM|Privacy mode|Covers what is private on this screen: messages, names of files, notes, web pages. Right-click to choose. (Super+Shift+P)
+UX_PMT|Privacy mode|Turns the covers on or off.
+UX_PMT+1|Who wrote to you and what, behind the bell.
+UX_PMT+2|The names of your files and folders, your photos, and windows with documents.
+UX_PMT+3|What is in your calendar, notes, reminders and contacts. Days and times stay.
+UX_PMT+4|The list of what you copied, and your files among search results.
+UX_PMT+5|Web pages, the Terminal, chats, and every program NeOS does not know.
+UX_PMSHOW-UX_PMSHOW+15|Takes the cover off this window until you close it or turn privacy mode off. Everyone who sees the screen sees it too.
+UX_PMHIDE-UX_PMHIDE+15|Covers this window again.
+; ---- the screen for a program that shows or records it (apps/share.p)
+UX_SHW|The whole screen|All of it is seen, with every window you open. To show less, choose one window.
+UX_SHW+1-UX_SHW+15|Only this window|Nothing that lies over it or beside it is seen.
+UX_SHYES|With privacy mode|Covers what is private before the first picture leaves. What you see is what they see.
+UX_SHALL|Everything|Nothing is covered: messages, names of files and pages are seen as you see them.
+UX_SHNO|Cancel|The program sees nothing.
+UX_SHEND|Stop|The program sees nothing from now on. (Super+Esc)
+UX_SHKEEP|Keep it covered|Privacy mode stays on.
+UX_SHOPEN|Show everything|Takes the covers off while others are looking.

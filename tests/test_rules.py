@@ -143,8 +143,8 @@ ok(7, 'an image built as usual goes to the services\' own names and trusts no ce
 low = users(r'\bag_approve\b', skip=('ai/agent.p',))
 ok(6, 'the harness takes an approval from one place only, the desktop bridge (%s)' % ', '.join(low), low == ['shell/agentui.p'])
 high = users(r'\bagx_approve\b', skip=('shell/agentui.p', 'shell/agentui_stub.p'))
-ok(6, 'the bridge is called only from the windows where the user presses Allow or Deny (%s)' % ', '.join(high), set(high) <= {'apps/taskmgr.p', 'apps/panels.p', 'shell/notes.p'} and high)
-note = src('shell/notes.p')
+ok(6, 'the bridge is called only from the windows where the user presses Allow or Deny (%s)' % ', '.join(high), set(high) <= {'apps/taskmgr.p', 'apps/panels.p', 'shell/notelist.p'} and high)
+note = src('shell/notelist.p')
 ok(6, 'in the list behind the bell only a press on one of the two buttons answers (notes_click)',
    note.count('agx_approve(') == 2 == note[note.index('fn notes_click'):].split('endfn')[0].count('agx_approve('))
 rx = users(r'\brx_get\b')
@@ -179,7 +179,13 @@ ok(1, 'no agent can call the installer', not agents_inst)
 # Outside those two it is the link between paired devices and nothing else, and no program is let near the service
 NETCODE = tuple(f for f in CODE if f.startswith('kernel/') or f.startswith('svc/'))
 net = users(r'\b(nc_)?(tcp_connect|tcp_listen|udp_send|udp_open|dns_resolve|tls_connect|tls_open)\b|\bnc_resolve\b', skip=NETCODE)
-ok(7, 'outside the network service and the kernel two files open connections: the link between paired devices and the page fetch; no agent, model or app does (%s)' % ', '.join(net), net == ['boot/link.p', 'boot/tlsio.p'])
+ok(7, 'outside the network service and the kernel three files reach the network: the link between paired devices, the page fetch and lookup and ping in the Terminal; no agent, model or app does (%s)' % ', '.join(net), net == ['boot/link.p', 'boot/netask.p', 'boot/tlsio.p'])
+# lookup and ping, typed in the Terminal: a name's address and one ping, in the network thread, asked for through one call with the right tm
+na = '\n'.join(l.split(';')[0] for l in src('boot/netask.p').split('\n'))
+askcalls = [l.split() for l in src('prog/desk.txt').split('\n') if l.startswith('mc_')]
+ok(7, 'of these one asks for the address of a name and sends a ping, and opens no connection: what a person types as lookup or ping in the Terminal',
+   set(re.findall(r'call (nc_\w+|tl_\w+|https\w+)', na)) == {'nc_cached', 'nc_resolve', 'nc_ping'} and users(r'\bmc_net_ask\b') == ['apps/cm_sys.p', 'boot/netask.p']
+   and len(askcalls) == 4 and all(r[2] == 'tm' for r in askcalls))
 # the page fetch (release 5, HTTPS): one caller, in the network thread, and one place that asks for it: the Terminal's `fetch`,
 # which a person types. What leaves the machine is the address typed and nothing else (web_round gives https_get nothing more)
 getters = users(r'\bhttps_get\b|\btl_(connect|resolve|send)\b', skip=('kernel/https.p', 'kernel/tls.p', 'kernel/tlsio.p', 'kernel/tlstest.p', 'boot/tlsio.p'))

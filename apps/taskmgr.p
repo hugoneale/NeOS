@@ -262,7 +262,7 @@ fn task_procs win:i64 x:i64 y:i64 w:i64 h:i64
       nn = app_name(a, nm)
       ns = slice nm 0 nn
       app_tile(a, bx, ry + 6, 24)
-      dt(F_BODY, bx + 44, ry + 6, ns, ink)
+      was = dtfk(F_BODY, bx + 44, ry + 6, ns, fit(300, ink))
       dnum(F_BODY, bx + tw - 430, ry + 6, i, mut)
       pnt = as_get(i, 126)
       pa = dmpx(F_BODY, bx + tw - 350, ry + 6, pnt, mut)

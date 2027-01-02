@@ -427,6 +427,11 @@ fn ctx_right x:i64 y:i64
     ctx_open(0, x, y)
     ret
   end
+  ; the button for privacy mode: what it covers
+  if id == UX_PM
+    gset(G_MENU, G_MENU_PM)
+    ret
+  end
   bar = 0
   if y < bar_foot()
     bar = 1
@@ -472,6 +477,11 @@ fn ctx_right x:i64 y:i64
   ov_set(23, x)
   ov_set(24, y)
   ov_set(27, 0)
+  ; a covered window says nothing of what is under the cover
+  if pm_level(w) == 2
+    menu_open(w, x, y)
+    ret
+  end
   apps_right(w, x, y)
 endfn
 ; what an app calls when its list is complete (apps/sdk.p)

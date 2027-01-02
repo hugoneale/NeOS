@@ -73,7 +73,7 @@ for lo, hi in ((1, 1), (383, 383), (2049, 2300)):
     if lo < 2048: APP = APP + left(*mid(at)) + ['T', 'R'] * 12
 job('an app in Start: the editor opens', APP + right(*mid(at)) + key(202) + key(13) + ['T', 'R'] + E(SHOWN, 1))
 job('the menu key', FILES + key(216) + ['T', 'R'] + key(202) + key(13) + about(WIN))
-job('File, Edit and View of the top bar are not about a place', FILES + left(205, 34) + key(202) + key(13) + E(SHOWN, 0))
+job('File, Edit and View of the top bar are not about a place', FILES + left(239, 34) + key(202) + key(13) + E(SHOWN, 0))
 # ---------------------------------------------------------------- ready wishes: each is known, and changes only its part
 def only(part):
     def f(looks): return ' '.join(sorted(differ(*looks) - set(OWNS[part].split())))
@@ -117,7 +117,7 @@ if sys.argv[1:]: sys.exit(bool(fails))
 # ---------------------------------------------------------------- the writing on a bar of any colour, from the picture
 def reads(w):
     why, looks, rows, im = sim(opened(TOP) + say(w) + ['T', 'R'] * 12, True)
-    px = [im.getpixel((x, y)) for x in range(200, 480) for y in range(26, 44)]            # the names of the menus
+    px = [im.getpixel((x, y)) for x in range(234, 500) for y in range(26, 44)]            # the names of the menus
     back = max(set(px), key=px.count)
     return w, max(contrast(back, p) for p in set(px)), why
 with ThreadPoolExecutor(4) as ex:

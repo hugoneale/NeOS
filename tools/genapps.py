@@ -18,6 +18,8 @@ An app.txt holds one `key value` a line:
   group   its heading in the app drawer: everyday, work, make, play or system (optional, everyday)
   size    width and height of its window when it opens
   icon    the number of a drawing in shell/icons.p, then what it is for: violet blue green amber rose slate teal yellow
+  private what privacy mode covers of it (docs/PRIVACY.md): open (nothing in it is private), words or whole, and as what: messages, files, own, copied
+          or other (optional; without it the whole window is covered)
   prefix  what its functions, constants, statics and strings all start with: <prefix>_draw, <PREFIX>_STATE, AT_<PREFIX>_HELLO
   rights  what its program may ask of the desktop, as in prog/PROGS (- for none)
   folder  the part of the user's files its file rights hold for (- for none)
@@ -70,13 +72,25 @@ def desk_opens(base):
             out.append((e, w[0]))
     return out
 
+# what the desktop's own apps hold, for privacy mode: how much of the window is covered, and as what kind of thing
+OWN_PRIV = {'A_START': 'open', 'A_CALC': 'open', 'A_MIX': 'open', 'A_CTL': 'open', 'A_JEPA': 'open', 'A_PERS': 'open', 'A_STUDIO': 'open', 'A_RES': 'words other',
+            'A_FILES': 'words files', 'A_MOVE': 'words files', 'A_DISK': 'words files', 'A_SET': 'words own', 'A_CAL': 'words own', 'A_DEV': 'words own', 'A_TASK': 'words other',
+            'A_HIVE': 'words other', 'A_VEGA': 'words other', 'A_CHECK': 'words files', 'A_NOTE': 'whole own', 'A_EDIT': 'whole files', 'A_IMG': 'whole files',
+            'A_TERM': 'whole other', 'A_BROWSER': 'whole other', 'A_BOX': 'whole other'}
+def priv(v, who):
+    w = v.split()
+    kinds = {'messages': 1, 'files': 2, 'own': 3, 'copied': 4, 'other': 5}
+    if w == ['open']: return 5 << 4
+    if len(w) != 2 or w[0] not in ('words', 'whole') or w[1] not in kinds: die('%s: private is `open`, or `words` or `whole` and one of %s' % (who, ' '.join(kinds)))
+    return kinds[w[1]] << 4 | (1 if w[0] == 'words' else 2)
+
 def load():
     apps, PKG = [], pkgdir()
     if not os.path.isdir(PKG): return apps
     for d in sorted(os.listdir(PKG)):
         f = os.path.join(PKG, d, 'app.txt')
         if not os.path.isfile(f): continue
-        a = {'dir': d, 'path': os.path.join(PKG, d), 'short': '', 'uses': '', 'raw': '', 'prog': '', 'gen': '', 'later': '', 'room': '', 'rights': '-', 'folder': '-', 'tick': '0', 'opens': '', 'group': 'everyday'}
+        a = {'dir': d, 'path': os.path.join(PKG, d), 'short': '', 'uses': '', 'raw': '', 'prog': '', 'gen': '', 'later': '', 'room': '', 'rights': '-', 'folder': '-', 'tick': '0', 'opens': '', 'private': 'whole other', 'group': 'everyday'}
         for l in open(f, encoding='utf-8'):
             l = l.split('#')[0].strip()
             if not l: continue
@@ -216,6 +230,11 @@ def reg(apps, inline):
     o += num('pkg_size', lambda a: a['w'] << 16 | a['h'], 0) + num('pkg_glyph', lambda a: a['glyph'], 0) + num('pkg_purpose', lambda a: a['purpose'], 0) + num('pkg_group', lambda a: 1 + GROUPS.index(a['group']), 1)
     # 1 when it keeps what it shows (apps/keep.p)
     o += num('pkg_keeps', lambda a: 1 if 'kept' in handlers(a)[0] else 0, 0)
+    # what privacy mode covers of an app (apps/priv.p): kind << 4 | 0 nothing, 1 its words, 2 the whole window. Who says nothing is covered whole
+    pv = dict(OWN_PRIV)
+    for n in pv:
+        if n not in base: die('OWN_PRIV: the desktop has no app %s' % n)
+    o += ['fn app_priv a:i64 -> i64'] + [l for i, v in [(base[n], v) for n, v in pv.items()] + [(a['id'], a['private']) for a in apps] for l in ('  if eq a %d' % i, '    ret %d' % priv(v, i), '  end')] + ['  ret %d' % priv('whole other', 0), 'endfn']
     # which app opens a file whose name ends in these letters (the first one highest); 0 when none of these does
     o += ['fn pkg_opens k:i64 -> i64']
     for e, i in [(e, base[n]) for e, n in desk_opens(base)] + [(e, a['id']) for a in apps for e in a['opens'].split()]:

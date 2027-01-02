@@ -2287,3 +2287,28 @@ fn ud_ctx w:i64 s:buf
   end
   ctx_take(w)
 endfn
+
+; ---------------------------------------------------------------- the screen for a program that shows or records it (apps/share.p)
+fn ud_share_ask pid:i64 win:i64 kind:i64 -> i64 !hw
+  if share_ask(pid, win, kind) == 0
+    ret 0
+  end
+  ; the kernel copies from here and for this process alone (system call 56, kernel/game.p). Nothing is in it before the person agreed
+  b = static SSHB
+  a = addr b
+  see_bind(pid, a, len(b))
+  ret 1
+endfn
+fn ud_share_state pid:i64 -> i64
+  ret share_state(pid)
+endfn
+fn ud_share_next pid:i64 -> i64
+  ret share_next(pid)
+endfn
+fn ud_share_stop pid:i64 -> i64
+  if share_pid() != pid
+    ret 0
+  end
+  share_end(SH_LEFT)
+  ret 1
+endfn

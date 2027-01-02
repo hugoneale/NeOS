@@ -13,3 +13,4 @@ uses type/tt.p apps/pic.p apps/viewer.p apps/pngz.p
 room VD 6291456 AMEM 33554432 VIMG 8388608
 later WRI_F WRI_PB VD VIMG PACC AMEM
 opens rtf
+private whole files

@@ -128,14 +128,36 @@ quiet and easy to read, with soft pastels that say what a thing is for.
 
 Quick settings is only as tall as what is in it: network and agents in words, volume and brightness, four switches (Dark, Night light,
 Less motion, Contrast), how the computer is doing, and the ways out. The list of messages stands under it, or alone when the bell is
-pressed; beside a panel that is already there, never over it (`shell/notes.p`).
+pressed; beside a panel that is already there, never over it.
+
+**The Notification Centre** is that list (`shell/notelist.p`), the cards that pop up (`shell/notepop.p`) and what both show (`shell/notes.p`).
+Super+N opens it everywhere. In it, from the top, with nothing shown that is not there:
 
 - **Needs you** is what waits for an answer now. It is worked out, not stored: a line goes when its cause is gone. An agent's question
-  has its two answers in the list, so nobody has to look for them. The bell carries the number of these, in the accent.
-- **Earlier** is what finished while the user was busy elsewhere: a file job that took over two seconds or failed, an agent that is done
-  while the Hive is closed, a device that wrote or was paired. At most twelve, in memory only. A plain dot on the bell until they were seen.
-- A message names the thing and what became of it, then where it is; pressing it opens the app it came from. No message for what the
+  has its two answers in the list, a reminder has Done and Later. The bell carries the number of these, in the accent.
+- **Happening now** is the file job that runs, with how far it is, Pause and Stop, and the agent at work.
+- **Today**, and **Yesterday** or **Earlier** folded at the foot. What finished while the user was busy elsewhere: a file job that took over
+  two seconds or failed, an agent that is done while the Hive is closed, a device that wrote or was paired, a screenshot. The newest 48 are
+  kept, over a restart too (`/notes` on the drive, outside what an app or an agent can open; `shell/notekeep.p`). A plain dot on the bell
+  until they were seen.
+- Several from one source are one stack, which opens where it stands. Each can be cleared alone, a stack at once, or all of them.
+- A message names the thing and what became of it, then where it is; pressing it opens what it is about. No message for what the
   user just watched happen, and none that asks for attention without a reason.
+
+A card pops up under the bell, beside a docked panel, three at most with the newest on top. It goes after six seconds (Settings: 10 or 30), not
+while the pointer is on it; an alarm stays until it is answered. None comes while the list is open.
+
+**Focus** holds cards back: People lets paired devices through that were picked, Silent nobody; alarms and a drive that fails always come. It
+ends at a chosen time or by hand, and one card then says how many came from how many. It is on by itself while a film plays or a game has the
+screen, unless that is switched off. A right click on a message chooses for its source: pop up, list only or off, its sound, and whether its
+words may stand on the sign-in screen. The same is in Settings, System, Notifications.
+
+| Where | How it looks |
+|---|---|
+| Desktop, Project | a panel 440 or 476 wide in the theme. In Project the messages of the open project come first, "Everything" is one press away |
+| The Tablet | a sheet over the screen in two halves, buttons 52 high, a line goes by pushing it aside |
+| NeoMedia | a count under the time, not while a film plays; the list and the cards are dark like the shell |
+| NeoGames | small cards, and "Notifications" in the menu of a game; the chosen line is white, so a controller can use it (A, X clears, B goes back) |
 
 ## 3. Panels
 
@@ -382,7 +404,8 @@ pill at the foot tells the keys that work now. Bedrock: one light sheet with a r
 with the verdict, green or amber and always in words, "Check again" and the filled "Start NeOS"; the raw log beside it on dark glass. The
 Terminal: tiles of deep, nearly solid colour, the one that has the keyboard outlined in crimson.
 
-Only things that are safe for a stranger to see stand here: no messages, events or file names.
+Only things that are safe for a stranger to see stand here: no events or file names. Messages are off; switched on in Settings, a card says
+which app has something, and its words only for an app whose words the user allowed.
 
 ### The pointer
 

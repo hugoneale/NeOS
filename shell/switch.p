@@ -20,8 +20,8 @@ endfn
 fn th_cy id:i64 -> i64
   ret ((id - 1) / 3) * WPH
 endfn
-; draw window id where it would stand, by itself, and keep it small
-fn th_take id:i64
+; draw window id where it would stand, by itself: x << 48 | y << 32 | w << 16 | h of it on the screen
+fn th_alone id:i64 -> i64
   fb = static FB
   W = gget(G_W)
   H = gget(G_H)
@@ -63,6 +63,18 @@ fn th_take id:i64
     y += un
     h -= un
   end
+  ret (x << 48) | (y << 32) | (w << 16) | h
+endfn
+; and keep it small
+fn th_take id:i64
+  fb = static FB
+  W = gget(G_W)
+  H = gget(G_H)
+  xy = th_alone(id)
+  x = xy >> 48
+  y = (xy >> 32) & 65535
+  w = (xy >> 16) & 65535
+  h = xy & 65535
   tw = WPW
   th = h * WPW / w
   if th > WPH

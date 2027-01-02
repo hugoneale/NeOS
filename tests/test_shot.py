@@ -28,9 +28,9 @@ def keep(s, *key):
     """the whole screen, saved; the pointer stays where it was for the picture"""
     s.key(*key, 2).key(13, 0, 10)
     return s.click(*mid(where(s.c, SAVE))).t(4)
-# the bell in the top bar (UX_BELL 320) and its first line (UX_NOTE 310 and on), asked of the simulator: where they are is the desktop's to say
+# the bell in the top bar (UX_BELL 320) and its first line (UX_NL 2800 and on), asked of the simulator: where they are is the desktop's to say
 BELL = mid(where([], 320))
-NOTE = where(keep(Clear().app('calc').t(10), 209, 0).click(*BELL).t(4).c, 310, 319) or sys.exit('FAIL after Print Screen the bell has no line')
+NOTE = where(keep(Clear().app('calc').t(10), 209, 0).click(*BELL).t(4).c, 2800, 2863) or sys.exit('FAIL after Print Screen the bell has no line')
 LINE = mid(NOTE)
 
 # Print Screen with the Calculator open; the bell's line opens the picture in the Image Viewer (window 3), which shows the screen

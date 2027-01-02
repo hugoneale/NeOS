@@ -151,8 +151,8 @@ for l in run(['R', 'L']).split('\n'):
     if len(l) == 25 and len(r) == 5 and int(r[0]) == 320: BELL = int(r[1]) + int(r[3]) // 2, int(r[2]) + int(r[4]) // 2
 def press(x, y, h=6): return ['R', 'M %d %d' % (x, y), 'T', 'D %d %d' % (x, y), 'T', 'U %d %d' % (x, y)] + ['T'] * h
 ring = typ('timer for 10 seconds') + ENTER + ENTER
-holds('a timer does not ring early', ring + ['T'] * 100 + press(*BELL) + press(1720, 155), 'E 6 2 0')
-holds('a timer rings with the Clock closed, and its note opens the Clock', ring + ['T'] * 360 + press(*BELL) + press(1720, 155), 'E 6 2 1')
+holds('a timer does not ring early', ring + ['T'] * 100 + press(*BELL) + press(1600, 222), 'E 6 2 0')
+holds('a timer rings with the Clock closed, and its note opens the Clock', ring + ['T'] * 360 + press(*BELL) + press(1600, 222), 'E 6 2 1')
 
 # ---- by what it is for: the whole list as it stands on the screen, against counting words (docs/RULES.md, 8)
 import gensmart as g

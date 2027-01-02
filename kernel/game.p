@@ -10,6 +10,12 @@
 ; This kernel copies; it shares no memory. A program that ends or a window that closes leaves nothing behind that points anywhere.
 const SYS_PIXROWS 54
 const SYS_GAMEIN 55
+; 56 see_rows(ptr, bytes, off): the picture of the screen that the person lets this program see (apps/share.p), from its byte off on,
+;    at most 64 KiB a call. Needs the right se, and the desktop's word for this one process (see_bind); ended by the same word
+const SYS_SEE 56
+const MAY_SEE 4194304
+; 0 the process that may look (0: none), 1 where the picture lies, 2 its bytes
+static SEE 24
 const MAY_PIC 512
 const MAY_GAME 262144
 const GM_MOST 65536
@@ -53,6 +59,11 @@ endfn
 
 ; a process starts, or its picture has gone
 fn gm_reset p:i64
+  s = static SEE
+  x = ld64 s 0
+  if eq x p
+    st64 s 0 0
+  end
   for k 0 8
     call gm_set p k 0
   end
@@ -139,7 +150,95 @@ fn gm_key sc:i64 down:i64
   st64 k w x
 endfn
 
+; process p may look at n bytes from address a on; p 0: nobody may any more
+fn see_bind p:i64 a:i64 n:i64 !hw
+  f = call irq_save
+  s = static SEE
+  st64 s 0 p
+  st64 s 1 a
+  st64 s 2 n
+  call irq_restore f
+endfn
+
+fn see_copy pid:i64 va:i64 n:i64 off:i64 -> i64 !hw
+  m = call uv_get pid UV_MAY
+  m = and m MAY_SEE
+  if eq m 0
+    ret E_ACCES
+  end
+  s = static SEE
+  p = ld64 s 0
+  if ne p pid
+    ret E_ACCES
+  end
+  if ugt n GM_MOST
+    ret E_INVAL
+  end
+  z = ld64 s 2
+  if ugt off z
+    ret E_INVAL
+  end
+  e = add off n
+  if ugt e z
+    ret E_INVAL
+  end
+  x = or va n
+  x = or x off
+  x = and x 7
+  if ne x 0
+    ret E_INVAL
+  end
+  ok = call urange va n
+  if eq ok 0
+    ret E_FAULT
+  end
+  root = call pget pid P_PML4
+  b = ld64 s 1
+  b = add b off
+  i = 0
+  while ult i n
+    a = add va i
+    pa = call as_user_pa root a
+    if eq pa 0
+      ret E_FAULT
+    end
+    pt = call vm_pte_in root a 0
+    if eq pt 0
+      ret E_FAULT
+    end
+    ew = phys pt 8
+    w = ld64 ew 0
+    w = and w 2
+    if eq w 0
+      ret E_FAULT
+    end
+    k = and a 4095
+    k = sub 4096 k
+    left = sub n i
+    if ugt k left
+      k = left
+    end
+    d = phys pa k
+    at = add b i
+    t = phys at k
+    q = shr k 3
+    for j 0 q
+      x = ld64 t j
+      st64 d j x
+    end
+    i = add i k
+  end
+  ret 0
+endfn
+
 fn gm_call pid:i64 nr:i64 f:buf -> i64 !hw
+  if eq nr SYS_SEE
+    a1 = ld64 f 8
+    a2 = ld64 f 9
+    a3 = ld64 f 12
+    r = call see_copy pid a1 a2 a3
+    ret r
+  end
   m = call uv_get pid UV_MAY
   need = MAY_PIC
   if eq nr SYS_GAMEIN

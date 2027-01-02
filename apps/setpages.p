@@ -198,7 +198,7 @@ fn sm_draw f:i64 x:i64 y:i64 t:i64 wc:i64
   r = static SMR
   o = t >> 16
   s = slice r o m
-  dtf(f, x, y, s, wc)
+  was = dtfk(f, x, y, s, wc)
 endfn
 fn sm_w f:i64 t:i64 -> i64
   m = t & 65535
@@ -878,6 +878,26 @@ fn sp_live win:i64 n:i64 rx:i64 cy:i64 xw:i64
     slider(45, rx - 300, cy - 12, 240, lk_or(LK_CORNER, 8) * 100 / 24)
     dkr(F_SMALL, rx - 316, cy - 10, AT_ST_SQUARE, th_muted())
     dkr(F_SMALL, rx, cy - 10, AT_ST_ROUND, th_muted())
+  end
+  ; messages: a bit each of S_NOTIF, and Focus (shell/notes.p, shell/notepop.p)
+  nb = ss_get(S_NOTIF)
+  if b == SB_NFOCUS
+    segs_t(680, sx, y, sw, t | (ss_get(S_FOCUS) & 3))
+  end
+  if b == SB_NAUTO
+    toggle(683, rx - 46, cy - 13, 1 - ((nb >> 7) & 1))
+  end
+  if b == SB_NLOCK
+    toggle(684, rx - 46, cy - 13, (nb >> 2) & 1)
+  end
+  if b == SB_NSOUND
+    toggle(685, rx - 46, cy - 13, 1 - ((nb >> 1) & 1))
+  end
+  if b == SB_NSTAY
+    segs_t(686, sx, y, sw, t | imin((nb >> 3) & 3, 2))
+  end
+  if b == SB_NAPPS
+    btn(689, rx - 100, y, 100, AT_ST_CHOOSE)
   end
   if b == SB_LINK
     k = AT_ST_NET_OFF

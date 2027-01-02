@@ -10,3 +10,4 @@ tick 0
 group make
 uses type/tt.p
 opens ttf
+private open

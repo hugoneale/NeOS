@@ -55,4 +55,10 @@ about|Everything you can change about this PC: how it looks and sounds, your acc
 130-299|Opens this page.
 300-599|Opens the app where this works.
 600-663|More|Shows or hides the finer settings that belong to this one.
+680-682|Focus holds messages back: nobody comes through, or only the people you picked. The list behind the bell keeps them all.
+683|Turns Focus on by itself while a film or a game fills the screen.
+684|Shows on the sign-in screen who sent something while you were away. The words stay hidden unless you allow them for that app.
+685|A short sound as a notification pops up. Alarms always ring.
+686-688|How long a notification stays on the screen before it waits in the list.
+689|Opens the list of everything that may send you notifications.
 700-799|Goes to this setting.

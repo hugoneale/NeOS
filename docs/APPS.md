@@ -36,6 +36,7 @@ pkg/clock/tips.txt      what each control does, shown after two seconds: 118|Sta
 | `prefix` | 2 to 8 letters that every function, constant, static and string of the app starts with |
 | `rights` | what its program may ask of the desktop, as in `prog/PROGS`: `fr` read the user's files, `fw` change them, `st` change settings, `sy` system, `op` open other apps, `ag` agents, `ac` account and drive, `nx` looks, devices and chats, `px` show a picture, `rd` a USB stick's sectors, read only ([USB.md](USB.md)), `bk` backup drives ([BACKUP.md](BACKUP.md)), `sn` play through the sound service, `mi` with `sn`: the microphone too (docs/AUDIO.md), `gm` fill the screen and read controllers (docs/GAMES.md); `-` for none |
 | `folder` | the part of the user's files its file rights hold for, such as `/home/neo/Music`; `-` for none |
+| `private` | what privacy mode covers of it: `open`, or `words` or `whole` and a kind: `docs/PRIVACY.md` (optional; without it the window is covered whole) |
 | `opens` | the ends of the names of files it opens, without the dot: `opens rtf`. Files, the app drawer and its previews hand such a file to its `open` handler instead of the Editor. The desktop's own apps claim theirs in `prog/OPENS`. Two apps cannot claim the same one: the build stops and names both (optional) |
 | `tick` | how often it hears that time has passed, in 30ths of a second; 0 never |
 | `uses` | other sources it builds on, compact P-Type, by their paths from the top of the repository: the desktop's (`apps/files.p apps/pic.p`) or a folder several apps share (`media/mp3.p`). In the simulator each is built in once, so their names must be their own too (optional) |
@@ -125,7 +126,7 @@ in the simulator, `tests/test_os_pictures.py` in the booted system.
 
 **Screenshots** are the desktop's own (`shell/snip.p`, `docs/WINDOWS.md`): no program is given a right to read the screen. They go to the
 Paste History only. Save on the card that follows puts a PNG in `/home/neo/Pictures/Screenshots` ("Screenshot.png",
-"Screenshot 2.png" ..., `shell/shot.p`); the bell then says for twenty seconds that it was saved, or that it could not be, and its line
+"Screenshot 2.png" ..., `shell/shot.p`); a message with a small picture says that it was saved, or that it could not be, and a press on it
 opens the picture.
 
 **A picture as the background.** Setting 40 (`S_WALLPIC`) names a picture file; `wall_set(ino)` and `wall_off()` set and clear it
@@ -339,7 +340,7 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 | **Files** | Places sidebar, sorted listing, back/up, new folder/file, rename, copy/paste, cut and paste to move, delete, undo, several files at once (Ctrl or Shift with a click, Shift with an arrow, Ctrl+A), Zip, keyboard, open in Editor or Images, drive usage; a search through names and what is inside files; carrying files with the mouse; long copies, moves and deletes show their progress in a window (all below) | Tabs and several windows (`docs/TABS.md`). Missing: thumbnails of pictures |
 | **Settings** | Home and 14 places in the list at the left, 101 pages, 600 settings: everything NeOS is meant to have. What works today is live, what another app or panel does opens there, and the rest is greyed out and says what it waits for. Search from any letter; "Show what is still coming" on Home hides what waits. See below | Real effects: brightness, screen size, night light, theme, light or dark, colour, corners, sound glow, reduce motion, high contrast, clock format, auto-lock, erase rule, both passwords, recovery key, the online AI service |
 | **Text Editor** | Documents up to 256 KiB, line numbers, mouse and arrow caret, selection, clipboard, undo (up to 32 steps in 1 MiB), Ctrl+S, Ctrl+F find, Ctrl+H replace one or all, Ctrl+G go to a line, Wrap (long lines fold at a space; without it they slide sideways with the caret), Home, New, Save as | Tabs for several documents (`docs/TABS.md`). Missing: syntax colours, End and Page keys (the keyboard does not pass them on yet) |
-| **Terminal** | neosh with ls, cd, cat, echo > and >>, mkdir, touch, rm -r, cp, mv, tree, ps, kill, agent, open, edit, view, calc, history, lock, restart, poweroff; history, Tab completion; the wheel, Page Up and Page Down go back through the last 120 lines; `help`, `help <command>` and `help all`; tiles with Super+T; tabs, two side by side, a classic view and styles (see below) | Missing: pipes, scripts, environment, real processes (needs the kernel's ring 3) |
+| **Terminal** | neosh, a command language of NeOS's own with 178 commands for files, text, numbers, time, the PC, the network, settings and apps: pipes, files with `>` and `<`, values, short names, loops and scripts ([COMMANDS.md](COMMANDS.md)); it knows the Windows and Linux names and says what they are called here; history, Tab completion; the wheel, Page Up and Page Down go back through the last 120 lines; tiles with Super+T; tabs, two side by side, a classic view and styles (see below) | Missing: commands that draw the whole window, and anything that links to another computer |
 | **Calculator** | Four modes (Ctrl+1 to Ctrl+4). Standard: fixed point with 4 decimals, checked overflow and divide by zero, percent, negate, history. Scientific: sin, cos, tan and their inverses in degrees or radians, ln, log, e^x, 10^x, powers, roots, factorial, remainder, brackets four deep. Programmer: whole 64-bit numbers in hex, decimal, octal and binary; and, or, xor, not, shifts. Converter: 70 units of length, mass, temperature, area, volume, speed, time, data, energy and pressure | Missing: graphs, currency (it needs rates from the network), more than 4 decimals outside the converter. No floating point is used: the series run in whole numbers scaled by 10^9 |
 | **Image Viewer** | PNG, JPEG (baseline and progressive, turned the way the camera says), 24-bit `.bmp` and `.nim`; larger pictures are averaged down to 640 x 480; fit and 25 to 800 % zoom, previous and next in the folder; quarter turns (Turn left, Turn right, keys L and R), Crop to a box pulled on the picture (C), a slideshow of the folder every three seconds (Space), and Save a copy (Ctrl+S), which writes what is shown as a PNG beside the file (`tests/test_viewer.py`) | Missing: full resolution when zoomed; a copy has the 640 x 480 the Viewer works at |
 | **P-Type Studio** | The five screens of P-Type's own Studio: a map of both compilers, the change on its way with its proof, functions from source to machine code, speed against C by version, every experiment. Arrows, Enter and presses | It shows the P-Type of `apps/studio.txt`; `python3 tools/genstudio.py refresh` asks the P-Type next door again. It changes nothing |
@@ -367,7 +368,7 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 
 ## The Terminal
 
-Its window holds tabs (`docs/TABS.md`), and each of them one terminal or two side by side.
+Its window holds tabs (`docs/TABS.md`), and each of them one terminal or two side by side. What can be typed in it is in [COMMANDS.md](COMMANDS.md).
 
 | Do | Result |
 |---|---|
@@ -394,7 +395,10 @@ computer:
 
 A line that means nothing is passed over, and a colour that is missing is one that can be read on the background. `apps/termlook.p` reads
 and writes the file, `apps/termwin.p` is the window with its halves and its page, `apps/terminal.p` one terminal. A command that takes
-long (`pc`, `import`, `export`) goes on in a tab that is not shown, and its tab gets a point when it is done.
+long (`pc`, `import`, `export`, `wait`, `every`, `timer`, `ping`) goes on in a tab that is not shown, and its tab gets a point when it is done.
+
+`apps/neosh.p` reads a line and runs it, `apps/cm_*.p` are the commands and `apps/cmds.txt` their names and help. They are in the Terminal's
+program alone: the desktop's own copy of `apps/terminal.p`, which answers `look`, `devices` and `chat`, has `apps/neosh_none.p` instead.
 
 ## The plan behind Settings
 

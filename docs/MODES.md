@@ -105,11 +105,12 @@ A game is the same program and the same window as on the desktop. NeoGames asks 
 |---|---|---|
 | The menu of the game | Super, or Menu in the bar | the middle button, or Start |
 | Back to NeoGames, the game stays open | the bar, or the menu | the menu |
+| The messages | Super+N, or "Notifications" in the menu | "Notifications" in the menu |
 | The list of modes | Super+Space | from NeoGames, the middle button |
 | Close the game | Alt+F4, or the menu | the menu |
 
 - **Several games may be open at once.** One that is not in front stands still: it is not drawn and hears of no time, so its clock waits
-  (`gm_beat` in `games/kit.p`). The same while its menu is open.
+  (`gm_beat` in `games/kit.p`). The same while its menu or the messages are open.
 - "Play on the desktop" gives the window back to the desktop as it is, and a game that is open there already comes into NeoGames when it is
   played here. Nothing starts twice.
 - A controller moves about as the arrow keys do, in NeoGames, its menus and the games that know only keys: the cross or left stick, A is

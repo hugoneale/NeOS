@@ -10,3 +10,4 @@ rights fr,fw,op
 folder /home/neo
 tick 3
 uses apps/files.p
+private words files

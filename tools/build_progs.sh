@@ -10,6 +10,7 @@ PL=${PTYPE:-../P-Language}
 PC=${PC:-$PL/bootstrap/pc-x86_64}
 mkdir -p build/prog
 python3 tools/gendesk.py prog > build/prog/desk.p
+PTYPE=$PL tools/build_neosh.sh     # the Terminal's commands
 python3 tools/genseed.py sample > build/boxsample.p
 python3 tools/genwin.py > build/wintab.p      # the Windows functions the sealed box answers (box/win_api.txt)
 # the desktop's numbers the apps are written with; the fonts have numbers of their own here (docs/PROGRAMS.md), their heights are the image's
@@ -67,6 +68,8 @@ python3 tools/genapps.py reg   # build/appreg.p: the apps' numbers, and what the
   if grep -q '^static JROOM ' $o.p; then python3 tools/bigprog.py $o.p $o.bin "$PL"; continue; fi
   # large buffers that have no memory until the app asks for it (the `later` line of its app.txt)
   if [ -f $o.later ]; then python3 tools/laterprog.py $o.p $o.bin "$PC" $(cat $o.later); continue; fi
+  # the Terminal's commands ask for their large rooms when they need them (nsh_need, apps/neosh.p)
+  if grep -q '^static NSHIO ' $o.p; then python3 tools/lateprog.py $o.p $o.bin "$PL" NSHIO CMW CML CMLX NSHSK; continue; fi
   rc=0; sh tools/pcmap.sh "$PC" $o.p $o.bin $o.map 2> $o.err || rc=$?
   if [ $rc -ge 2 ]; then
     # a P-Type before 1.3 allows a program 16 MiB: the Image Viewer is then built with less room (photos up to about two megapixels)

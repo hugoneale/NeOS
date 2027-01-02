@@ -321,6 +321,11 @@ endfn
 
 ; thumb i at x y, its corners rounded
 fn thumb_draw i:i64 x:i64 y:i64 -> i64
+  if pm_now() != 0
+    rrect(x, y, 116, 104, pk(8, mix(th_card(), th_ink(), 40), 256))
+    ic(IC_EYEOFF, x + 46, y + 40, 24, th_ink())
+    ret 1
+  end
   fx_rect(x, y, 116, 104, 8)
   if gq_on() != 0
     gq_thumb(i)
@@ -1464,7 +1469,9 @@ fn ds_namek f:i64 x:i64 y:i64 k:i64 wc:i64
   b = static ATB
   n = atext(k)
   s = slice b 0 n
+  was = pm_raw(1)
   ds_name(f, x, y, s, wc)
+  was = pm_raw(was)
 endfn
 
 ; row i of the list. The first is the best match: taller, its name larger
@@ -1528,12 +1535,14 @@ fn ds_row i:i64 v:i64 x:i64 y:i64 w:i64
         sub = AT_DG_0 + app_group(a)
       end
     end
+    was = pm_raw(1)
     if sub == 0
       ds_name(f, tx, ym, s, fit(room, ink))
     else
       ds_name(f, tx, y1, s, fit(room, ink))
       dk(F_SMALL, tx, y2, sub, mut)
     end
+    was = pm_raw(was)
     ret
   end
   if k == DS_SW
@@ -1859,6 +1868,11 @@ endfn
 
 ; what is in Start above its bar, x y w h
 fn draw_start x:i64 y:i64 w:i64 h:i64
+  was = pm_cover(pm_kind(PK_FILE) | pm_kind(PK_COPY))
+  ds_paint(x, y, w, h)
+  was = pm_cover(was)
+endfn
+fn ds_paint x:i64 y:i64 w:i64 h:i64
   rrect(x + 1, y + h, w - 2, 1, pk(0, th_line(), 256))
   if tl_edit() == 2
     tl_tray(x, y, w)
