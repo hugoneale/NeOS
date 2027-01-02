@@ -309,7 +309,9 @@ endfn
 fn sek_save !hw
   sev_set(4, 0)
   sek_set(1, ms_now() + 1000)
+  sev_set(13, 1)
   if sek_all() == 0
+    sev_set(13, 0)
     ; the drive is full or does not answer: again in a while. What it has stays as it was
     sev_set(4, 1)
     sek_set(1, ms_now() + 20000)
@@ -535,6 +537,7 @@ fn sek_boot !hw
     sek_set(4, 1)
     sev_set(6, 1 << 60)
   end
+  sev_set(13, 1)
   ; 'zl' and how many windows are to come back
   sek_say(108, nw)
 endfn

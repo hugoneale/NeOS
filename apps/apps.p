@@ -534,10 +534,16 @@ fn apps_may_close win:i64 -> i64
   ret 1
 endfn
 
-; a window with unsaved work, or 0
+; a window with unsaved work that would be gone after a restart, or 0
 fn apps_unsaved -> i64
   for win 1 WMAXW
-    if wget(win, W_USED) != 0
+    k = wget(win, W_USED)
+    if k != 0
+      if se_safe(win) != 0
+        k = 0
+      end
+    end
+    if k != 0
       if ua_get(win, UA_ST) == US_RUN
         if ua_get(win, UA_DIRTY) != 0
           ret win

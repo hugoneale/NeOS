@@ -506,6 +506,8 @@ endfn
 ; the window it was in could not hand it over, or did not answer: the tab goes back there, with all that is in it
 fn ts_back t:i64
   if txf(t, 6) == TXK_KEEP
+    ; there was no room: again in a while
+    se_mark(txf(t, 3), txf(t, 7) - 1)
     tx_free(t)
     ret
   end

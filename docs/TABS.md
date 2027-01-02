@@ -100,7 +100,7 @@ was typed up to about three seconds before is there. A change is written once th
 
 Apps without tabs do the same with what they show: Writer, Sheets, Slides and Paint with work that was not saved, Notes, Calendar,
 Calculator, the Viewer, Photos, PDF Reader, Music and Video (they do not play by themselves), Zip, Dictionary, Contacts, Reminders, Clock and
-Fonts. What can be undone is not kept. Text or a picture that was given up at the question (*Discard*) does not come back.
+Fonts. So shutting down asks about unsaved work only where it would be lost: with "Never", with a full drive, or without one. What can be undone is not kept. Text or a picture that was given up at the question (*Discard*) does not come back.
 
 **Never kept:** a private Browser tab, what stands in a password field, a page's cookies with the page, the recovery key and passwords in
 Settings. Clearing the Browser's history also takes what was closed there. Games, panels and programs from outside NeOS do not come back.

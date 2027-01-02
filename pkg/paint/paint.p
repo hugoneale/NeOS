@@ -1160,9 +1160,6 @@ fn pnt_kept win:i64
   if s == 0
     d = 0
   end
-  if kp_less() != 0
-    d = 0
-  end
   d = kp_in(d, 0, 1)
   ino = kp_file(as_get(win, PNT_INO))
   tool = kp_in(as_get(win, PNT_TOOL), 0, 20)

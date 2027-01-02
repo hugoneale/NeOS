@@ -32,6 +32,7 @@ static SER 368640
 ; 0 a count of closings; 1 a record that is asked for, + 1; 2 1: several tabs close as one; 3 the sum of what was kept last; 4 1: something
 ; changed that the drive has not; 5 1: windows wait to come back; 6 when the next of them may open; 7 what S_PERSIST was; 8 when the
 ; windows were looked at last; 9 1: all of it is to be kept now, the machine goes off; 10 see se_again; 11 the number of what is closed in one go
+; 12 1: an app opens to show a file; 13 1: the drive takes all this (shell/sesskeep.p), 0: there is none, or it is full
 static SEV 128
 
 fn sev k:i64 -> i64
@@ -985,6 +986,45 @@ fn se_keeps a:i64 -> i64
     ret 1
   end
   ret pkg_keeps(a)
+endfn
+; 1 when what is not saved in w is there again after a restart, so that nobody has to be asked before one
+fn se_safe w:i64 -> i64
+  if sev(13) == 0
+    ret 0
+  end
+  if se_mode() == SEP_OFF
+    ret 0
+  end
+  if tw(w, TW_ON) != 0
+    for s 0 TSN
+      if tt(w, s, TT_USED) != 0
+        if tt(w, s, TT_FLAG) & TF_DIRTY != 0
+          if sel(w, s, 0) == 0
+            ret 0
+          end
+        end
+      end
+    end
+    ret 1
+  end
+  a = wget(w, W_APP)
+  ok = 0
+  if a == A_WRITER
+    ok = 1
+  end
+  if a == A_SHEETS
+    ok = 1
+  end
+  if a == A_SLIDES
+    ok = 1
+  end
+  if a == A_PAINT
+    ok = 1
+  end
+  if sel(w, 0, 0) == 0
+    ok = 0
+  end
+  ret ok
 endfn
 ; the records as they are after a start: what was open is to come back (shell/sesskeep.p)
 fn se_start
