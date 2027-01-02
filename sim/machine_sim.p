@@ -92,6 +92,10 @@ fn mc_net_got o:buf -> i64
   o.u64[2] = q.u64[2]
   ret q.u64[0]
 endfn
+; here everything is there from the start
+fn mc_room s:buf e:buf -> i64
+  ret 1
+endfn
 fn mc_me o:buf -> i64
   n = atext(AT_TERM_WHOAMI)
   b = static ATB

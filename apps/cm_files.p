@@ -1024,6 +1024,9 @@ fn cm_remove win:i64
 endfn
 ; have files a and b the same bytes? Read 32 KB at a time. Where they differ first, or -1
 fn cm_differ_at a:i64 b:i64 -> i64
+  if nsh_need(1, 32768) == 0
+    ret 0
+  end
   w = static CMW
   n = imin(afs_size(a), afs_size(b))
   at = 0
@@ -1279,6 +1282,9 @@ fn cm_kind i:i64
     out("UTF-16 text")
     ret
   end
+  if nsh_need(1, 4096) == 0
+    ret
+  end
   w = static CMW
   m = imin(n, 4096)
   m = afs_read(i, 0, slice(w, 0, m), m)
@@ -1466,6 +1472,9 @@ fn cm_inside win:i64
   if arg_n() > 2
     at = imax(arg_num(2), 0)
   end
+  if nsh_need(1, 65536) == 0
+    ret
+  end
   w = static CMW
   n = imin(imax(afs_size(f) - at, 0), 65536)
   ; on the screen a page of it is enough
@@ -1543,6 +1552,9 @@ fn cm_split win:i64
     nsh_fail("that would be more than 200 pieces")
     ret
   end
+  if nsh_need(1, NSH_HALF * 2) == 0
+    ret
+  end
   p = static NSHAP
   w = static CMW
   a = nq(NQ_AP)
@@ -1591,6 +1603,9 @@ fn cm_blank win:i64
   if f == 0
     ret
   end
+  if nsh_need(1, imin(imax(z, 1), NSH_HALF * 2)) == 0
+    ret
+  end
   w = static CMW
   for i 0 z
     w[i] = 0
@@ -1629,6 +1644,9 @@ fn cm_shorten win:i64
 endfn
 fn cm_pack win:i64
   if nsh_ok(1, NSH_ARGS) == 0
+    ret
+  end
+  if nsh_need(1, 65536) == 0
     ret
   end
   w = static CMW
@@ -1792,6 +1810,9 @@ fn cm_differ win:i64
   end
   if is_gt(m1, CMD_MAX) + is_gt(m2, CMD_MAX) != 0
     nsh_fail("more than 1000 lines in a row differ. same says from where on")
+    ret
+  end
+  if nsh_need(1, (m1 + 1) * (m2 + 1) * 2) == 0
     ret
   end
   w = static CMW

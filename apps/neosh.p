@@ -156,6 +156,60 @@ fn nsh_due id:i64 -> i64
   ret is_ge(tick_real(), w.u64[j * 64 + NJ_DUE])
 endfn
 
+; The large rooms (NSHIO, CMW, CML, CMLX, NSHSK) are 6 MB in all, and every Terminal is a program of its own. So none of them is there at
+; the start: tools/lateprog.py takes them out of the heading, and a command asks for what it needs just before it writes there. What a
+; room has once it keeps. k: 0 both halves of NSHIO, 1 CMW, 2 CML, 3 CMLX, 4 NSHSK. n: how many bytes from its start. 0: no memory
+static NSHM 40
+const NSH_FEW 65536
+fn nsh_need k:i64 n:i64 -> i64
+  m = static NSHM
+  if n <= m.u64[k]
+    ret 1
+  end
+  ; the first 64 KB, then all there is: whoever needs more than a little often needs a lot
+  z = NSH_FEW
+  if n > z
+    z = NSH_HALF
+    if k == 1
+      z = NSH_HALF * 2
+    end
+    if btw(k, 2, 3) != 0
+      z = NSH_HALF / 2
+    end
+  end
+  r = 0
+  if k == 0
+    o = static NSHIO
+    r = mc_room(slice(o, 0, z), slice(o, z - 16, 16))
+    if r != 0
+      r = mc_room(slice(o, NSH_HALF, z), slice(o, NSH_HALF + z - 16, 16))
+    end
+  end
+  if k == 1
+    w = static CMW
+    r = mc_room(slice(w, 0, z), slice(w, z - 16, 16))
+  end
+  if k == 2
+    t = static CML
+    r = mc_room(slice(t, 0, z), slice(t, z - 16, 16))
+  end
+  if k == 3
+    x = static CMLX
+    r = mc_room(slice(x, 0, z), slice(x, z - 16, 16))
+  end
+  if k == 4
+    s = static NSHSK
+    r = mc_room(slice(s, 0, z), slice(s, z - 16, 16))
+  end
+  if r == 0
+    nq_set(NQ_CUT, 1)
+    nsh_fail("the PC has no memory left for this")
+    ret 0
+  end
+  m.u64[k] = z
+  ret 1
+endfn
+
 ; ---------------------------------------------------------------- what a command says
 fn out s:buf
   q = static NSHQ
@@ -165,6 +219,9 @@ fn out s:buf
   if at + n > NSH_HALF
     q.u64[NQ_CUT] = 1
     n = NSH_HALF - at
+  end
+  if nsh_need(0, at + n) == 0
+    ret
   end
   b = q.u64[NQ_OUT] + at
   for i 0 n
@@ -178,6 +235,9 @@ fn out_c c:i64
   at = q.u64[NQ_OUTL]
   if at >= NSH_HALF
     q.u64[NQ_CUT] = 1
+    ret
+  end
+  if nsh_need(0, at + 1) == 0
     ret
   end
   o[q.u64[NQ_OUT] + at] = c
@@ -727,6 +787,9 @@ fn inp_add ino:i64 -> i64
   o = static NSHIO
   at = nq(NQ_INL)
   n = afs_size(ino)
+  if nsh_need(0, imin(at + n + 1, NSH_HALF)) == 0
+    ret 0
+  end
   if at > 0
     if is_ne(o[inp_s() + at - 1], 10) * is_eq(nq(NQ_RAW), 0) != 0
       if at < NSH_HALF
@@ -1895,6 +1958,9 @@ fn nsh_show win:i64
     k = static NSHSK
     at = nq(NQ_SINK) - 1
     n = imin(nq(NQ_OUTL), NSH_HALF - at)
+    if nsh_need(4, at + n) == 0
+      ret
+    end
     for i 0 n
       k[at + i] = o[a + i]
     end
@@ -1903,6 +1969,10 @@ fn nsh_show win:i64
   end
   b = nq(NQ_IN)
   n = nq(NQ_OUTL)
+  ; colours and tabs make it longer
+  if nsh_need(0, imin(n * 9 + 1024, NSH_HALF)) == 0
+    ret
+  end
   rich = nq(NQ_RICH)
   if o[a + n - 1] == 10
     n -= 1
@@ -2432,6 +2502,9 @@ fn nsh_caught win:i64 d:i64 a:i64 e:i64
     if at + nl > NSH_HALF
       ret
     end
+    if nsh_need(4, at + nl) == 0
+      ret
+    end
     for i 0 nl
       k[at + i] = p[nq(NQ_REDS) + i]
     end
@@ -2444,6 +2517,9 @@ fn nsh_caught win:i64 d:i64 a:i64 e:i64
   to = 0
   if red != 0
     to = NSH_HALF
+  end
+  if nsh_need(0, n) == 0
+    ret
   end
   for i 0 n
     o[to + i] = k[at + nl + i]
@@ -2660,6 +2736,8 @@ fn nsh_begin win:i64
   nq_set(NQ_SINK, 0)
   nq_set(NQ_GIVEN, 0)
   nq_set(NQ_WIN, win)
+  ; a command may look at its input before there is any
+  r = nsh_need(0, 1)
   if nq(NQ_KEPT) == 0
     nq_set(NQ_KEPT, 1)
     nsh_kept()

@@ -20,6 +20,9 @@ fn cm_ll i:i64 -> i64
 endfn
 ; make the table: how many lines, or -1 and an error when there are more than it holds
 fn cm_table -> i64
+  if nsh_need(2, 1) == 0
+    ret 0 - 1
+  end
   t = static CML
   c = static CMLN
   n = inp_l()
@@ -37,6 +40,10 @@ fn cm_table -> i64
       if inp_at(e - 1) == 13
         l -= 1
       end
+    end
+    if nsh_need(2, (k + 1) * 8) == 0
+      c.u64[0] = 0
+      ret 0 - 1
     end
     t.u64[k] = p << 24 | l
     k += 1
@@ -960,6 +967,9 @@ fn cm_sign v:i64 -> i64
 endfn
 ; the table in order, by merging: lines that are the same stay as they stood
 fn cm_sortlines n:i64
+  if nsh_need(3, n * 8 + 8) == 0
+    ret
+  end
   t = static CML
   x = static CMLX
   w = 1
@@ -1255,6 +1265,9 @@ fn cm_sides want:i64
     q.u64[k] = 0
   end
   n = cm_linesn()
+  if nsh_need(3, n * 8 + 8) == 0
+    ret
+  end
   t = static CML
   x = static CMLX
   ; the second file in order, the first as it is
@@ -1624,6 +1637,9 @@ fn cm_words win:i64
         nsh_fail("more than 65536 words")
         ret
       end
+      if nsh_need(2, (k + 1) * 8) == 0
+        ret
+      end
       t.u64[k] = i << 24 | (j - i)
       k += 1
     end
@@ -1641,6 +1657,9 @@ fn cm_words win:i64
   q = static CMQ
   for z 0 4
     q.u64[z] = 0
+  end
+  if nsh_need(3, k * 8 + 8) == 0
+    ret
   end
   cm_sortlines(k)
   ; each word once, with how often in the upper bits, and those in order again

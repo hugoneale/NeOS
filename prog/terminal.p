@@ -205,6 +205,17 @@ fn tk_name i:i64 dst:buf -> i64
   ret l
 endfn
 
+; memory for one of the large rooms of the commands (nsh_need in apps/neosh.p), from the first byte of s to the last of e. 0: there is none
+fn mc_room s:buf e:buf -> i64
+  n = 1
+  while n > 0
+    n = syscall 4096 s e
+    if n < 0
+      ret 0
+    end
+  end
+  ret 1
+endfn
 ; for its commands (apps/cm_sys.p, apps/cm_text.p): whose account this is, and what was copied
 fn mc_me o:buf -> i64
   ret imin(d_acct_name(o), 64)

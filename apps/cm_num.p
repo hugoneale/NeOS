@@ -941,6 +941,9 @@ fn cm_primes win:i64
     nsh_fail("up to 2000000")
     ret
   end
+  if nsh_need(1, imax(n + 1, 1)) == 0
+    ret
+  end
   w = static CMW
   to3 = imax(n + 1, 0)
   for i 0 to3

@@ -65,6 +65,8 @@ python3 tools/genapps.py reg   # build/appreg.p: the apps' numbers, and what the
   python3 tools/shake.py $o.os.p $o.p > /dev/null
   # with the JavaScript engine in it: more code than P-Type gives a program, and memory that is only taken when a page has scripts
   if grep -q '^static JROOM ' $o.p; then python3 tools/bigprog.py $o.p $o.bin "$PL"; continue; fi
+  # the Terminal's commands ask for their large rooms when they need them (nsh_need, apps/neosh.p)
+  if grep -q '^static NSHIO ' $o.p; then python3 tools/lateprog.py $o.p $o.bin "$PL" NSHIO CMW CML CMLX NSHSK; continue; fi
   if ! "$PC" < $o.p > $o.bin 2> $o.err; then
     # a P-Type before 1.3 allows a program 16 MiB: the Image Viewer is then built with less room (photos up to about two megapixels)
     sed -e 's/^static AMEM 67111936$/static AMEM 6291456/' -e 's/^static VD 16777216$/static VD 3145728/' $o.p > $o.small.p
