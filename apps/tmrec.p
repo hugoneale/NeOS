@@ -89,7 +89,7 @@ static RLN 8
 static RTX 65536
 static RTN 8
 
-fn rr i:i64 -> i64
+fn rpx i:i64 -> i64
   b = static RX
   ret b.u64[i]
 endfn
@@ -97,8 +97,8 @@ fn rr_set i:i64 v:i64
   b = static RX
   b.u64[i] = v
 endfn
-fn mo m:i64 k:i64 -> i64
-  ret rr(RR_MOM + m * MM_W + k)
+fn mmt m:i64 k:i64 -> i64
+  ret rpx(RR_MOM + m * MM_W + k)
 endfn
 fn mm_set m:i64 k:i64 v:i64
   rr_set(RR_MOM + m * MM_W + k, v)
@@ -402,11 +402,11 @@ endfn
 
 ; a moment of its own kind from second a, n seconds long: who was busy, who was busier than usual, and what else went on
 fn rs_moment kind:i64 a:i64 n:i64
-  m = rr(RR_NM)
+  m = rpx(RR_NM)
   if m >= MM_MAX
     ret
   end
-  all = rr(RR_N)
+  all = rpx(RR_N)
   n = clamp(n, 1, all - a)
   rr_set(RR_NM, m + 1)
   mm_set(m, MM_KIND, kind)
@@ -418,8 +418,6 @@ fn rs_moment kind:i64 a:i64 n:i64
   net = 0
   busy = 0
   mem = 0
-  ; 60 parts at most
-  st = (n + 59) / 60
   for i 0 n
     t = a + i
     late += rs_late(t)
@@ -428,8 +426,14 @@ fn rs_moment kind:i64 a:i64 n:i64
     net += rs_get(t, 3)
     busy += rs_busy(t)
     mem = imax(mem, rs_get(t, 1))
+  end
+  ; the pictures of that time and of five seconds on both sides, in 60 parts at most
+  from = imax(a - 5, 0)
+  pn = imin(a + n + 5, all) - from
+  st = (pn + 59) / 60
+  for i 0 pn
     k = MM_PIC + i / st
-    mm_set(m, k, imax(mo(m, k), rs_get(t, 4)))
+    mm_set(m, k, imax(mmt(m, k), rs_get(from + i, 4)))
   end
   mm_set(m, MM_LATE, late)
   mm_set(m, MM_SLOW, slow)
@@ -437,7 +441,7 @@ fn rs_moment kind:i64 a:i64 n:i64
   mm_set(m, MM_NET, net / n)
   mm_set(m, MM_BUSY, busy / n)
   mm_set(m, MM_MEM, mem)
-  mm_set(m, MM_NPIC, (n + st - 1) / st)
+  mm_set(m, MM_NPIC, (pn + st - 1) / st)
   mm_set(m, MM_PSTEP, st)
   rs_who(m, a, n)
   rs_steps(m, a, n)
@@ -447,7 +451,7 @@ fn rs_who m:i64 a:i64 n:i64
   q = static RZQ
   c = static RZN
   np = c.u64[1]
-  all = rr(RR_N)
+  all = rpx(RR_N)
   done = 0
   for r 0 4
     best = 0 - 1
@@ -472,8 +476,8 @@ fn rs_who m:i64 a:i64 n:i64
   for sys 0 2
     up = 0
     for r 0 4
-      w = mo(m, MM_TOP + r * 2)
-      v = mo(m, MM_TOP + r * 2 + 1)
+      w = mmt(m, MM_TOP + r * 2)
+      v = mmt(m, MM_TOP + r * 2 + 1)
       d = (v >> 16) - (v & 65535)
       own = 0
       if (w - 1) & 15 == TKK_SYS
@@ -485,7 +489,7 @@ fn rs_who m:i64 a:i64 n:i64
       if w != 0
         if own == sys
           if d > up
-            if d > imax(mo(m, MM_SHARE) - mo(m, MM_USUAL), 0) * 2 * sys
+            if d > imax(mmt(m, MM_SHARE) - mmt(m, MM_USUAL), 0) * 2 * sys
               up = d
               mm_set(m, MM_WHO, w)
               mm_set(m, MM_SHARE, v >> 16)
@@ -497,7 +501,7 @@ fn rs_who m:i64 a:i64 n:i64
     end
   end
   for p 0 np
-    if q.u64[p * 8] + 1 == mo(m, MM_WHO)
+    if q.u64[p * 8] + 1 == mmt(m, MM_WHO)
       mm_set(m, MM_DRAW, q.u64[p * 8 + 4])
     end
   end
@@ -528,10 +532,10 @@ endfn
 
 ; 1 when a moment already covers second t
 fn rs_covered t:i64 -> i64
-  n = rr(RR_NM)
+  n = rpx(RR_NM)
   for m 0 n
-    if t + 3 >= mo(m, MM_AT)
-      if t <= mo(m, MM_AT) + mo(m, MM_LEN) + 3
+    if t + 3 >= mmt(m, MM_AT)
+      if t <= mmt(m, MM_AT) + mmt(m, MM_LEN) + 3
         ret 1
       end
     end
@@ -542,12 +546,12 @@ endfn
 ; runs of seconds in which what (1 pictures came late, 2 the processor was much busier than usual, 6 memory nearly full) holds,
 ; a gap of three seconds does not end one; those of at least min seconds or, for pictures, with enough of them
 fn rs_runs what:i64 min:i64
-  n = rr(RR_N)
+  n = rpx(RR_N)
   from = 0 - 1
   last = 0
   sum = 0
   slow = 0
-  lim = imax(rr(RR_AVG) * 2, 250)
+  lim = imax(rpx(RR_AVG) * 2, 200)
   end1 = n + 5
   for t 0 end1
     yes = 0
@@ -565,7 +569,7 @@ fn rs_runs what:i64 min:i64
         end
       end
       if what == 6
-        if rs_get(t, 1) >= rr(RR_MEM) / 100 * 90
+        if rs_get(t, 1) >= rpx(RR_MEM) / 100 * 90
           yes = 1
         end
       end
@@ -625,8 +629,8 @@ fn rs_told
       kind = 5
     end
     if kind != 0
-      t = imin(e.u64[b], imax(rr(RR_N) - 1, 0))
-      m = rr(RR_NM)
+      t = imin(e.u64[b], imax(rpx(RR_N) - 1, 0))
+      m = rpx(RR_NM)
       a = t
       n = 1
       if kind == 5
@@ -646,11 +650,11 @@ endfn
 ; the moments in the order of time
 fn rs_order
   b = static RX
-  n = rr(RR_NM)
+  n = rpx(RR_NM)
   for i 1 n
     j = i
     while j > 0
-      if mo(j - 1, MM_AT) <= mo(j, MM_AT)
+      if mmt(j - 1, MM_AT) <= mmt(j, MM_AT)
         break
       end
       p = RR_MOM + (j - 1) * MM_W
@@ -670,7 +674,7 @@ fn rs_done win:i64
   n = c.u64[0]
   rr_set(RR_VER, 1)
   rr_set(RR_N, n)
-  m = pf_clock(rr(2))
+  m = pf_clock(rpx(2))
   if m < 0
     m = 9999
   end
@@ -715,14 +719,14 @@ fn rs_sums n:i64
     late += rs_late(t)
     slow = imax(slow, rs_get(t, 4))
     b = RR_BUK + t / st * 3
-    rr_set(b, rr(b) + v)
-    rr_set(b + 1, rr(b + 1) + rs_late(t))
-    rr_set(b + 2, imax(rr(b + 2), rs_get(t, 1)))
+    rr_set(b, rpx(b) + v)
+    rr_set(b + 1, rpx(b + 1) + rs_late(t))
+    rr_set(b + 2, imax(rpx(b + 2), rs_get(t, 1)))
   end
   nb = (n + st - 1) / st
   for i 0 nb
     b = RR_BUK + i * 3
-    rr_set(b, rr(b) / imin(st, imax(n - i * st, 1)))
+    rr_set(b, rpx(b) / imin(st, imax(n - i * st, 1)))
   end
   rr_set(RR_AVG, sum / imax(n, 1))
   rr_set(RR_TOP, top)
@@ -740,8 +744,8 @@ fn rs_rows n:i64
   np = c.u64[1]
   rr_set(RR_NP, np)
   done = 0
-  st = rr(RR_STEP)
-  nb = rr(RR_NB)
+  st = rpx(RR_STEP)
+  nb = rpx(RR_NB)
   for r 0 np
     best = 0 - 1
     bv = 0 - 1
@@ -785,7 +789,7 @@ fn tx_whom w:i64
 endfn
 ; when second t of the record was
 fn tx_when t:i64
-  m = rr(RR_MIN)
+  m = rpx(RR_MIN)
   if m == 9999
     tx_n(t / 60)
     tx_c(':')
@@ -797,8 +801,8 @@ endfn
 
 ; the heading of moment m
 fn mo_head m:i64
-  k = mo(m, MM_KIND)
-  w = mo(m, MM_WHO)
+  k = mmt(m, MM_KIND)
+  w = mmt(m, MM_WHO)
   if k == 1
     if w != 0
       tx_whom(w - 1)
@@ -835,9 +839,9 @@ fn mo_head m:i64
 endfn
 ; what the user noticed of it
 fn mo_effect m:i64
-  n = mo(m, MM_LATE)
+  n = mmt(m, MM_LATE)
   if n == 0
-    k = mo(m, MM_KIND)
+    k = mmt(m, MM_KIND)
     if k == 3
       tx_k(AT_RC_EFIX)
       ret
@@ -855,13 +859,13 @@ fn mo_effect m:i64
     k = AT_RC_ELATE1
   end
   tx_k(k)
-  tx_ms(mo(m, MM_SLOW))
+  tx_ms(mmt(m, MM_SLOW))
   tx_c('.')
 endfn
 ; reason r of moment m into the line; what kind of reason it is: 1 measured, 2 a best guess, 3 not known, 0 there is none
 fn mo_why m:i64 r:i64 -> i64
-  k = mo(m, MM_KIND)
-  w = mo(m, MM_WHO)
+  k = mmt(m, MM_KIND)
+  w = mmt(m, MM_WHO)
   if r == 0
     if k == 3
       tx_k(AT_RC_WSVC)
@@ -873,23 +877,23 @@ fn mo_why m:i64 r:i64 -> i64
     end
     if k == 6
       tx_k(AT_RC_WMEM)
-      tx_mem(mo(m, MM_MEM))
+      tx_mem(mmt(m, MM_MEM))
       tx_k(AT_TM_OF)
-      tx_mem(rr(RR_MEM))
+      tx_mem(rpx(RR_MEM))
       tx_c('.')
       ret 1
     end
     if w == 0
       tx_k(AT_RC_WALL)
-      tx_pc(mo(m, MM_BUSY))
+      tx_pc(mmt(m, MM_BUSY))
       tx_c('.')
       ret 1
     end
     tx_whom(w - 1)
     tx_k(AT_RC_WUSED)
-    tx_pc(mo(m, MM_SHARE))
+    tx_pc(mmt(m, MM_SHARE))
     tx_k(AT_RC_WUSUAL)
-    tx_pc(mo(m, MM_USUAL))
+    tx_pc(mmt(m, MM_USUAL))
     tx_c('.')
     ret 1
   end
@@ -899,11 +903,11 @@ fn mo_why m:i64 r:i64 -> i64
         ret 0
       end
     end
-    if mo(m, MM_DRAW) < 8000
+    if mmt(m, MM_DRAW) < 8000
       ret 0
     end
     tx_k(AT_RC_WDRAW)
-    tx_ms(mo(m, MM_DRAW))
+    tx_ms(mmt(m, MM_DRAW))
     tx_k(AT_RC_WDRAW2)
     ret 1
   end
@@ -922,24 +926,24 @@ fn mo_why m:i64 r:i64 -> i64
   if k == 6
     ret 0
   end
-  if mo(m, MM_MEM) >= rr(RR_MEM) / 100 * 90
+  if mmt(m, MM_MEM) >= rpx(RR_MEM) / 100 * 90
     tx_k(AT_RC_GMEM)
     ret 2
   end
-  if mo(m, MM_FILES) >= 4194304
+  if mmt(m, MM_FILES) >= 4194304
     tx_k(AT_RC_GFILE)
-    tx_rate(mo(m, MM_FILES))
+    tx_rate(mmt(m, MM_FILES))
     tx_c('.')
     ret 2
   end
-  if mo(m, MM_NET) >= 524288
+  if mmt(m, MM_NET) >= 524288
     tx_k(AT_RC_GNET)
-    tx_rate(mo(m, MM_NET))
+    tx_rate(mmt(m, MM_NET))
     tx_c('.')
     ret 2
   end
   if w != 0
-    if mo(m, MM_SHARE) >= 100
+    if mmt(m, MM_SHARE) >= 100
       tx_k(AT_RC_GOWN)
       ret 2
     end
@@ -949,17 +953,17 @@ fn mo_why m:i64 r:i64 -> i64
 endfn
 ; a thing worth doing, number i; 0 when there is no more
 fn rp_do i:i64 -> i64
-  n = rr(RR_NM)
+  n = rpx(RR_NM)
   slow = 0 - 1
   mem = 0
   svc = 0
   for m 0 n
-    k = mo(m, MM_KIND)
+    k = mmt(m, MM_KIND)
     if k == 1
       if slow < 0
         slow = m
       else
-        if mo(m, MM_LATE) > mo(slow, MM_LATE)
+        if mmt(m, MM_LATE) > mmt(slow, MM_LATE)
           slow = m
         end
       end
@@ -976,12 +980,12 @@ fn rp_do i:i64 -> i64
       tx_k(AT_RC_DNONE)
       ret 1
     end
-    if mo(slow, MM_WHO) == 0
+    if mmt(slow, MM_WHO) == 0
       tx_k(AT_RC_DMARK)
       ret 1
     end
     tx_k(AT_RC_DCLOSE)
-    tx_whom(mo(slow, MM_WHO) - 1)
+    tx_whom(mmt(slow, MM_WHO) - 1)
     tx_k(AT_RC_DCLOSE2)
     ret 1
   end
@@ -994,7 +998,7 @@ fn rp_do i:i64 -> i64
       tx_k(AT_RC_DSVC)
       ret 1
     end
-    if rr(RR_LATE) * 100 < rr(RR_PICS)
+    if rpx(RR_LATE) * 100 < rpx(RR_PICS)
       tx_k(AT_RC_DGOOD)
       ret 1
     end
@@ -1016,7 +1020,7 @@ fn rt_line
     t[at + l] = 10
     n.u64[0] = at + l + 1
   end
-  tx_new()
+  tx_open()
 endfn
 fn rt_gap m:i64
   while tx_len() < m
@@ -1025,21 +1029,21 @@ fn rt_gap m:i64
 endfn
 ; a word of 12 letters' width, then a value written by the caller
 fn rt_key k:i64
-  tx_new()
+  tx_open()
   tx_k(k)
   rt_gap(13)
 endfn
 
 ; moment m as text; what the page of one moment shows and copies too
 fn rt_moment m:i64
-  tx_new()
+  tx_open()
   tx_k(AT_RC_TMOM)
   tx_n(m + 1)
   rt_line()
   rt_key(AT_RC_TTIME)
-  tx_when(mo(m, MM_AT))
+  tx_when(mmt(m, MM_AT))
   tx_k(AT_RC_TFOR)
-  tx_dur(mo(m, MM_LEN))
+  tx_dur(mmt(m, MM_LEN))
   rt_line()
   rt_key(AT_RC_TWHAT)
   mo_head(m)
@@ -1048,7 +1052,7 @@ fn rt_moment m:i64
   mo_effect(m)
   rt_line()
   for r 0 3
-    tx_new()
+    tx_open()
     rt_gap(13)
     k = mo_why(m, r)
     if k != 0
@@ -1063,18 +1067,18 @@ fn rt_moment m:i64
     end
   end
   rt_key(AT_RC_TELSE)
-  tx_pc(mo(m, MM_BUSY))
+  tx_pc(mmt(m, MM_BUSY))
   tx_k(AT_RC_TELSE1)
-  tx_rate(mo(m, MM_FILES))
+  tx_rate(mmt(m, MM_FILES))
   tx_k(AT_RC_TELSE2)
-  tx_rate(mo(m, MM_NET))
+  tx_rate(mmt(m, MM_NET))
   rt_line()
 endfn
 
 fn rp_text
   n = static RTN
   n.u64[0] = 0
-  tx_new()
+  tx_open()
   tx_k(AT_RC_TITLE)
   rt_line()
   rp_line2()
@@ -1084,52 +1088,56 @@ fn rp_text
   tx_when(0)
   rt_line()
   rt_key(AT_RC_TPROC)
-  tx_pc(rr(RR_AVG))
+  tx_pc(rpx(RR_AVG))
   tx_k(AT_RC_TAVG)
-  tx_pc(rr(RR_TOP))
+  tx_pc(rpx(RR_TOP))
   tx_k(AT_RC_THIGH)
   rt_line()
   rt_key(AT_RC_TMEMO)
-  tx_mem(rr(RR_MTOP))
+  tx_mem(rpx(RR_MTOP))
   tx_k(AT_RC_THIGH1)
-  tx_mem(rr(RR_MEM))
+  tx_mem(rpx(RR_MEM))
   rt_line()
   rt_key(AT_RC_TPICS)
-  tx_n(rr(RR_PICS))
+  tx_n(rpx(RR_PICS))
   tx_k(AT_RC_TDRAWN)
-  tx_n(rr(RR_LATE))
+  tx_n(rpx(RR_LATE))
   tx_k(AT_RC_TLATE)
-  tx_ms(rr(RR_SLOW))
+  tx_ms(rpx(RR_SLOW))
   rt_line()
   rt_key(AT_RC_TOWN)
-  tx_pc(rr(RR_OWN))
+  tx_pc(rpx(RR_OWN))
   rt_line()
-  if rr(RR_LOST) > 0
+  if rpx(RR_LOST) > 0
     rt_key(AT_RC_TLOST)
-    tx_n(rr(RR_LOST))
+    tx_n(rpx(RR_LOST))
     tx_k(AT_TM_LOST)
     rt_line()
   end
   rt_line()
-  m = rr(RR_NM)
+  m = rpx(RR_NM)
   for i 0 m
     rt_moment(i)
     rt_line()
   end
   tx_k(AT_RC_TTAB)
   rt_line()
-  np = rr(RR_NP)
+  np = rpx(RR_NP)
   for i 0 np
     b = RR_PRC + i * 8
-    tx_whom(rr(b))
+    tx_whom(rpx(b))
     rt_gap(20)
-    tx_pc(rr(b + 1))
+    tx_pc(rpx(b + 1))
     rt_gap(30)
-    tx_pc(rr(b + 2))
+    tx_pc(rpx(b + 2))
     rt_gap(40)
-    tx_mem(rr(b + 3))
+    tx_mem(rpx(b + 3))
     rt_gap(52)
-    tx_ms(rr(b + 4))
+    if rpx(b + 4) > 0
+      tx_ms(rpx(b + 4))
+    else
+      tx_dash()
+    end
     rt_line()
   end
   rt_line()
@@ -1139,10 +1147,10 @@ fn rp_text
 endfn
 ; how long, and how many moments: the second line of the file, shown in the list of earlier ones
 fn rp_line2
-  tx_dur(rr(RR_N))
+  tx_dur(rpx(RR_N))
   tx_c(',')
   tx_c(32)
-  n = rr(RR_NM)
+  n = rpx(RR_NM)
   if n == 0
     tx_k(AT_RC_NOMOM)
     ret
@@ -1157,14 +1165,14 @@ endfn
 
 ; the numbers behind the words: noughts that follow each other as -n
 fn rp_nums
-  tx_new()
+  tx_open()
   tx_k(AT_RC_NUMS)
   rt_line()
   i = 0
   while i < RR_WORDS
     z = 0
     while i + z < RR_WORDS
-      if rr(i + z) != 0
+      if rpx(i + z) != 0
         break
       end
       z += 1
@@ -1174,7 +1182,7 @@ fn rp_nums
       tx_raw(z)
       i += z
     else
-      tx_raw(rr(i) & 0xffffffffffff)
+      tx_raw(rpx(i) & 0xffffffffffff)
       i += 1
     end
     tx_c(32)
@@ -1194,14 +1202,14 @@ fn rp_keep win:i64
     ; the name: the day and the minute it began; a second one of the same minute replaces nothing
     for turn 0 9
       if ok == 0
-        tx_new()
+        tx_open()
         tx_k(AT_RC_FILE)
-        v = rr(RR_DAY)
+        v = rpx(RR_DAY)
         if v > 0
           tx_day(v - 1)
           tx_c(32)
         end
-        m = rr(RR_MIN)
+        m = rpx(RR_MIN)
         if m != 9999
           tx_2(m / 60)
           tx_c('.')
@@ -1493,7 +1501,7 @@ fn rc_page win:i64 x:i64 y:i64 w:i64 h:i64
   bw = w - 48
   st = rc_state()
   dk(F_H2, bx, y + 16, AT_RC_PAGE, th_ink())
-  tx_new()
+  tx_open()
   tx_k(AT_RC_PAGESAY)
   tx_at(F_SMALL, bx, y + 52, fit(bw, th_muted()))
   rw = imin(bw * 36 / 100, 320)
@@ -1518,17 +1526,17 @@ fn rc_page win:i64 x:i64 y:i64 w:i64 h:i64
         edged(cx, cy, cw0, 56, 9)
       end
       ic(rg_ic(i), cx + 14, cy + 19, 18, pu_ink(PU_GREEN))
-      tx_new()
+      tx_open()
       tx_k(AT_RC_G0 + i)
       tx_at(F_BTN, cx + 44, cy + 8, fit(cw0 - 84, th_ink()))
-      tx_new()
+      tx_open()
       tx_k(AT_RC_GS0 + i)
       tx_at(F_SMALL, cx + 44, cy + 30, fit(cw0 - 84, th_muted()))
       rc_tick(cx + cw0 - 34, cy + 18, on)
       hit(580 + i, cx, cy, cw0, 56)
     end
     yy += 30 + 4 * 64 + 14
-    rc_apps(win, bx, yy, lw, y + h - yy)
+    rc_apps(win, bx, yy, lw, y + h - yy - (700 - imin(w, 700) + 699) / 700 * 60)
   end
   if rw != 0
     rc_side(win, bx + lw + 16, y + 92, rw, h - 110)
@@ -1553,7 +1561,7 @@ fn rc_apps win:i64 x:i64 y:i64 w:i64 h:i64
   dk(F_BTN, x, y, AT_RC_WHICH, th_ink())
   only = as_get(win, K_RSC)
   segs(530, x, y + 28, 2 << 32 | 104, AT_RC_S0 << 8 | only)
-  tx_new()
+  tx_open()
   tx_k(AT_RC_SSAY0 + only)
   tx_at(F_SMALL, x + 222, y + 36, fit(w - 224, th_muted()))
   n = pr_n()
@@ -1561,7 +1569,7 @@ fn rc_apps win:i64 x:i64 y:i64 w:i64 h:i64
   yy = y + 76
   for i 0 n
     if pr_get(i, PR_KIND) != TKK_SYS
-      tx_new()
+      tx_open()
       tx_row(i)
       bw = tx_wide(F_SMALL) + 50
       if xx + bw > x + w
@@ -1628,12 +1636,12 @@ fn rc_side win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_ROWT, ix, yy, AT_RC_READY, th_ink())
     yy += 30
     for i 0 4
-      tx_new()
+      tx_open()
       tx_k(AT_RC_V0 + i)
       tm_line(ix, yy, iw, AT_RC_L0 + i)
       yy += 34
     end
-    tx_new()
+    tx_open()
     tx_k(AT_RC_PRIV)
     yy += 8 + tx_wrap(F_SMALL, ix, yy + 8, fit(iw, th_muted()), 20 << 32 | 5) * 20 + 10
     e = as_get(win, K_RERR)
@@ -1654,7 +1662,7 @@ fn rc_side win:i64 x:i64 y:i64 w:i64 h:i64
       k = AT_RC_SURE
     end
     if k != 0
-      tx_new()
+      tx_open()
       tx_k(k)
       yy += tx_wrap(F_SMALL, ix, yy, fit(iw, pu_ink(PU_ROSE)), 20 << 32 | 4) * 20 + 10
     end
@@ -1715,7 +1723,7 @@ fn rc_live win:i64 x:i64 y:i64 w:i64 h:i64
   rrect(x + 22, y + 26, 14, 14, pk(7, pu_bar(PU_ROSE), 256))
   dk(F_ROWT, x + 48, y + 20, AT_RC_RUNS, th_ink())
   n = rc_get(1)
-  tx_new()
+  tx_open()
   tx_2(n / 60)
   tx_c(':')
   tx_2(n % 60)
@@ -1724,11 +1732,11 @@ fn rc_live win:i64 x:i64 y:i64 w:i64 h:i64
   rrect(x + 22, y + 74, bw, 8, pk(4, th_ink(), 28))
   rrect(x + 22, y + 74, imax(bw * imin(n, RZ_N) / RZ_N, 8), 8, pk(4, pu_bar(PU_ROSE), 256))
   rrect(x + 22 + bw / 2, y + 70, 2, 16, pk(1, th_muted(), 256))
-  tx_new()
+  tx_open()
   tx_hm(pf_clock(rc_get(6)))
   tx_at(F_SMALL, x + 22, y + 90, fit(80, th_muted()))
   dkc(F_SMALL, x + 22, bw, y + 90, AT_RC_HALF, th_muted())
-  tx_new()
+  tx_open()
   m = pf_clock(rc_get(6))
   if m >= 0
     tx_hm((m + 60) % 1440)
@@ -1737,15 +1745,15 @@ fn rc_live win:i64 x:i64 y:i64 w:i64 h:i64
   end
   tx_k(AT_RC_STOPS)
   tx_end(F_SMALL, x + w - 22, y + 90, th_muted())
-  tx_new()
+  tx_open()
   tx_n(rc_get(4))
   tm_line(x + 22, y + 120, bw, AT_RC_SLOWSO)
-  tx_new()
+  tx_open()
   tx_pc(rc_get(5))
   tx_k(AT_RC_OFPROC)
   tx_mem(rc_get(2) / 1024)
   tm_line(x + 22, y + 154, bw, AT_RC_COST)
-  tx_new()
+  tx_open()
   tx_k(AT_RC_MEMONLY)
   tx_wrap(F_SMALL, x + 22, y + 196, fit(bw, th_muted()), 20 << 32 | 2)
   btni(534, x + 22, y + 246, 190, 40 << 16 | AT_RC_MARK)
@@ -1759,7 +1767,7 @@ fn rc_short win:i64 x:i64 y:i64 w:i64 h:i64
   if st == 1
     rrect(x, y + 8, 12, 12, pk(6, pu_bar(PU_ROSE), 256))
     n = rc_get(1)
-    tx_new()
+    tx_open()
     tx_2(n / 60)
     tx_c(':')
     tx_2(n % 60)
@@ -1767,7 +1775,7 @@ fn rc_short win:i64 x:i64 y:i64 w:i64 h:i64
     btn(533, x + w - 110, y, 110, AT_RC_STOP)
     ret
   end
-  tx_new()
+  tx_open()
   tx_k(AT_RC_CARDSAY)
   tx_wrap(F_SMALL, x, y, fit(w - 190, th_muted()), 20 << 32 | 3)
   btn(535, x + w - 176, y, 176, AT_RC_NEW)
@@ -1790,7 +1798,7 @@ endfn
 ; the number of a moment in a dark circle
 fn rc_no x:i64 y:i64 m:i64
   rrect(x, y, 20, 20, pk(10, th_ink(), 256))
-  tx_new()
+  tx_open()
   tx_n(m + 1)
   a = tx_wide(F_TINY)
   tx_at(F_TINY, x + (20 - a) / 2, y + 2, fit(40, th_card()))
@@ -1799,7 +1807,7 @@ endfn
 ; the reasons of moment m, one under the other; where they end
 fn rc_whys m:i64 x:i64 y:i64 w:i64 -> i64
   for r 0 3
-    tx_new()
+    tx_open()
     k = mo_why(m, r)
     if k != 0
       rc_mark(x, y, k)
@@ -1814,58 +1822,60 @@ endfn
 fn rp_page win:i64 x:i64 y:i64 w:i64 h:i64
   bx = x + 24
   bw = w - 48
-  tx_new()
+  tx_open()
   tx_k(AT_RC_REPORT)
-  if rr(RR_DAY) > 0
-    if rr(RR_DAY) == gget(G_DAY)
+  if rpx(RR_DAY) > 0
+    if rpx(RR_DAY) == gget(G_DAY)
       tx_k(AT_RC_TODAY)
     else
-      tx_day(rr(RR_DAY) - 1)
+      tx_day(rpx(RR_DAY) - 1)
     end
     tx_c(32)
   end
   tx_when(0)
   tx_at(F_H2, bx, y + 16, fit(bw - 290, th_ink()))
-  tx_new()
-  if rr(RR_SCOPE) == 0
+  tx_open()
+  if rpx(RR_SCOPE) == 0
     tx_k(AT_RC_ALLP)
   else
     tx_k(AT_RC_SOMEP)
   end
   tx_k(AT_RC_COSTS)
-  tx_pc(rr(RR_OWN))
+  tx_pc(rpx(RR_OWN))
   tx_k(AT_RC_COSTS2)
-  if rr(RR_LOST) > 0
+  if rpx(RR_LOST) > 0
     tx_c(32)
-    tx_n(rr(RR_LOST))
+    tx_n(rpx(RR_LOST))
     tx_k(AT_TM_LOST)
   end
   tx_at(F_SMALL, bx, y + 52, fit(bw - 290, th_muted()))
   btni(536, bx + bw - 274, y + 24, 112, 29 << 16 | AT_RC_COMP)
   btni(535, bx + bw - 154, y + 24, 154, 83 << 16 | AT_RC_NEW)
   rw = imin(bw * 30 / 100, 320)
+  gap = 14
   if w < 780
     rw = 0
+    gap = 0
   end
-  lw = bw - rw - (rw + 300) / 301 * 14
+  lw = bw - rw - gap
   yy = y + 86
   tm_card(bx, yy, lw, 88)
   fw = (lw - 36) / 4
-  tx_new()
-  tx_dur(rr(RR_N))
+  tx_open()
+  tx_dur(rpx(RR_N))
   tm_fact(bx + 18, yy + 12, fw, AT_RC_F0, 0)
-  tx_new()
-  tx_pc(rr(RR_AVG))
+  tx_open()
+  tx_pc(rpx(RR_AVG))
   tm_fact(bx + 18 + fw, yy + 12, fw, AT_RC_F0 + 1, 0)
-  tx_new()
+  tx_open()
   tx_k(AT_RC_UPTO)
-  tx_pc(rr(RR_TOP))
+  tx_pc(rpx(RR_TOP))
   tx_at(F_SMALL, bx + 18 + fw, yy + 58, fit(fw, th_muted()))
-  tx_new()
-  tx_n(rr(RR_LATE))
+  tx_open()
+  tx_n(rpx(RR_LATE))
   tm_fact(bx + 18 + fw * 2, yy + 12, fw, AT_RC_F0 + 2, AT_RC_OVER)
-  tx_new()
-  tx_mem(rr(RR_MTOP))
+  tx_open()
+  tx_mem(rpx(RR_MTOP))
   tm_fact(bx + 18 + fw * 3, yy + 12, fw, AT_RC_F0 + 3, 0)
   yy += 100
   low = 124
@@ -1876,7 +1886,7 @@ fn rp_page win:i64 x:i64 y:i64 w:i64 h:i64
   dk(F_BTN, bx + 18, yy + 12, AT_RC_WORTH, th_ink())
   ty = yy + 38
   for i 0 2
-    tx_new()
+    tx_open()
     if rp_do(i) != 0
       ic(52, bx + 18, ty + 2, 14, pu_ink(PU_GREEN))
       ty += tx_wrap(F_SMALL, bx + 42, ty, fit(hw - 60, th_ink()), 19 << 32 | 2) * 19 + 5
@@ -1886,7 +1896,7 @@ fn rp_page win:i64 x:i64 y:i64 w:i64 h:i64
   tm_card(sx, yy, hw, low)
   dk(F_BTN, sx + 18, yy + 12, AT_RC_SHARE, th_ink())
   e = as_get(win, K_RERR)
-  tx_new()
+  tx_open()
   if e == 3
     tx_k(AT_RC_NOSAVE)
   else
@@ -1909,7 +1919,7 @@ fn rp_strips win:i64 x:i64 y:i64 w:i64 h:i64
   tm_card(x, y, w, h)
   dk(F_BTN, x + 18, y + 12, AT_RC_WHOWHEN, th_ink())
   dkr(F_SMALL, x + w - 18, y + 13, AT_RC_PALE, th_muted())
-  nb = rr(RR_NB)
+  nb = rpx(RR_NB)
   sx = x + 168
   sw = w - 168 - 128
   top = y + 64
@@ -1919,40 +1929,41 @@ fn rp_strips win:i64 x:i64 y:i64 w:i64 h:i64
   ; the curve takes 60 values: two parts of the record are one
   nn = imin(nb, 60)
   for i 0 nn
-    v = rr(RR_BUK + i * nb / nn * 3)
+    v = rpx(RR_BUK + i * nb / nn * 3)
     if nb > 60
-      v = imax(v, rr(RR_BUK + (i * nb / nn + 1) * 3))
+      v = imax(v, rpx(RR_BUK + (i * nb / nn + 1) * 3))
     end
     g.u64[i] = v
     most = imax(most, v)
   end
   dk(F_SMALL, x + 18, top + 18, AT_RC_WHOLEC, th_ink())
   graph(sx, top, sw << 16 | gh, pu_bar(PU_GREEN), nn, most)
-  tx_new()
-  tx_pc(rr(RR_AVG))
+  tx_open()
+  tx_pc(rpx(RR_AVG))
   tx_end(F_SMALL, x + w - 70, top + 18, th_ink())
-  tx_new()
-  tx_pc(rr(RR_TOP))
+  tx_open()
+  tx_pc(rpx(RR_TOP))
   tx_end(F_SMALL, x + w - 16, top + 18, th_muted())
   yy = top + gh + 10
-  np = rr(RR_NP)
+  np = rpx(RR_NP)
   rows = imin(np, imax((y + h - 32 - yy) / 26, 0))
+  rh = clamp((y + h - 32 - yy) / imax(rows, 1), 26, 36)
   for r 0 rows
-    rp_strip(x, yy + r * 26, sx << 32 | sw, w, r)
+    rp_strip(x, yy + r * rh, sx << 32 | sw, w, r)
   end
-  by = yy + rows * 26
+  by = yy + rows * rh
   ; the numbered moments and a line down from each
-  n = rr(RR_NM)
-  all = imax(rr(RR_N), 1)
+  n = rpx(RR_NM)
+  all = imax(rpx(RR_N), 1)
   for m 0 n
-    mx = sx + sw * mo(m, MM_AT) / all
+    mx = sx + sw * mmt(m, MM_AT) / all
     rrect(mx, top - 6, 1, by - top + 4, pk(0, th_ink(), 110))
     rc_no(mx - 10, top - 26, m)
     hit(620 + m, mx - 14, top - 30, 28, 28)
   end
   for i 0 5
-    tx_new()
-    tx_when(rr(RR_N) * i / 4)
+    tx_open()
+    tx_when(rpx(RR_N) * i / 4)
     a = tx_wide(F_TINY)
     tx_at(F_TINY, sx + sw * i / 4 - a * i / 4, by + 6, fit(80, th_muted()))
   end
@@ -1981,11 +1992,11 @@ fn rp_strip x:i64 y:i64 ss:i64 w:i64 r:i64
   sx = ss >> 32
   sw = ss & 0xffffffff
   b = RR_PRC + r * 8
-  rp_icon(rr(b), x + 18, y + 2, 18)
-  tx_new()
-  tx_whom(rr(b))
+  rp_icon(rpx(b), x + 18, y + 2, 18)
+  tx_open()
+  tx_whom(rpx(b))
   tx_at(F_SMALL, x + 44, y + 1, fit(116, th_ink()))
-  nb = rr(RR_NB)
+  nb = rpx(RR_NB)
   rrect(sx, y + 3, sw, 16, pk(3, th_ink(), 12))
   from = 0
   was = 0
@@ -1995,8 +2006,8 @@ fn rp_strip x:i64 y:i64 ss:i64 w:i64 r:i64
     d = 0
     if i < nb
       ; eight depths: a tenth of the computer is half the colour
-      v = rr(RR_HEAT + r * 120 + i)
-      d = imin((v * 8 + 49) / 60, 8)
+      v = rpx(RR_HEAT + r * 120 + i)
+      d = imin((v * 8 + 99) / 100, 8)
       if v > 200
         d = imin(8 + v / 200, 10)
       end
@@ -2010,11 +2021,11 @@ fn rp_strip x:i64 y:i64 ss:i64 w:i64 r:i64
       was = d
     end
   end
-  tx_new()
-  tx_pc(rr(b + 1))
+  tx_open()
+  tx_pc(rpx(b + 1))
   tx_end(F_SMALL, x + w - 70, y + 1, th_ink())
-  tx_new()
-  tx_pc(rr(b + 2))
+  tx_open()
+  tx_pc(rpx(b + 2))
   tx_end(F_SMALL, x + w - 16, y + 1, th_muted())
 endfn
 
@@ -2022,11 +2033,11 @@ endfn
 fn rp_moms win:i64 x:i64 y:i64 w:i64 h:i64
   tm_card(x, y, w, h)
   dk(F_ROWT, x + 18, y + 14, AT_RC_WHY, th_ink())
-  n = rr(RR_NM)
+  n = rpx(RR_NM)
   yy = y + 50
   foot = y + h - 56
   if n == 0
-    tx_new()
+    tx_open()
     tx_k(AT_RC_QUIET)
     tx_wrap(F_SMALL, x + 18, yy, fit(w - 36, th_muted()), 20 << 32 | 5)
   end
@@ -2036,16 +2047,16 @@ fn rp_moms win:i64 x:i64 y:i64 w:i64 h:i64
     if yy + 84 < foot
       y0 = yy
       rc_no(x + 16, yy, m)
-      tx_new()
+      tx_open()
       mo_head(m)
       yy += tx_wrap(F_BTN, x + 46, yy - 1, fit(w - 64, th_ink()), 20 << 32 | 2) * 20
-      tx_new()
-      tx_when(mo(m, MM_AT))
+      tx_open()
+      tx_when(mmt(m, MM_AT))
       tx_k(AT_RC_TFOR)
-      tx_dur(mo(m, MM_LEN))
+      tx_dur(mmt(m, MM_LEN))
       tx_at(F_SMALL, x + 46, yy, fit(w - 64, th_muted()))
       yy += 22
-      tx_new()
+      tx_open()
       mo_effect(m)
       yy += tx_wrap(F_SMALL, x + 46, yy, fit(w - 64, th_ink()), 19 << 32 | 2) * 19 + 4
       if yy + 120 < foot
@@ -2056,38 +2067,40 @@ fn rp_moms win:i64 x:i64 y:i64 w:i64 h:i64
       yy += 14
     end
   end
-  tx_new()
+  tx_open()
   tx_k(AT_RC_GUESSAY)
   tx_wrap(F_SMALL, x + 18, y + h - 48, fit(w - 36, th_muted()), 19 << 32 | 2)
 endfn
 
 ; ---------------------------------------------------------------- one moment
 fn mo_page win:i64 x:i64 y:i64 w:i64 h:i64
-  m = clamp(as_get(win, K_RMOM), 0, imax(rr(RR_NM) - 1, 0))
+  m = clamp(as_get(win, K_RMOM), 0, imax(rpx(RR_NM) - 1, 0))
   bx = x + 24
   bw = w - 48
   btnv(539, bx, y + 24, 40, 85)
-  tx_new()
+  tx_open()
   mo_head(m)
   tx_at(F_H2, bx + 54, y + 16, fit(bw - 290, th_ink()))
-  tx_new()
+  tx_open()
   tx_k(AT_RC_MOMNO)
   tx_n(m + 1)
   tx_k(AT_TM_OF)
-  tx_n(rr(RR_NM))
+  tx_n(rpx(RR_NM))
   tx_c(',')
   tx_c(32)
-  tx_when(mo(m, MM_AT))
+  tx_when(mmt(m, MM_AT))
   tx_k(AT_RC_TFOR)
-  tx_dur(mo(m, MM_LEN))
+  tx_dur(mmt(m, MM_LEN))
   tx_at(F_SMALL, bx + 54, y + 52, fit(bw - 290, th_muted()))
   btn(571, bx + bw - 212, y + 24, 100, AT_RC_BEFORE)
   btn(572, bx + bw - 104, y + 24, 104, AT_RC_NEXT)
   rw = imin(bw * 30 / 100, 320)
+  gap = 14
   if w < 780
     rw = 0
+    gap = 0
   end
-  lw = bw - rw - (rw + 300) / 301 * 14
+  lw = bw - rw - gap
   yy = y + 86
   ph = imin((h - 104) * 30 / 100, 200)
   mo_pics(m, bx, yy, lw, ph)
@@ -2097,19 +2110,19 @@ fn mo_page win:i64 x:i64 y:i64 w:i64 h:i64
   tm_card(bx, yy, hw, sh)
   dk(F_BTN, bx + 18, yy + 12, AT_RC_WHOBUSY, th_ink())
   for r 0 4
-    k = mo(m, MM_TOP + r * 2)
-    v = mo(m, MM_TOP + r * 2 + 1)
+    k = mmt(m, MM_TOP + r * 2)
+    v = mmt(m, MM_TOP + r * 2 + 1)
     if k != 0
       ry = yy + 44 + r * 34
       rp_icon(k - 1, bx + 18, ry, 20)
-      tx_new()
+      tx_open()
       tx_whom(k - 1)
       tx_at(F_SMALL, bx + 48, ry + 1, fit(110, th_ink()))
-      tm_bar(bx + 164, ry + 7, hw - 164 - 158, v >> 16, mo(m, MM_TOP + 1) >> 16, PU_GREEN)
-      tx_new()
+      tm_bar(bx + 164, ry + 7, hw - 164 - 158, v >> 16, mmt(m, MM_TOP + 1) >> 16, PU_GREEN)
+      tx_open()
       tx_pc(v >> 16)
       tx_end(F_SMALL, bx + hw - 106, ry + 1, th_ink())
-      tx_new()
+      tx_open()
       tx_k(AT_RC_USUALLY)
       tx_pc(v & 65535)
       tx_end(F_TINY, bx + hw - 14, ry + 2, th_muted())
@@ -2124,27 +2137,27 @@ fn mo_page win:i64 x:i64 y:i64 w:i64 h:i64
   rx0 = bx + lw + 14
   tm_card(rx0, y + 86, rw, h - 104)
   dk(F_ROWT, rx0 + 18, y + 100, AT_RC_WHYSLOW, th_ink())
-  tx_new()
+  tx_open()
   mo_effect(m)
   ty = y + 134
   ty += tx_wrap(F_SMALL, rx0 + 18, ty, fit(rw - 36, th_ink()), 19 << 32 | 3) * 19 + 10
   ty = rc_whys(m, rx0 + 18, ty, rw - 36) + 8
   dk(F_BTN, rx0 + 18, ty, AT_RC_AROUND, th_ink())
   ty += 22
-  tx_new()
-  tx_mem(imax(rr(RR_MEM) - mo(m, MM_MEM), 0))
+  tx_open()
+  tx_mem(imax(rpx(RR_MEM) - mmt(m, MM_MEM), 0))
   tx_k(AT_RC_FREE)
   tm_line(rx0 + 18, ty, rw - 36, AT_TM_M0 + 1)
-  tx_new()
-  tx_rate(mo(m, MM_FILES))
+  tx_open()
+  tx_rate(mmt(m, MM_FILES))
   tm_line(rx0 + 18, ty + 34, rw - 36, AT_TM_M0 + 2)
-  tx_new()
-  tx_rate(mo(m, MM_NET))
+  tx_open()
+  tx_rate(mmt(m, MM_NET))
   tm_line(rx0 + 18, ty + 68, rw - 36, AT_TM_M0 + 3)
   ty += 116
   if ty + 60 < y + h
     k = mo_times(m)
-    tx_new()
+    tx_open()
     if k > 1
       tx_n(k)
       tx_k(AT_RC_TIMES)
@@ -2156,11 +2169,11 @@ fn mo_page win:i64 x:i64 y:i64 w:i64 h:i64
 endfn
 ; how many moments of this recording have the same kind and the same app
 fn mo_times m:i64 -> i64
-  n = rr(RR_NM)
+  n = rpx(RR_NM)
   k = 0
   for i 0 n
-    if mo(i, MM_KIND) == mo(m, MM_KIND)
-      if mo(i, MM_WHO) == mo(m, MM_WHO)
+    if mmt(i, MM_KIND) == mmt(m, MM_KIND)
+      if mmt(i, MM_WHO) == mmt(m, MM_WHO)
         k += 1
       end
     end
@@ -2170,8 +2183,8 @@ endfn
 ; the slowest picture of each second (or of a few), those over 16.7 ms in another colour
 fn mo_pics m:i64 x:i64 y:i64 w:i64 h:i64
   tm_card(x, y, w, h)
-  tx_new()
-  st = mo(m, MM_PSTEP)
+  tx_open()
+  st = mmt(m, MM_PSTEP)
   if st == 1
     tx_k(AT_RC_EACH1)
   else
@@ -2186,17 +2199,17 @@ fn mo_pics m:i64 x:i64 y:i64 w:i64 h:i64
   b = dkw(F_SMALL, AT_RC_LATEW)
   dk(F_SMALL, x + w - 54 - a - b, y + 13, AT_RC_LATEW, th_ink())
   rrect(x + w - 70 - a - b, y + 18, 10, 10, pk(3, pu_bar(PU_ROSE), 256))
-  n = mo(m, MM_NPIC)
+  n = mmt(m, MM_NPIC)
   top = 20000
   for i 0 n
-    top = imax(top, mo(m, MM_PIC + i))
+    top = imax(top, mmt(m, MM_PIC + i))
   end
   gh = h - 62
-  gw = w - 36
+  gw = w - 90
   by = y + h - 14
   bw = clamp(gw / imax(n, 1), 4, 40)
   for i 0 n
-    v = mo(m, MM_PIC + i)
+    v = mmt(m, MM_PIC + i)
     hu = PU_SLATE
     if v > 16700
       hu = PU_ROSE
@@ -2209,15 +2222,15 @@ fn mo_pics m:i64 x:i64 y:i64 w:i64 h:i64
   for i 0 k
     rrect(x + 18 + i * 10, ly0, 5, 1, pk(0, th_muted(), 256))
   end
-  dkr(F_TINY, x + w - 18, ly0 - 17, AT_RC_167, th_muted())
+  dkr(F_TINY, x + w - 16, ly0 - 8, AT_RC_167, th_muted())
 endfn
 ; what was written down, in seconds from the beginning of the moment
 fn mo_steps m:i64 x:i64 y:i64 w:i64 h:i64
   tm_card(x, y, w, h)
   dk(F_BTN, x + 18, y + 12, AT_RC_STEPS, th_ink())
-  n = mo(m, MM_NSTEP)
+  n = mmt(m, MM_NSTEP)
   if n == 0
-    tx_new()
+    tx_open()
     tx_k(AT_RC_NOSTEPS)
     tx_wrap(F_SMALL, x + 18, y + 44, fit(w - 36, th_muted()), 19 << 32 | 3)
     ret
@@ -2226,8 +2239,8 @@ fn mo_steps m:i64 x:i64 y:i64 w:i64 h:i64
     yy = y + 42 + i * 23
     if yy + 22 < y + h
       o = MM_STEP + i * 6
-      d = mo(m, o) - mo(m, MM_AT)
-      tx_new()
+      d = mmt(m, o) - mmt(m, MM_AT)
+      tx_open()
       if d >= 0
         tx_c('+')
       end
@@ -2235,12 +2248,12 @@ fn mo_steps m:i64 x:i64 y:i64 w:i64 h:i64
       tx_k(AT_TM_S)
       tx_end(F_SMALL, x + 62, yy, th_muted())
       hu = PU_SLATE
-      if any2(mo(m, o + 1), PE_LATE, PE_AGAIN) != 0
+      if any2(mmt(m, o + 1), PE_LATE, PE_AGAIN) != 0
         hu = PU_ROSE
       end
       rrect(x + 74, yy + 6, 8, 8, pk(4, pu_bar(hu), 256))
-      tx_new()
-      pv_say(mo(m, o + 1), mo(m, o + 2) & 15, mo(m, o + 3) & 255, mo(m, o + 4))
+      tx_open()
+      pv_say(mmt(m, o + 1), mmt(m, o + 2) & 15, mmt(m, o + 3) & 255, mmt(m, o + 4))
       tx_at(F_SMALL, x + 92, yy, fit(w - 106, th_ink()))
     end
   end
@@ -2319,14 +2332,14 @@ fn rq_page win:i64 x:i64 y:i64 w:i64 h:i64
     ret
   end
   for i 0 6
-    a = rq_val(i, rr(RR_AVG), rr(RR_TOP), rr(RR_MTOP), rr(RR_SLOW))
+    a = rq_val(i, rpx(RR_AVG), rpx(RR_TOP), rpx(RR_MTOP), rpx(RR_SLOW))
     b = rq_val(i, ry(RR_AVG), ry(RR_TOP), ry(RR_MTOP), ry(RR_SLOW))
     if i == 2
-      a = rr(RR_LATE) * 1000 / imax(rr(RR_PICS), 1)
+      a = rpx(RR_LATE) * 1000 / imax(rpx(RR_PICS), 1)
       b = ry(RR_LATE) * 1000 / imax(ry(RR_PICS), 1)
     end
     if i == 5
-      a = rr(RR_NM)
+      a = rpx(RR_NM)
       b = ry(RR_NM)
     end
     yy = ty + 30 + i * 38
@@ -2337,20 +2350,20 @@ fn rq_page win:i64 x:i64 y:i64 w:i64 h:i64
     rrect(bx + 18, yy + 28, lw - 36, 1, pk(0, th_line(), 256))
   end
   ; the processes of this one, and the same in the other
-  n = rr(RR_NP)
+  n = rpx(RR_NP)
   for r 0 n
     yy = ty + 30 + (r + 6) * 38
     if yy + 34 < y + h - 18
       o = RR_PRC + r * 8
-      rp_icon(rr(o), bx + 18, yy, 20)
-      tx_new()
-      tx_whom(rr(o))
+      rp_icon(rpx(o), bx + 18, yy, 20)
+      tx_open()
+      tx_whom(rpx(o))
       tx_at(F_BODY, bx + 48, yy, fit(c1 - bx - 110, th_ink()))
-      a = rr(o + 1)
+      a = rpx(o + 1)
       b = 0 - 1
       k = ry(RR_NP)
       for j 0 k
-        if ry(RR_PRC + j * 8) == rr(o)
+        if ry(RR_PRC + j * 8) == rpx(o)
           b = ry(RR_PRC + j * 8 + 1)
         end
       end
@@ -2375,7 +2388,7 @@ fn rq_val i:i64 a:i64 b:i64 c:i64 d:i64 -> i64
   ret d
 endfn
 fn rq_cell i:i64 v:i64 rx0:i64 y:i64 col:i64
-  tx_new()
+  tx_open()
   if i <= 2
     tx_pc(v)
   end
@@ -2392,7 +2405,7 @@ fn rq_cell i:i64 v:i64 rx0:i64 y:i64 col:i64
 endfn
 ; how much more or less a is than b, in percent of b: less is the good colour
 fn rq_diff a:i64 b:i64 rx0:i64 y:i64
-  tx_new()
+  tx_open()
   hu = PU_SLATE
   if b > 0
     d = (a - b) * 100 / b
@@ -2484,7 +2497,7 @@ fn tr_click win:i64 hit:i64
   end
   if hit >= 571
     if hit <= 572
-      n = imax(rr(RR_NM), 1)
+      n = imax(rpx(RR_NM), 1)
       as_set(win, K_RMOM, (as_get(win, K_RMOM) + n + (hit - 571) * 2 - 1) % n)
       as_set(win, K_RERR, 0)
     end

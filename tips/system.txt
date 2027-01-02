@@ -1,11 +1,16 @@
 ; The apps that look into the system: Task Manager, Terminal, Program Check, Sealed Box, Studio, Browser, moving files
 app A_TASK
-about|What is running, how busy this PC is, and what your agents are doing.
-1|The apps that are open now.
-2|How busy the processor, the memory and the drive are.
-4|The agents, what each may do, and what waits for your answer.
-7|Jobs that several agents do together, step by step.
-3|Ends the chosen app at once. Anything not saved in it is lost.
+about|What is running, how busy this PC is, what was slow and why, and what your agents are doing.
+30|Everything that runs: your apps, your agents and NeOS itself.
+31|How busy the processor, the memory, the drive, the network and the screen are.
+32|The agents, what each may do, and what waits for your answer.
+33|Jobs that several agents do together, step by step.
+34|The most important numbers on cards. You choose the cards and their places.
+35|The parts of NeOS that run on their own, and whether each is well.
+36|What started, ended or was slow since NeOS started.
+37|Records what the computer does for up to an hour, then tells you what was slow and why.
+38|Which page comes first, and how the list of processes looks.
+3|Closes the chosen app. It asks first when something in it is not saved.
 5|Lets the agent do this one thing, now.
 6|Tells the agent no. Nothing is changed.
 8|Finds the job that fits what you typed.
@@ -16,17 +21,67 @@ about|What is running, how busy this PC is, and what your agents are doing.
 14|Sends exactly the message you see here to the online service.
 15|Sends nothing.
 16|Shows the rest of the message. You can allow it only after you have seen all of it.
-100-199|Chooses this app. End task then closes it.
+40|Columns|Which numbers the list shows, in which order, and how close the rows stand.
+41|Type part of a name. Only the processes with that name stay in the list.
+42|Details|Shows everything about the chosen process, or the list again.
+43|Brings the window of this app to the front.
+44|Lets it be for now. You are told again only after it has answered and stopped once more.
+45|Closes the app that does not answer.
+46|Goes to the page of the agents, where you can see what it does.
+47|The columns of the list.
+50|Shows everything that runs.
+51|Shows only your apps.
+52|Shows only the agents.
+53|Shows only what belongs to NeOS.
+54-56|Folds this group up, or opens it again. Its sum stays in sight.
+60-68|Puts the list in order of this column. Press again to turn the order round.
+80-87|Shows or hides this column.
+90|Keeps apps, agents and NeOS under headings of their own.
+91|Shows more rows at once.
+330-337|Moves this column one place to the front.
+346-353|Moves this column one place to the back.
+100-199|Chooses this process and shows everything about it.
 200-219|Starts the usual job of this agent.
-300-399|Shows the steps of this job before it starts.
-~1|Paint is how much an app drew just now. Memory is what the app keeps for itself.
-~2|How much all apps together drew, over the last minute. The newest moment is at the right.
+300-315|Shows the steps of this job before it starts.
+400-405|Shows more about this measurement.
+410-412|How far back the curves go.
+413|Copies all numbers as text.
+420-428|The Task Manager opens with this page from now on.
+440|Move, resize, show and hide the cards.
+441|Keeps the cards as they are now.
+442|Takes back the last change.
+443|Puts every card back to how NeOS comes.
+444|Smaller|Makes the chosen card smaller.
+445|Larger|Makes the chosen card larger.
+446|Takes the chosen card away. Its switch at the right brings it back.
+447-449|What the chosen card shows: a graph, the number, or both.
+460-471|Hold and drag to move this card. The others make room.
+480-491|Opens the page that says more about this.
+500-511|Hold and drag to make this card larger or smaller.
+640-651|Shows or hides this card.
+530|The report names every app.
+531|The report names only the apps you press below.
+532|Starts recording. You are reminded after 30 minutes, and it stops by itself after an hour.
+533|Ends the recording and shows what was slow and why.
+534|Notes this moment, so that the report looks at it closely.
+535|Goes to the page where a recording starts.
+536|Puts this recording beside an earlier one.
+537|Copies the report and opens VEGA, so that you can paste it there.
+538|Copies the report as text.
+539|Back|Goes back to the report.
+540-570|Names this app in the report. What you do not choose is added up as Everything else.
+571,572|Goes to the slow moment before or after this one.
+573|Copies this moment as text.
+580-587|Records this too, or leaves it out.
+600-611|Opens this recording.
+620-629|Shows this moment second by second.
 ~3|What the last agent found, in its own words.
-~5|How many windows are open.
-~6|How long NeOS has been running since it started.
-~7|How many files are held in memory, ready to use.
-~8|How much room all your files take.
 ~4|The steps of the chosen job, and how far it is.
+~10|The network service connects to your router and the internet.
+~11|The drive service reads and writes the sealed drive.
+~12|The files service opens and keeps your files.
+~13|The sound service plays and records sound.
+~14|The USB service looks after the mouse, the keyboard and USB sticks.
 
 app A_TERM
 about|Type commands to look at files, start apps and control NeOS. Type help to see them all.

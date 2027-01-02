@@ -1983,7 +1983,7 @@ TM_C5|Started
 TM_C6|Time used
 TM_C7|Last minute
 TM_COLS|Columns
-TM_OGROUP|Apps, agents and NeOS apart
+TM_OGROUP|Grouped by kind
 TM_OTIGHT|Rows close together
 TM_THIS|this window
 TM_MIN0|minimised
@@ -1994,8 +1994,8 @@ TM_AG1|working for you
 TM_AG2|asks you something
 TM_AG3|paused
 TM_K0|part of NeOS
-TM_K1|app inside the desktop
-TM_K2|app, a program of its own
+TM_K1|app, in the desktop
+TM_K2|app, a program
 TM_K3|agent
 TM_NOFIND|No process has that in its name
 TM_PICK|Nothing chosen
@@ -2020,11 +2020,12 @@ TM_M4|Screen
 TM_M5|Battery
 TM_AT| at 
 TM_OF| of 
+TM_OFM|of 
 TM_FULL|% full
 TM_LINK0|not connected
 TM_LINK1|connected
 TM_RESTING|resting, 
-TM_APICS| pictures a second
+TM_APICS| a second
 TM_CHARGING|charging
 TM_LEFT| left
 TM_MAINS|on mains power
@@ -2093,8 +2094,8 @@ TM_NOMON|Nothing measures this computer here. In the full NeOS the numbers appea
 TM_SV0|not here
 TM_SV1|running
 TM_SV2|stopped
-TM_AGAIN1|running, started again once
-TM_AGAIN|running, started again 
+TM_AGAIN1|started again once
+TM_AGAIN|started again 
 TM_TIMES| times
 TM_SERV|Services
 TM_SERVSAY|The parts of NeOS that run outside the kernel. When one fails, NeOS starts it again and the rest goes on.
@@ -2143,7 +2144,7 @@ TM_UNMEAS|Not measured
 TM_EDSAY|Drag a card to move it, its corner to resize it.
 TM_EDIT|Edit layout
 TM_CARDS|Cards
-TM_CARDSAY|Switch on what you want to see.
+TM_CARDSAY|Switch on what to see.
 TM_SHOWS| card shows
 TM_SH0|Both
 TM_SH1|Graph

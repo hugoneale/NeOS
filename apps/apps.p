@@ -29,7 +29,7 @@ fn app_size a:i64 -> i64
     ret (980 << 16) | 620
   end
   if a == A_TASK
-    ret (900 << 16) | 600
+    ret (1280 << 16) | 840
   end
   if a == A_NOTE
     ret (880 << 16) | 600
@@ -215,6 +215,10 @@ fn apps_drag win:i64 hit:i64 x:i64 y:i64
   end
   if wget(win, W_APP) == A_TERM
     term_click(win, hit, x, y)
+    ret
+  end
+  if wget(win, W_APP) == A_TASK
+    task_click(win, hit, x, y)
     ret
   end
   r = pkg_click(win, hit, x, y, wget(win, W_APP))

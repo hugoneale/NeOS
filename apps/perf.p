@@ -269,13 +269,13 @@ fn ps_glyph a:i64 -> i64
     ret 10
   end
   if a == PS_FILES
-    ret 50
+    ret 1
   end
   if a == PS_SOUND
-    ret 12
+    ret 11
   end
   if a == PS_USB
-    ret 55
+    ret 80
   end
   if a == PS_DRIVE
     ret 50
@@ -484,7 +484,7 @@ endfn
 ; ---------------------------------------------------------------- a line of text put together from words and numbers
 static TXLB 1024
 static TXLN 8
-fn tx_new
+fn tx_open
   l = static TXLN
   l.u64[0] = 0
 endfn

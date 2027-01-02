@@ -70,6 +70,11 @@ class Shot:
                 s.fill(x, y, w, 36, 8, s.rgb(0x1000003 if a >> 16 & 1 else 0x1000007), 255)
                 if not a >> 16 & 1: s.fill(x + 1, y + 1, w - 2, 34, 7, s.rgb(0x1000008), 255)
                 f = s.f[6]; d.text((x + (w - s.width(6, t)) // 2, y + 10), s.uni(t), (255, 255, 255) if a >> 16 & 1 else s.rgb(0x1000001), f)
+            elif k == 26:
+                v = np.frombuffer(s.p.raw(t), '<u2').astype(float); xs = np.linspace(0, len(v) - 1, w); y0 = h - 2 - np.interp(xs, np.arange(len(v)), v) * (h - 4) / 1000
+                m = Image.new('L', (w, h), 0); e = ImageDraw.Draw(m)
+                for i in range(w): e.line((i, int(y0[i]), i, h), fill=64)
+                e.line([(i, float(y0[i])) for i in range(w)], fill=255, width=2); s.im.paste(s.rgb(c & 0x1ffffff), (x, y), m)
             elif k == 28 and a & 255 in s.pix:
                 q = s.pix[a & 255]; z = (a >> 8) & 0x3ff; z = z or 100; sx, sy = c >> 32 if c >> 32 < 65536 else 0, c & 0xffffffff
                 xs = np.clip(sx + np.arange(w) * 100 // z, 0, q.shape[1] - 1); ys = np.clip(sy + np.arange(h) * 100 // z, 0, q.shape[0] - 1)

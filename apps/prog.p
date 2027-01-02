@@ -739,7 +739,7 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
       ; a curve through values of the program's own: 16 bits each in the entry's text, 0 to 1000, as far apart as they fit
       if what == UL_GRAPH
         gn = imin(len(s) / 2, 60)
-        if min(min(gn - 2, ew - 4), eh - 5) >= 0
+        if imin(imin(gn - 2, ew - 4), eh - 5) >= 0
           if ex + ew <= rig
             if ey + eh <= bot
               hv = static UAH

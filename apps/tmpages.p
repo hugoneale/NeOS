@@ -54,8 +54,7 @@ const LY_COLS 4
 
 ; ---------------------------------------------------------------- small pieces
 fn tm_card x:i64 y:i64 w:i64 h:i64
-  rrect(x, y, w, h, pk(10, th_edge(), 256))
-  rrect(x + 1, y + 1, w - 2, h - 2, pk(9, th_card(), 256))
+  edged(x, y, w, h, 10)
 endfn
 
 ; a quiet note: a dot and words on a pale pill; the width it took
@@ -106,9 +105,9 @@ fn pr_icon i:i64 x:i64 y:i64 s:i64
 endfn
 
 ; the n processes with most of fact f, one under the other, lh apart; what none has is not listed. hu colours the bars
-static TPK 80
+static TMPK 80
 fn tm_top x:i64 y:i64 w:i64 nl:i64 f:i64 hu:i64
-  t = static TPK
+  t = static TMPK
   want = imin(nl >> 32, 8)
   lh = nl & 0xffffffff
   n = pr_n()
@@ -147,11 +146,11 @@ fn tm_top x:i64 y:i64 w:i64 nl:i64 f:i64 hu:i64
     yy = y + r * lh
     pr_icon(i, x, yy, 20)
     nw = imin(w * 36 / 100, 150)
-    tx_new()
+    tx_open()
     tx_row(i)
     tx_at(F_SMALL, x + 32, yy + 1, fit(nw - 8, th_ink()))
     tm_bar(x + 32 + nw, yy + 7, w - nw - 32 - 78, pr_get(i, f), most, hu)
-    tx_new()
+    tx_open()
     pr_put(i, f)
     tx_end(F_SMALL, x + w, yy + 1, th_ink())
   end
@@ -306,7 +305,7 @@ fn op_save
   if f <= 0
     ret
   end
-  tx_new()
+  tx_open()
   tx_k(AT_TM_LAYHEAD)
   for i 0 OP_N
     tx_raw(op_get(i))
@@ -689,7 +688,7 @@ fn co_cell i:i64 c:i64 x:i64 y:i64 hm:i64
       rrect(x, y + 3, clamp(w * v / imax(most, 1), 4, w), h - 6, pk(5, pu_bar(co_hue(c)), 84))
     end
   end
-  tx_new()
+  tx_open()
   pr_put(i, f)
   col = th_ink()
   if v <= 0
@@ -736,7 +735,7 @@ fn pr_row win:i64 i:i64 x:i64 y:i64 w:i64 h:i64
   cw0 = co_lay(w)
   nx = x + 42
   nw = w - cw0 - 46
-  tx_new()
+  tx_open()
   tx_row(i)
   a = tx_at(F_BODY, nx, y + (h - 21) / 2, fit(nw, th_ink()))
   k = pr_say(win, i)
@@ -779,7 +778,7 @@ fn pr_head win:i64 x:i64 y:i64 w:i64
       c = co_at(p)
       rx = xx + co_w(c) - 16
       if c < 5
-        tx_new()
+        tx_open()
         co_total(c)
         tx_end(F_BTN, rx, y, th_ink())
       end
@@ -800,7 +799,7 @@ fn pr_arrow win:i64 x:i64 y:i64
   if as_get(win, K_DIR) != 0
     g = 130
   end
-  tx_new()
+  tx_open()
   tx_c(g)
   tx_at(F_SMALL, x, y - 2, fit(20, th_ink()))
 endfn
@@ -848,11 +847,14 @@ endfn
 fn pr_ghead win:i64 g:i64 x:i64 y:i64 wh:i64
   rh = wh & 65535
   w = wh >> 16
-  gl = 83
+  ic_at(x + 11, y + (rh - 18) / 2, 18, th_muted())
   if as_get(win, K_SHUT) >> g & 1 == 0
-    gl = 58
+    ic_l(6, 9, 12, 15)
+    ic_l(12, 15, 18, 9)
+  else
+    ic_l(9, 6, 15, 12)
+    ic_l(15, 12, 9, 18)
   end
-  ic(gl, x + 12, y + (rh - 14) / 2, 14, th_muted())
   a = dk(F_BTN, x + 42, y + (rh - 21) / 2, AT_TM_G0 + g, th_ink())
   n = pr_n()
   t = 0
@@ -861,13 +863,13 @@ fn pr_ghead win:i64 g:i64 x:i64 y:i64 wh:i64
       t += 1
     end
   end
-  tx_new()
+  tx_open()
   tx_n(t)
   tx_at(F_SMALL, x + 50 + a, y + (rh - 20) / 2, fit(60, th_muted()))
   s = pr_sum(PR_CPU, g)
   if as_get(win, K_SHUT) >> g & 1 != 0
     if s >= 0
-      tx_new()
+      tx_open()
       tx_pc(s)
       tx_end(F_SMALL, x + w - 12, y + (rh - 20) / 2, th_muted())
     end
@@ -884,18 +886,18 @@ fn pr_pane win:i64 x:i64 y:i64 w:i64 h:i64
   iw = w - 36
   if i < 0
     dk(F_BTN, ix, y + 18, AT_TM_PICK, th_ink())
-    tx_new()
+    tx_open()
     tx_k(AT_TM_PICK2)
     tx_wrap(F_SMALL, ix, y + 44, fit(iw, mut), 20 << 32 | 4)
     ret
   end
   pr_icon(i, ix, y + 18, 40)
-  tx_new()
+  tx_open()
   tx_row(i)
   tx_at(F_ROWT, ix + 54, y + 16, fit(iw - 54, th_ink()))
   dk(F_SMALL, ix + 54, y + 40, AT_TM_K0 + pr_get(i, PR_KIND), mut)
   yy = y + 76
-  tx_new()
+  tx_open()
   tx_pc(pr_get(i, PR_CPU))
   tm_line(ix, yy, iw, AT_TM_C0)
   if h > 480
@@ -903,11 +905,11 @@ fn pr_pane win:i64 x:i64 y:i64 w:i64 h:i64
     yy += 64
   end
   yy += 34
-  tx_new()
+  tx_open()
   tx_mem(pr_get(i, PR_KIB))
   tm_line(ix, yy, iw, AT_TM_C0 + 1)
   yy += 34
-  end0 = y + h - 110
+  end0 = y + h - 124
   for k 0 7
     if yy + 34 <= end0
       f = PR_FILE
@@ -936,7 +938,7 @@ fn pr_pane win:i64 x:i64 y:i64 w:i64 h:i64
         f = PR_PID
         lab = AT_TM_D_PID
       end
-      tx_new()
+      tx_open()
       pr_put(i, f)
       tm_line(ix, yy, iw, lab)
       yy += 34
@@ -944,7 +946,7 @@ fn pr_pane win:i64 x:i64 y:i64 w:i64 h:i64
   end
   ; what ending it means
   w2 = pr_get(i, PR_WIN)
-  tx_new()
+  tx_open()
   if w2 > 0
     tx_k(AT_TM_ENDSAY)
   else
@@ -954,7 +956,7 @@ fn pr_pane win:i64 x:i64 y:i64 w:i64 h:i64
       tx_k(AT_TM_ENDSYS)
     end
   end
-  tx_wrap(F_SMALL, ix, y + h - 104, fit(iw, mut), 20 << 32 | 2)
+  tx_wrap(F_SMALL, ix, y + h - 118, fit(iw, mut), 19 << 32 | 3)
   hw = (iw - 10) / 2
   if w2 > 0
     btn(43, ix, y + h - 54, hw, AT_TM_GOTO)
@@ -969,6 +971,10 @@ endfn
 ; a process that has let its events wait for five seconds or more, and that the user has not let be: its row, or -1
 fn pr_hung win:i64 -> i64
   n = pr_n()
+  ; one that was let be and answers again is told of the next time
+  if pr_get(pr_find(as_get(win, K_WAITK)), PR_WAIT) < 5000
+    as_set(win, K_WAITK, 0)
+  end
   for i 0 n
     if pr_get(i, PR_WAIT) >= 5000
       if pr_get(i, PR_WIN) > 0
@@ -992,7 +998,7 @@ fn pg_procs win:i64 x:i64 y:i64 w:i64 h:i64
   ty = y + 20
   if nar == 0
     dk(F_H2, bx, y + 16, AT_TM_PROC, th_ink())
-    tx_new()
+    tx_open()
     tx_n(pr_n())
     tx_k(AT_TM_NRUN)
     if pf_ok() != 0
@@ -1027,7 +1033,7 @@ fn pg_procs win:i64 x:i64 y:i64 w:i64 h:i64
   i = pr_hung(win)
   if i >= 0
     rrect(bx, ty, bw, 44, pk(8, pu_tint(PU_AMBER), 256))
-    tx_new()
+    tx_open()
     tx_row(i)
     tx_k(AT_TM_HUNG)
     tx_dur(pr_get(i, PR_WAIT) / 1000)
@@ -1422,7 +1428,7 @@ fn me_sub m:i64
   end
   if m == 1
     if pf_now(NW_MEM) > 0
-      tx_k(AT_TM_OF)
+      tx_k(AT_TM_OFM)
       tx_mem(pf_now(NW_MEM))
     end
   end
@@ -1476,21 +1482,25 @@ endfn
 ; the list of measurements at the left, a small curve beside each
 fn me_list win:i64 x:i64 y:i64 w:i64
   at = y
+  rh = 78
+  if w <= 120
+    rh = 44
+  end
   for m 0 6
     if me_has(m) != 0
       on = 0
       if as_get(win, K_MET) == m
         on = 1
       end
-      row_bg(x, at, w, 78, on)
+      row_bg(x, at, w, rh, on)
       hu = me_hue(m)
-      ic(me_ic(m), x + 12, at + 12, 18, pu_ink(hu))
+      ic(me_ic(m), x + 13, at + 13, 18, pu_ink(hu))
       if w > 120
         dk(F_BTN, x + 40, at + 10, AT_TM_M0 + m, th_ink())
-        tx_new()
+        tx_open()
         me_val(m)
         tx_at(F_SMALL, x + 40, at + 31, fit(w - 130, th_ink()))
-        tx_new()
+        tx_open()
         me_sub(m)
         tx_at(F_TINY, x + 40, at + 51, fit(w - 52, th_muted()))
         if m < 5
@@ -1498,8 +1508,8 @@ fn me_list win:i64 x:i64 y:i64 w:i64
           graph_pf(x + w - 84, at + 12, 72 << 16 | 36, pu_bar(hu), graph_top(me_low(m)))
         end
       end
-      hit(400 + m, x, at, w, 78)
-      at += 84
+      hit(400 + m, x, at, w, rh)
+      at += rh + 6
     end
   end
 endfn
@@ -1522,6 +1532,15 @@ fn me_graph win:i64 x:i64 y:i64 wh:i64 which:i64 mk:i64
   top = graph_top(low)
   ; a round height: 1, 2 or 5 and noughts
   s = 1
+  if which >= PC_DN
+    if which <= PC_WR
+      ; bytes: round in KB or in MB
+      s = 1024
+      if top > 1048576
+        s = 1048576
+      end
+    end
+  end
   while s * 10 < top
     s *= 10
   end
@@ -1543,7 +1562,7 @@ fn me_graph win:i64 x:i64 y:i64 wh:i64 which:i64 mk:i64
     ly0 = gy + gh * i / 2
     rrect(gx, ly0, gw, 1, pk(0, th_line(), 200))
     v = t * (2 - i) / 2
-    tx_new()
+    tx_open()
     if which < 2
       tx_n(v / 10)
       tx_c('%')
@@ -1598,7 +1617,7 @@ fn me_peak gx:i64 gy:i64 gw:i64 gh:i64 top:i64
       d = pvt_get(i, 1) - sec
       if d <= 1
         if d >= 0 - 3
-          tx_new()
+          tx_open()
           pv_words(i)
           w = tx_wide(F_TINY) + 20
           px = gx + gw * at / 59
@@ -1615,7 +1634,7 @@ endfn
 
 ; a count a second as a fact
 fn me_count x:i64 y:i64 w:i64 k:i64 v:i64
-  tx_new()
+  tx_open()
   if v < 0
     tx_dash()
   else
@@ -1628,11 +1647,20 @@ fn pe_cpu win:i64 x:i64 y:i64 w:i64 h:i64
   n = clamp(pf_now(NW_CORES), 0, 64)
   ; the cores: as many tiles in a line as fit, in two lines at most
   per = clamp(w / 150, 1, 16)
+  if n > per
+    ; two lines of the same length
+    if (n + 1) / 2 <= per
+      per = (n + 1) / 2
+    end
+  end
   lines = clamp((n + per - 1) / per, 0, 2)
   th = 84
   if lines * per < n
     ; too many for tiles with a curve: small ones
     per = clamp(w / 64, 1, 32)
+    if (n + 1) / 2 <= per
+      per = (n + 1) / 2
+    end
     lines = clamp((n + per - 1) / per, 0, 2)
     th = 44
   end
@@ -1641,7 +1669,7 @@ fn pe_cpu win:i64 x:i64 y:i64 w:i64 h:i64
   end
   low = 92
   gh = h - low - 12 - lines * (th + 10)
-  tx_new()
+  tx_open()
   me_val(0)
   me_graph(win, x, y, w << 16 | gh, PC_BUSY, AT_TM_WHOLE << 8)
   cy = y + gh + 12
@@ -1653,7 +1681,7 @@ fn pe_cpu win:i64 x:i64 y:i64 w:i64 h:i64
         ty = cy + i / per * (th + 10)
         v = pf_core(i)
         tm_card(cx, ty, tw, th)
-        tx_new()
+        tx_open()
         if th > 50
           tx_k(AT_TM_CORE)
         end
@@ -1664,7 +1692,7 @@ fn pe_cpu win:i64 x:i64 y:i64 w:i64 h:i64
             dk(F_SMALL, cx + 10, ty + 40, AT_TM_NOTUSED, th_muted())
           end
         else
-          tx_new()
+          tx_open()
           tx_n(v / 10)
           tx_c('%')
           if th > 50
@@ -1680,20 +1708,26 @@ fn pe_cpu win:i64 x:i64 y:i64 w:i64 h:i64
     cy += lines * (th + 10)
   end
   tm_card(x, cy, w, low - 2)
-  fw = (w - 36) / 5
+  nf = clamp((w - 36) / 110, 3, 5)
+  fw = (w - 36) / nf
   me_count(x + 18, cy + 12, fw, AT_TM_SWITCH, pf_now(NW_SW))
   me_count(x + 18 + fw, cy + 12, fw, AT_TM_IRQ, pf_now(NW_IRQ))
-  me_count(x + 18 + fw * 2, cy + 12, fw, AT_TM_CALLS, pf_now(NW_SYS))
-  me_count(x + 18 + fw * 3, cy + 12, fw, AT_TM_FAULTS, pf_now(NW_PF))
-  tx_new()
+  if nf > 3
+    me_count(x + 18 + fw * 2, cy + 12, fw, AT_TM_CALLS, pf_now(NW_SYS))
+  end
+  if nf > 4
+    me_count(x + 18 + fw * 3, cy + 12, fw, AT_TM_FAULTS, pf_now(NW_PF))
+  end
+  ux = x + 18 + fw * (nf - 1)
+  tx_open()
   tx_dur(pf_now(NW_SEC) / 60 * 60)
-  tm_fact(x + 18 + fw * 4, cy + 12, fw, AT_TM_UPT, 0)
-  tx_new()
+  tm_fact(ux, cy + 12, fw, AT_TM_UPT, 0)
+  tx_open()
   if pf_minute() >= 0
     tx_k(AT_TM_SINCE)
     tx_hm(pf_clock(0))
   end
-  tx_at(F_SMALL, x + 18 + fw * 4, cy + 58, fit(fw, th_muted()))
+  tx_at(F_SMALL, ux, cy + 58, fit(fw, th_muted()))
 endfn
 
 ; memory split into its parts: a bar, and the words for it under it when there is room
@@ -1732,7 +1766,7 @@ fn mem_bar x:i64 y:i64 w:i64 h:i64 full:i64
       end
       xx += bw
       left -= v
-      tx_new()
+      tx_open()
       tx_k(AT_TM_P0 + i)
       tx_c(32)
       tx_mem(v)
@@ -1748,7 +1782,7 @@ fn mem_bar x:i64 y:i64 w:i64 h:i64 full:i64
       tx0 += tw + 36
     end
   end
-  tx_new()
+  tx_open()
   tx_k(AT_TM_P0 + 4)
   tx_c(32)
   tx_mem(all - taken)
@@ -1765,7 +1799,7 @@ endfn
 fn pe_mem win:i64 x:i64 y:i64 w:i64 h:i64
   low = 210
   gh = h - low - 124
-  tx_new()
+  tx_open()
   me_val(1)
   me_graph(win, x, y, w << 16 | gh, PC_MEM, AT_TM_MEMT << 8 | 1)
   cy = y + gh + 12
@@ -1782,22 +1816,22 @@ fn pe_drive win:i64 x:i64 y:i64 w:i64 h:i64
   low = 210
   hw = (w - 12) / 2
   gh = h - low - 12 - 102
-  tx_new()
+  tx_open()
   tx_rate(pf_now(NW_RD))
   me_graph(win, x, y, hw << 16 | gh, PC_RD, AT_TM_READ << 8 | 2)
-  tx_new()
+  tx_open()
   tx_rate(pf_now(NW_WR))
   me_graph(win, x + hw + 12, y, hw << 16 | gh, PC_WR, AT_TM_WRITE << 8 | 2)
   cy = y + gh + 12
   tm_card(x, cy, w, 90)
   fw = (w - 36) / 4
-  tx_new()
+  tx_open()
   tx_pc(pf_now(NW_DBUSY))
   tm_fact(x + 18, cy + 12, fw, AT_TM_DBUSY, AT_TM_OFTIME)
-  tx_new()
+  tx_open()
   tx_ms(pf_now(NW_DANS))
   tm_fact(x + 18 + fw, cy + 12, fw, AT_TM_ANSWER, AT_TM_AVER)
-  tx_new()
+  tx_open()
   a = sys_get(SYS_DISK)
   if a > 0
     tx_mem(a - sys_get(SYS_DISKFREE))
@@ -1805,7 +1839,7 @@ fn pe_drive win:i64 x:i64 y:i64 w:i64 h:i64
     tx_dash()
   end
   tm_fact(x + 18 + fw * 2, cy + 12, fw, AT_TM_TAKENW, 0)
-  tx_new()
+  tx_open()
   if a > 0
     tx_mem(sys_get(SYS_DISKFREE))
   else
@@ -1820,18 +1854,18 @@ endfn
 
 fn pe_net win:i64 x:i64 y:i64 w:i64 h:i64
   gh = (h - 24 - 90) / 2
-  tx_new()
+  tx_open()
   tx_rate(pf_now(NW_DN))
   me_graph(win, x, y, w << 16 | gh, PC_DN, AT_TM_DOWNL << 8 | 3)
-  tx_new()
+  tx_open()
   tx_rate(pf_now(NW_UP))
   me_graph(win, x, y + gh + 12, w << 16 | gh, PC_UP, AT_TM_UPL << 8 | 3)
   cy = y + gh * 2 + 24
   tm_card(x, cy, w, 90)
-  tx_new()
+  tx_open()
   me_sub(3)
   tm_fact(x + 18, cy + 12, 180, AT_TM_LINKW, 0)
-  tx_new()
+  tx_open()
   tx_k(AT_TM_NETSAY)
   tx_wrap(F_SMALL, x + 220, cy + 16, fit(w - 240, th_muted()), 20 << 32 | 3)
 endfn
@@ -1879,7 +1913,7 @@ fn pe_screen win:i64 x:i64 y:i64 w:i64 h:i64
   if scr_rests() != 0
     rrect(x, y, w, 36, pk(8, pu_tint(PU_GREEN), 256))
     rrect(x + 14, y + 14, 8, 8, pk(4, pu_bar(PU_GREEN), 256))
-    tx_new()
+    tx_open()
     tx_k(AT_TM_RESTSAY)
     tx_n(pf_now(NW_PICS))
     tx_k(AT_TM_RESTSAY2)
@@ -1891,7 +1925,7 @@ fn pe_screen win:i64 x:i64 y:i64 w:i64 h:i64
   gh = h - low - 12
   tm_card(x, y, w, gh)
   dk(F_SMALL, x + 18, y + 14, AT_TM_LAST64, th_muted())
-  tx_new()
+  tx_open()
   me_val(4)
   tx_end(F_ROWT, x + w - 18, y + 12, th_ink())
   lx = x + 18
@@ -1917,16 +1951,20 @@ fn pe_screen win:i64 x:i64 y:i64 w:i64 h:i64
   rx = x + hw + 12
   tm_card(rx, cy, hw, low)
   fw = (hw - 36) / 2
-  tx_new()
+  tx_open()
   tx_ms(pf_now(NW_PMAX))
   tm_fact(rx + 18, cy + 14, fw, AT_TM_SLOWEST, AT_TM_LASTMIN)
-  me_count(rx + 18 + fw, cy + 14, fw, AT_TM_OVER, pf_now(NW_PLATE))
-  rrect(rx + 18 + fw, cy + 58, fw - 4, 22, pk(0, th_card(), 256))
-  dk(F_SMALL, rx + 18 + fw, cy + 60, AT_TM_LASTMIN, th_muted())
-  tx_new()
+  tx_open()
+  if pf_now(NW_PLATE) < 0
+    tx_dash()
+  else
+    tx_n(pf_now(NW_PLATE))
+  end
+  tm_fact(rx + 18 + fw, cy + 14, fw, AT_TM_OVER, AT_TM_LASTMIN)
+  tx_open()
   tx_pc(pf_now(NW_PCHG))
   tm_fact(rx + 18, cy + 104, fw, AT_TM_CHANGED, AT_TM_OFSCR)
-  tx_new()
+  tx_open()
   v = pf_now(NW_GPU)
   if v < 0
     tx_dash()
@@ -1939,10 +1977,10 @@ endfn
 fn pe_batt win:i64 x:i64 y:i64 w:i64 h:i64
   tm_card(x, y, w, 170)
   v = sys_get(SYS_BATT)
-  tx_new()
+  tx_open()
   me_val(5)
   tx_at(F_H1, x + 22, y + 22, fit(200, th_ink()))
-  tx_new()
+  tx_open()
   me_sub(5)
   tx_at(F_BODY, x + 22, y + 74, fit(w - 44, th_muted()))
   bw = w - 44
@@ -1973,7 +2011,7 @@ fn pg_perf win:i64 x:i64 y:i64 w:i64 h:i64
   px = x + lw + 32
   pw = w - lw - 32 - 24
   dk(F_H2, px, y + 16, AT_TM_M0 + m, th_ink())
-  tx_new()
+  tx_open()
   me_sub(m)
   tx_at(F_SMALL, px, y + 52, fit(pw - 320, th_muted()))
   rx = px + pw
@@ -1986,7 +2024,7 @@ fn pg_perf win:i64 x:i64 y:i64 w:i64 h:i64
   py = y + 84
   ph = h - 84 - 18
   if pf_ok() == 0
-    tx_new()
+    tx_open()
     tx_k(AT_TM_NOMON)
     tx_wrap(F_BODY, px, py + 8, fit(pw, th_muted()), 24 << 32 | 4)
     ret
@@ -2022,7 +2060,7 @@ fn tm_just win:i64 -> i64
 endfn
 ; all measurements as text, a line each, to the clipboard
 fn me_copy win:i64
-  tx_new()
+  tx_open()
   for m 0 6
     if me_has(m) != 0
       tx_k(AT_TM_M0 + m)
@@ -2128,13 +2166,13 @@ fn sv_say i:i64
 endfn
 ; the services in short, for the card
 fn sv_short x:i64 y:i64 w:i64 h:i64
-  lh = clamp(h / 5, 22, 32)
+  lh = clamp(h / 5, 17, 32)
   for i 0 5
     if (i + 1) * lh <= h + 4
       yy = y + i * lh
-      icon(ps_glyph(sv_ps(i)), x, yy, 20, PU_SLATE)
+      icon(ps_glyph(sv_ps(i)), x, yy, imin(lh, 20), PU_SLATE)
       dk(F_SMALL, x + 32, yy + 1, ps_name(sv_ps(i)), th_ink())
-      tx_new()
+      tx_open()
       sv_say(i)
       tx_end(F_SMALL, x + w - 26, yy + 1, th_muted())
       if sv_state(i) == 1
@@ -2151,7 +2189,7 @@ fn pg_serv win:i64 x:i64 y:i64 w:i64 h:i64
   bx = x + 24
   bw = w - 48
   dk(F_H2, bx, y + 16, AT_TM_SERV, th_ink())
-  tx_new()
+  tx_open()
   tx_k(AT_TM_SERVSAY)
   tx_at(F_SMALL, bx, y + 52, fit(bw, th_muted()))
   yy = y + 90
@@ -2160,19 +2198,19 @@ fn pg_serv win:i64 x:i64 y:i64 w:i64 h:i64
     tm_card(bx, yy, bw, 74)
     icon(ps_glyph(sv_ps(i)), bx + 18, yy + 19, 36, PU_SLATE)
     dk(F_BTN, bx + 70, yy + 14, ps_name(sv_ps(i)), th_ink())
-    tx_new()
+    tx_open()
     tx_k(AT_TM_SD0 + i)
     tx_at(F_SMALL, bx + 70, yy + 38, fit(bw - 420, th_muted()))
     cx = bx + bw - 330
     if bw > 640
-      tx_new()
+      tx_open()
       tx_pc(sv_fact(r, PR_CPU))
       tm_fact2(cx, yy + 14, AT_TM_C0)
-      tx_new()
+      tx_open()
       tx_mem(sv_fact(r, PR_KIB))
       tm_fact2(cx + 100, yy + 14, AT_TM_C0 + 1)
     end
-    tx_new()
+    tx_open()
     sv_say(i)
     col = pu_ink(PU_GREEN)
     if sv_state(i) == 2
@@ -2185,7 +2223,7 @@ fn pg_serv win:i64 x:i64 y:i64 w:i64 h:i64
     tip_area(10 + i, bx, yy, bw, 74)
     yy += 84
   end
-  tx_new()
+  tx_open()
   tx_k(AT_TM_SERVNOTE)
   tx_wrap(F_SMALL, bx, yy + 4, fit(bw, th_muted()), 20 << 32 | 3)
 endfn
@@ -2271,11 +2309,11 @@ fn pv_list x:i64 y:i64 w:i64 h:i64 fl:i64
     if show != 0
       if seen >= from
         if yy + 26 <= y + h
-          tx_new()
+          tx_open()
           tx_hm(pf_clock(pvt_get(i, 1)))
           tx_at(F_SMALL, x, yy + 2, fit(60, th_muted()))
           rrect(x + 58, yy + 8, 8, 8, pk(4, pu_bar(pv_hue(i)), 256))
-          tx_new()
+          tx_open()
           pv_words(i)
           tx_at(F_SMALL, x + 78, yy + 2, fit(w - 78, th_ink()))
           yy += 30
@@ -2289,7 +2327,7 @@ fn pv_list x:i64 y:i64 w:i64 h:i64 fl:i64
     if pf_have() == 0
       k = AT_TM_NOEVENTS
     end
-    tx_new()
+    tx_open()
     tx_k(k)
     tx_wrap(F_SMALL, x, y, fit(w, th_muted()), 20 << 32 | 3)
   end
@@ -2299,7 +2337,7 @@ fn pg_hist win:i64 x:i64 y:i64 w:i64 h:i64
   bx = x + 24
   bw = w - 48
   dk(F_H2, bx, y + 16, AT_TM_HIST, th_ink())
-  tx_new()
+  tx_open()
   tx_k(AT_TM_HISTSAY)
   if pf_s(4) > 0
     tx_c(32)
@@ -2495,10 +2533,10 @@ fn cd_draw win:i64 c:i64 x:i64 y:i64 wh:i64
     end
     at = y + 40
     if mode != 1
-      tx_new()
+      tx_open()
       me_val(m)
       a = tx_at(F_H2, x + 20, at, fit(w - 40, th_ink()))
-      tx_new()
+      tx_open()
       me_sub(m)
       if w > 360
         tx_at(F_SMALL, x + 30 + a, at + 11, fit(w - a - 48, th_muted()))
@@ -2748,13 +2786,13 @@ fn ov_shelf win:i64 x:i64 y:i64 w:i64 h:i64
     if yy + lh < y + h - 84
       ic(cd_ic(c), x + 18, yy + 7, 18, th_muted())
       dk(F_BODY, x + 46, yy + 5, AT_TM_CD0 + c, th_ink())
-      toggle(520 + c, x + w - 62, yy + 3, la(c, LY_ON))
+      toggle(640 + c, x + w - 62, yy + 3, la(c, LY_ON))
     end
   end
   c = as_get(win, K_CARD) - 1
   if c >= 0
     if c < 6
-      tx_new()
+      tx_open()
       tx_k(AT_TM_CD0 + c)
       tx_k(AT_TM_SHOWS)
       tx_at(F_SMALL, x + 18, y + h - 78, fit(w - 36, th_ink()))
@@ -2889,10 +2927,10 @@ fn tv_click win:i64 hit:i64
     op_save()
     ret
   end
-  if hit >= 520
-    if hit < 532
+  if hit >= 640
+    if hit < 652
       ly_mark()
-      c = hit - 520
+      c = hit - 640
       la_set(c, LY_ON, 1 - la(c, LY_ON))
       if la(c, LY_ON) != 0
         la_set(c, LY_Y, 40)

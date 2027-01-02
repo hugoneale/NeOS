@@ -153,11 +153,12 @@ class Program:
         o, i, l = [], 0, self.list
         while i + 40 <= len(l):
             v, x, y, d, c = struct.unpack_from('<Q2qQQ', l, i); i += 40
-            n = (v >> 16) & 65535 if v & 255 in (3, 5) or (v >> 16) & 65535 else 0
+            n = (v >> 16) & 65535 if v & 255 in (3, 5, 26) or (v >> 16) & 65535 else 0
             t = l[i:i + n].decode('latin1'); i += (n + 7) // 8 * 8
             o.append((v & 255, v >> 32, x, y, d >> 16 & 65535, d & 65535, c, t))
         return o
-    def texts(self): return [(x, y, t) for k, a, x, y, w, h, c, t in self.draw() if t]
+    def raw(self, t): return t.encode('latin1')
+    def texts(self): return [(x, y, t) for k, a, x, y, w, h, c, t in self.draw() if t and k != 26]
     def console(self):
         """what the page's scripts said, and what stopped them (apps/webwin.p, WWL)"""
         return self.get(self.static("WWL") + 8, self.word("WWL", 0)).decode("latin1")

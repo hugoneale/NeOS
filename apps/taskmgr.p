@@ -288,7 +288,7 @@ fn tm_rail win:i64 x:i64 y:i64 wh:i64
       ic(tm_gl(p), x + 21, yy + 10, 18, col)
     end
     if w > 100
-      tx_new()
+      tx_open()
       tx_k(AT_TM_N0 + p)
       tx_at(F_BTN, x + 50, yy + 9, fit(w - 64, th_ink()))
     end
@@ -376,7 +376,7 @@ fn pg_opts win:i64 x:i64 y:i64 w:i64 h:i64
   sep(bx + 18, y + 338, bw - 36)
   dk(F_BODY, bx + 18, y + 354, AT_TM_OTIGHT, th_ink())
   toggle(91, bx + bw - 64, y + 352, op_get(OP_TIGHT))
-  tx_new()
+  tx_open()
   tx_k(AT_TM_OPTSAY)
   tx_wrap(F_SMALL, bx, y + 408, fit(bw, th_muted()), 20 << 32 | 3)
 endfn
