@@ -68,3 +68,13 @@ fn gm_key sc:i64 down:i64
 endfn
 fn gm_drop slot:i64
 endfn
+
+; the ACPI timer's port comes from the kernel's tables (kernel/pmt.p): here boot/clock.p does without
+fn pmt_port -> i64 !hw
+  ret 0
+endfn
+
+; and there is no scheduler whose tick would have to follow
+fn tick_rate old:i64 new:i64 !hw
+  ret
+endfn

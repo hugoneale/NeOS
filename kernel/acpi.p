@@ -613,19 +613,10 @@ fn acpi_enable !hw
 endfn
 
 ; ---------------------------------------------------------------- the power thread
-; cycles of the processor's counter in a second: what the processor says, else measured against the scheduler's clock
+; cycles of the processor's counter in a second (boot/clock.p)
 fn acpi_tsc !hw
-  hz = call tsc_hz_cpuid
-  if hz == 0
-    t0 = rdtsc
-    call sched_sleep 10
-    t1 = rdtsc
-    hz = (t1 - t0) * 10
-  end
-  if hz u< 1000000
-    hz = 1000000
-  end
-  pw_set(PW_TSC, hz)
+  cy = call ms_cycles
+  pw_set(PW_TSC, cy * 1000)
 endfn
 
 ; one line for the log: tables, names, errors, batteries. The marker "ACPI:" is what the tests wait for

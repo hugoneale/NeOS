@@ -82,6 +82,7 @@ try:
         while time.time() - t < 40 and 'NeOS' not in q.dbg(): q.key('down'); time.sleep(0.4)
         q.key('ret')
         check(wait(q, 'Press a key'), 'the start-up log comes up and reaches its end')
+        check('processor clock, MHz: ' in q.dbg() and ', known from the ' in q.dbg(), 'the log names the processor clock and what it was measured with (boot/clock.p)')
         d = q.dbg(); shot(q, 'log')
         check('usb controllers running: 4' in d, 'all four USB controllers run, the three behind bridges included')
         check(d.count('\n  usb   ') == 4 and '\n  storage ' in d and '\n  network ' in d, 'the hardware list names USB, storage and network chips')
