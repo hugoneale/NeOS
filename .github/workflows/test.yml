@@ -33,7 +33,7 @@ jobs:
           - {name: desktop, run: "python3 tests/test_os_agents.py && python3 tests/test_alive_os.py --built && python3 tests/test_sounds.py"}
           - {name: iso, run: "python3 tests/test_iso.py"}
           - {name: uefi, run: "python3 tests/test_iso.py --uefi"}
-          - {name: neboot, run: "python3 tests/test_neboot.py && python3 tests/test_boot_motion.py && python3 tests/test_clock.py"}
+          - {name: neboot, run: "python3 tests/test_neboot.py && python3 tests/test_boot_motion.py && python3 tests/test_clock.py && python3 tests/test_pointer.py --built"}
           - {name: real-pc, run: "tools/build-iso.sh > /dev/null && python3 tests/test_realpc.py build/neos.iso && python3 tests/test_realpc.py --log build/neos.iso"}
           - {name: install, run: "tools/build-iso.sh > /dev/null && python3 tests/test_install.py nvme --uefi && python3 tests/test_install.py ahci --iso"}
           - {name: signed, run: "tools/build-iso.sh > /dev/null && python3 tests/test_signed.py"}

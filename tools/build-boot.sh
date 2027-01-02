@@ -9,7 +9,7 @@ PC=${PC:-$PL/bootstrap/pc-x86_64}
 mkdir -p build
 python3 boot/gentexts.py build/texts.p
 python3 tools/mkassets.py build/assets.bin build/assets_gen.p
-# NEOS_TS: 25 is real time (boot/hw.p tsc_ms); each step more halves the speed of everything on the screen. The recorder builds a
+# NEOS_TS: 25 is real time (boot/clock.p tsc_ms); each step more halves the speed of everything on the screen. The recorder builds a
 # slow-motion copy (27, a quarter speed) so the capture gets four times the frames, then plays it back at 4x.
 echo "const NEOS_TS ${NEOS_TS:-25}" > build/tune.p
 echo "const NEOS_SLOW $((${NEOS_TS:-25} - 25))" >> build/tune.p
@@ -33,8 +33,8 @@ for f in theme glass fluid soda scene lava liquid live ux icons desk due find sm
 python3 "$PL/bin/p" op gpu/draw.p -o build/gpu_draw.p
 PTYPE=$PL tools/build_apps.sh   # the core apps (compact P-Type -> core P) and their strings
 case "$1" in
-  crypto) OUT=build/crypto-test.bin; MAIN=boot/test_crypto_main.p; PARTS="boot/standalone.p boot/hw.p boot/blkstub.p boot/set2.p $PL/lib/fx.p build/texts.p boot/argon2.p boot/crypto.p" ;;
-  *)      OUT=${OUT:-build/neboot.bin}; MAIN="boot/main.p boot/standalone_main.p"; PARTS="boot/standalone.p $HW boot/fwfb.p boot/blkstub.p boot/set2.p $PL/lib/fx.p $PL/lib/uw.p build/assets_gen.p build/tune.p $AIPARTS build/texts.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p shell/agentui_stub.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/live.p build/ux.p shell/ui.p build/icons.p build/desk.p build/due.p build/smart.p build/find.p build/tiles.p build/notes.p build/ctx.p build/lattice.p build/latmove.p build/latedit.p build/ground.p build/latui.p build/change.p build/carry.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p build/tabs.p build/tabrow.p build/tabhand.p build/tabside.p build/clips.p build/emoji.p shell/input.p ai/model_sync.p ai/vega.p ai/bed.p boot/argon2.p boot/crypto.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p gpu/none.p $MODEL_POST" ;;
+  crypto) OUT=build/crypto-test.bin; MAIN=boot/test_crypto_main.p; PARTS="boot/standalone.p boot/hw.p boot/clock.p boot/blkstub.p boot/set2.p $PL/lib/fx.p build/texts.p boot/argon2.p boot/crypto.p" ;;
+  *)      OUT=${OUT:-build/neboot.bin}; MAIN="boot/main.p boot/standalone_main.p"; PARTS="boot/standalone.p $HW ${CLOCK:-boot/clock.p} boot/fwfb.p boot/blkstub.p boot/set2.p $PL/lib/fx.p $PL/lib/uw.p build/assets_gen.p build/tune.p $AIPARTS build/texts.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p shell/agentui_stub.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/live.p build/ux.p shell/ui.p build/icons.p build/desk.p build/due.p build/smart.p build/find.p build/tiles.p build/notes.p build/ctx.p build/lattice.p build/latmove.p build/latedit.p build/ground.p build/latui.p build/change.p build/carry.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p build/tabs.p build/tabrow.p build/tabhand.p build/tabside.p build/clips.p build/emoji.p shell/input.p ai/model_sync.p ai/vega.p ai/bed.p boot/argon2.p boot/crypto.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p gpu/none.p $MODEL_POST" ;;
 esac
 cat $PARTS $MAIN | "$PC" > $OUT
 echo "built $OUT ($(wc -c < $OUT) bytes)"
