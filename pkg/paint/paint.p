@@ -1123,6 +1123,7 @@ fn pnt_row row:i64 w:i64
     c = kp_word(c)
     if kp_back() != 0
       for i 0 8
+        p = 0
         if x + i < w
           if i < 2
             p = a >> (i * 24)

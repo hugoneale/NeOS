@@ -1417,6 +1417,8 @@ fn sld_kept win:i64
   d = kp_in(sld_g(SLD_DIRTY), 0, 1)
   ino = kp_file(sld_g(SLD_INO))
   cur = kp_in(sld_g(SLD_CUR), 0, SLD_MAXN - 1)
+  fo = kp_in(sld_g(SLD_FOCUS), 0, 2)
+  car = kp_word(sld_g(SLD_CAR))
   if d == 0
     if kp_back() == 0
       if ino == 0
@@ -1451,6 +1453,7 @@ fn sld_kept win:i64
     sld_s(SLD_DIRTY, 1)
   end
   sld_s(SLD_CUR, clamp(cur, 0, sld_g(SLD_N) - 1))
-  sld_s(SLD_CAR, 0)
+  sld_s(SLD_FOCUS, fo)
+  sld_s(SLD_CAR, clamp(car, 0, sld_flen(sld_g(SLD_CUR), fo)))
   sld_mirror(win)
 endfn

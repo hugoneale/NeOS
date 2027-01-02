@@ -207,6 +207,7 @@ endfn
 ; and the apps in folders have such areas
 fn apps_drag win:i64 hit:i64 x:i64 y:i64
   cw_set(win)
+  se_touch(win)
   if ua_click(win, hit, x, y) != 0
     ret
   end
@@ -594,6 +595,7 @@ fn app_open_file a:i64 ino:i64
 endfn
 
 fn apps_load win:i64 a:i64 ino:i64
+  se_touch(win)
   ; a program is told with the next state it fetches
   if ua_get(win, UA_ST) != US_NONE
     ua_set(win, UA_FILE, ino + 1)

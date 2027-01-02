@@ -93,7 +93,8 @@ fn kp_ver n:i64 -> i64
 endfn
 ; n of the window's numbers from a on
 fn kp_cells win:i64 a:i64 n:i64
-  for k a (a + n)
+  e = a + n
+  for k a e
     as_set(win, k, kp_word(as_get(win, k)))
   end
 endfn

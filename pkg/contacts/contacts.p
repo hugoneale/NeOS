@@ -1034,8 +1034,8 @@ fn ctc_kept win:i64
   s = slice b at 40
   n = kp_bytes(s, as_get(win, CTC_QN))
   as_set(win, CTC_QN, n)
-  as_set(win, CTC_QC, clamp(as_get(win, CTC_QC), 0, n))
   if kp_back() != 0
+    as_set(win, CTC_QC, n)
     n = ctc_build(win)
     if as_get(win, CTC_SEL) > ctc_g(0)
       as_set(win, CTC_SEL, 0)
