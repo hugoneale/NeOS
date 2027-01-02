@@ -3,7 +3,7 @@
 ; code (shell/lines.p). A drive made by tools/mkdisk.py has it outside the file system too, 256 sectors from KSYM_LBA. It is not part of the kernel image, is not secret and is not trusted: every index is
 ; tested before it is used, a table of another build is not used (the address of ksym_anchor has to be this kernel's), and a
 ; wrong name in a report is the worst a changed table can do. Without a table a stop is reported by address, as before.
-const KSYM_LBA 32256
+const KSYM_LBA 32512
 const KSYM_MAGIC 0x4d59534b534f454e
 static KSYM 131072
 ; 0 state (0 not looked yet, 1 there, 2 none), 1 entries, 2 bytes
