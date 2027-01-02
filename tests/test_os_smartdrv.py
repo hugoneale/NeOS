@@ -19,7 +19,7 @@ def check(ok, what, detail=''):
     print(('PASS ' if ok else 'FAIL ') + what, flush=True)
     if not ok: fails.append(what); print(detail)
 def serial(): return open(SER, errors='replace').read() if os.path.exists(SER) else ''
-def said(): return re.findall(r'smart net: .*', serial())
+def said(): return re.findall(r'smart net: .*(?=\n)', serial())      # whole lines only: the last may be half written
 def wait(f, t):
     t0 = time.time()
     while time.time() - t0 < t:
@@ -66,7 +66,7 @@ try:
 
     flow.clear(); q = start(); unlock(q)
     q.typ(PW); q.press('ret')
-    t0 = time.time(); died = wait(lambda: [l for l in said() if 'ended in a trial' in l], 240); print('   found %.0f s after the password' % (time.time() - t0))
+    died = wait(lambda: [l for l in said() if 'ended in a trial' in l], 120)
     check(died and 'level %s ' % level in died[0], 'the next start finds the note, undoes that setting and refuses it', said())
     # first-time set-up, then the desktop
     q.wait_for('p1', 1, 120); time.sleep(8)
