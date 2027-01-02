@@ -83,7 +83,8 @@ try:
     check(until(q, 'x1', t=30), 'the Terminal read past the end of a buffer and its report was written')
     r = report(serial(1), 'program')
     check(bool(r) and r.get('program') == 'terminal' and r.get('exception', '').startswith('6 '), 'the check in the program stopped it', repr(r))
-    check(bool(r) and r.get('function') == 'term_past' and r.get('line') == line_of('prog/terminal.p', 'c = b[i * 100]'),
+    # term_past is short and is compiled in place in its caller, so the function is nsh_exec; the line is the one in term_past
+    check(bool(r) and r.get('function') == 'nsh_exec' and r.get('line') == line_of('prog/terminal.p', 'c = b[i * 100]'),
           'the report names the function and the line of its source (%s)' % (r or {}).get('line'), repr(r))
     q.press('ret', settle=5)                                     # Open again
     a = shot(q, 'report-1')

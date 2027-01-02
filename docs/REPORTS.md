@@ -46,8 +46,8 @@ program: terminal
 what happened: it ran an instruction that does not exist
 exception: 6 0x0
 at: 0x800001d605
-function: term_past
-line: prog/terminal.p:10
+function: nsh_exec
+line: prog/terminal.p:9
 ```
 
 Every check P-Type puts into a program (a place outside a buffer, a division by zero) has an end of its own, and P-Type notes for each
@@ -58,6 +58,8 @@ updated NeOS always has those of its own build; the code is the same bytes as wi
 is a report to write, and gives the memory back.
 
 * `it ran an instruction that does not exist` at such a place means that a check of the program stopped it on that line.
+* P-Type compiles a short function in place where it is called. `function:` is then the one around it, `line:` the line in the short
+  one: above, `nsh_exec` called `term_past`, and line 9 is in `term_past`.
 * A line in a file under `build/` is one that a script of the build wrote.
 * There is no line for an address outside the program (a jump to nowhere), for a driver from a package of its own (`kernel/mod.p`), and
   for a system built with a P-Type that does not know `map N lines`.
