@@ -259,8 +259,8 @@ def prog(apps, name, out):
     if 'tick' in have: o += ['fn app_tick win:i64', '  n = ticks_since()', '  for i 0 n', '    %s_tick(win)' % p, '  end', 'endfn']
     if 'frame' in have: o += ['fn app_frame win:i64', '  %s_frame(win)' % p, 'endfn']
     if 'open' in have: o += ['fn app_open win:i64 ino:i64', '  %s_open(win, ino)' % p, 'endfn']
-    bye = ['  %s_leave(win)' % p] if 'carry' in have: o += ['fn app_drag win:i64 id:i64', '  %s_carry(win, id)' % p, 'endfn']
-    if 'leave' in have else []
+    if 'carry' in have: o += ['fn app_drag win:i64 id:i64', '  %s_carry(win, id)' % p, 'endfn']
+    bye = ['  %s_leave(win)' % p] if 'leave' in have else []
     if 'kept' in have:
         o += ['fn app_tab win:i64 op:i64 s:i64 t:i64', '  kp_ev(win, op, s, t)', 'endfn', 'fn kp_app win:i64', '  %s_kept(win)' % p, 'endfn']
         bye += ['  kp_bye(win)']
