@@ -247,7 +247,6 @@ endfn
 
 ; a rounded ring of width 2 around a rectangle
 fn ux_ring x:i64 y:i64 w:i64 h:i64 col:i64
-  fb = static FB
   r = h / 2
   if r > 14
     r = 14
@@ -257,12 +256,27 @@ fn ux_ring x:i64 y:i64 w:i64 h:i64 col:i64
     gq_ring(col)
     ret
   end
+  if rp_on() != 0
+    k = rp_new(OP_RING, x - 1, y - 1, x + w + 1, y + h + 1)
+    rp_box(k, 0)
+    rp_arg(k, 5, col)
+    rp_seal(k, 6)
+    ret
+  end
+  ring_cpu(col)
+endfn
+fn ring_cpu col:i64
+  fb = static FB
+  x = fxget(FX_RX)
+  y = fxget(FX_RY)
+  w = fxget(FX_RW)
+  h = fxget(FX_RH)
   W = gget(G_W)
   H = gget(G_H)
-  x0 = clamp(x - 1, 0, W)
-  x1 = clamp(x + w + 1, 0, W)
-  y0 = clamp(y - 1, 0, H)
-  y1 = clamp(y + h + 1, 0, H)
+  x0 = clx(x - 1)
+  x1 = clx(x + w + 1)
+  y0 = cly(y - 1)
+  y1 = cly(y + h + 1)
   for py y0 y1
     for px x0 x1
       d = sdf(px, py)

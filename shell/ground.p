@@ -128,6 +128,17 @@ endfn
 fn gnd_under fb:buf row:i64 x:i64 y:i64 wh:i64
   w = wh >> 32
   h = wh & 0xffffffff
+  note = rp_on()
+  key = 0
+  at = (x << 48) ^ (y << 32) ^ w ^ (h << 16)
+  if note != 0
+    ; what stands there has not been painted yet: it was measured before, or it is painted now
+    key = rp_sum(x, y, w, h)
+    if rp_known(key, at) != 0
+      ret
+    end
+    rp_show(x, y, w, h)
+  end
   gnd_set(0xffffff, 0)
   cy = 0
   while cy < h
@@ -161,5 +172,8 @@ fn gnd_under fb:buf row:i64 x:i64 y:i64 wh:i64
       cx += 32
     end
     cy += 32
+  end
+  if note != 0
+    rp_learn(key, at)
   end
 endfn

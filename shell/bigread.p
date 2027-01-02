@@ -103,6 +103,7 @@ fn ud_lend_read pid:i64 s:i64 i:i64 off:i64 n:i64 -> i64 !hw
     ret 0
   end
   n = imin(n, LB_SIZE)
+  kv_file(pid, n)
   if vfs_big(i) == 0
     b = static LBD
     bo = s * LB_SIZE

@@ -426,7 +426,6 @@ fn apps_post fb:buf
       ret
     end
   end
-  total = gget(G_W) * gget(G_H)
   rm = b * 256 / 100
   gm = rm
   bm = rm
@@ -438,12 +437,34 @@ fn apps_post fb:buf
     gq_set(21, (rm << 18) | (gm << 9) | bm)
     ret
   end
-  for i 0 total
-    c = fb.u32[i]
-    r = ((c >> 16) & 255) * rm >> 8
-    g = ((c >> 8) & 255) * gm >> 8
-    bl = (c & 255) * bm >> 8
-    fb.u32[i] = (r << 16) | (g << 8) | bl
+  v = (rm << 18) | (gm << 9) | bm
+  if rp_on() != 0
+    k = rp_new(OP_POST, 0, 0, gget(G_W), gget(G_H))
+    rp_arg(k, 0, v)
+    rp_seal(k, 1)
+    ret
+  end
+  post_cpu(fb, v)
+endfn
+
+fn post_cpu fb:buf v:i64
+  W = gget(G_W)
+  rm = v >> 18
+  gm = (v >> 9) & 511
+  bm = v & 511
+  x0 = clx(0)
+  x1 = clx(W)
+  y0 = cly(0)
+  y1 = cly(gget(G_H))
+  for y y0 y1
+    o = y * W
+    for x x0 x1
+      c = fb.u32[o + x]
+      r = ((c >> 16) & 255) * rm >> 8
+      g = ((c >> 8) & 255) * gm >> 8
+      bl = (c & 255) * bm >> 8
+      fb.u32[o + x] = (r << 16) | (g << 8) | bl
+    end
   end
 endfn
 

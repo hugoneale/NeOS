@@ -105,8 +105,6 @@ endfn
 ; the picture at ofs in the asset memory (wh = width << 16 | height) with its top left corner at (x, y), in colour col:
 ; only what lies inside the limits (SHEETC 4..7) is painted
 fn sh_blit ofs:i64 x:i64 y:i64 wh:i64 col:i64
-  fb = static FB
-  a = static ASSETS
   c = static SHEETC
   w = wh >> 16
   h = wh & 65535
@@ -134,6 +132,29 @@ fn sh_blit ofs:i64 x:i64 y:i64 wh:i64 col:i64
     gq_put(k + 13, col)
     ret
   end
+  if rp_on() != 0
+    k = rp_new(OP_SHEET, x0, y0, x1, y1)
+    rp_arg(k, 0, ofs)
+    rp_arg(k, 1, (x << 32) | (y & 0xffffffff))
+    rp_arg(k, 2, wh)
+    rp_arg(k, 3, col)
+    rp_arg(k, 4, gq_get(26))
+    rp_seal(k, 5)
+    ret
+  end
+  clip_to(x0, y0, x1, y1)
+  sh_cpu(ofs, x, y, wh, col)
+  clip(0, 0, 0, 0)
+endfn
+; what of it lies in the clip
+fn sh_cpu ofs:i64 x:i64 y:i64 wh:i64 col:i64
+  fb = static FB
+  a = static ASSETS
+  w = wh >> 16
+  x0 = clx(x)
+  x1 = clx(x + w)
+  y0 = cly(y)
+  y1 = cly(y + (wh & 65535))
   gw = gget(G_W)
   for py y0 y1
     src = ofs + (py - y) * w - x

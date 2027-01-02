@@ -315,7 +315,11 @@ fn os_kernel_init !hw
   call pmm_init
   call vm_init
   ; the large buffers that are not part of the image (kernel/late.p): all RAM is mapped from here on
+  fr0 = call pmm_free_count
   call late_init
+  fr1 = call pmm_free_count
+  fr0 = sub fr0 fr1
+  call pq_late fr0
   call fw_init
   call heap_init
   call sched_init
@@ -347,6 +351,8 @@ fn os_kernel_init !hw
   ; the watcher of the services
   nte = fnaddr svc_thread
   t = call thread_create nte 0 1
+  ; the performance monitor (shell/perfmon.p)
+  call pq_start
 endfn
 
 fn main -> i64 !hw
@@ -670,6 +676,7 @@ fn os_sleep !hw
   for i 0 n
     st64 fb i 0
   end
+  call rp_spoil
   call present fb
   ; the pointer's place was left out (boot/cursor.p): it goes dark too
   call cur_mixed 256

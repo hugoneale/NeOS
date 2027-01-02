@@ -1432,6 +1432,10 @@ endfn
 ; draw the dynamic layer on top of the restored rectangle; sets R_* to what must be presented
 fn draw_dyn scr:i64 ph:i64 !hw
   call rect 0 0 0 0
+  if ne scr SC_NEOS
+    ; the frame is this screen's now: the desktop paints all of itself when it is back (shell/part.p)
+    call rp_spoil
+  end
   if lt scr SC_ENC
     n = call pw_len
     call rect 690 494 540 110
@@ -1478,11 +1482,17 @@ fn draw_dyn scr:i64 ph:i64 !hw
         ; the GPU reads the last frame's quads from this same memory: not a number may change until it has
         call gpu_idle
         call gq_begin
+        call prf_lap 0
         call shell_draw fb
+        call prf_lap 1
         call gq_end
       else
-        call shell_draw fb
+        call prf_lap 0
+        call shell_note fb
+        call prf_lap 1
+        call rp_end
       end
+      call prf_lap 2
       call rect 0 0 1920 1080
     end
   end
@@ -2579,6 +2589,7 @@ fn neboot_main -> i64 !hw
         end
       end
       call build_static scr
+      call rp_spoil
       if ne scr ls
         mk = add scr 65
         call putc mk
@@ -2720,6 +2731,7 @@ fn neboot_main -> i64 !hw
     if ne f 0
       now = call ms_now
       call rs_drew now dif
+      call prf_lap 3
     end
     r1 = rdtsc
     r1 = sub r1 r0

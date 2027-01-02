@@ -616,6 +616,16 @@ fn art g:i64 x:i64 y:i64 wh:i64 how:i64
     end
     ret
   end
+  if rp_on() != 0
+    k = rp_new(OP_ART, x, y, x + w, y + h)
+    rp_arg(k, 0, g)
+    rp_arg(k, 1, x)
+    rp_arg(k, 2, y)
+    rp_arg(k, 3, wh)
+    rp_arg(k, 4, how)
+    rp_seal(k, 5)
+    ret
+  end
   s = static GAR
   s.u64[0] = x
   s.u64[1] = y

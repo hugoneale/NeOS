@@ -229,7 +229,12 @@ fn fw_diff fb:buf sd:buf -> i64 !hw
     b = mul r hw
     lo = -1
     hi = 0
-    for i 0 hw
+    ; a row nobody painted is as it was
+    m = call rp_row r
+    if ne m 0
+      m = hw
+    end
+    for i 0 m
       k = add b i
       v = ld64 fb k
       o = ld64 sd k
@@ -249,6 +254,7 @@ fn fw_diff fb:buf sd:buf -> i64 !hw
       ch = 1
     end
   end
+  call rp_shown
   ret ch
 endfn
 

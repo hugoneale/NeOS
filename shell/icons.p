@@ -4,7 +4,6 @@
 static ICI 64
 ; a stroke between two points (x << 16 | y, in 1/16 px) of width w and colour col: wc = w << 32 | col
 fn ic_seg p:i64 q:i64 wc:i64
-  fb = static FB
   W = gget(G_W)
   H = gget(G_H)
   ax = p >> 16
@@ -12,7 +11,6 @@ fn ic_seg p:i64 q:i64 wc:i64
   bx = q >> 16
   by = q & 0xffff
   w = wc >> 32
-  col = wc & 0xffffff
   hw = w / 2
   lx = ax
   hx = bx
@@ -38,6 +36,29 @@ fn ic_seg p:i64 q:i64 wc:i64
     end
     ret
   end
+  if rp_on() != 0
+    k = rp_new(OP_SEG, x0, y0, x1, y1)
+    rp_arg(k, 0, p)
+    rp_arg(k, 1, q)
+    rp_arg(k, 2, wc)
+    rp_seal(k, 3)
+    ret
+  end
+  ic_seg_cpu(p, q, wc)
+endfn
+fn ic_seg_cpu p:i64 q:i64 wc:i64
+  fb = static FB
+  W = gget(G_W)
+  ax = p >> 16
+  ay = p & 0xffff
+  bx = q >> 16
+  by = q & 0xffff
+  hw = (wc >> 32) / 2
+  col = wc & 0xffffff
+  x0 = clx((imin(ax, bx) - hw) / 16 - 1)
+  x1 = clx((imax(ax, bx) + hw) / 16 + 2)
+  y0 = cly((imin(ay, by) - hw) / 16 - 1)
+  y1 = cly((imax(ay, by) + hw) / 16 + 2)
   dx = bx - ax
   dy = by - ay
   l2 = dx * dx + dy * dy + 1

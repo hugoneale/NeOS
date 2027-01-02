@@ -829,6 +829,7 @@ fn usrv_file pid:i64 -> i64 !hw
       else
         r = call vfs_write fd dat n
       end
+      call kv_file pid r
     end
   end
   cc = call vfs_close fd

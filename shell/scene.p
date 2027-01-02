@@ -391,6 +391,8 @@ endfn
 
 ; keep the wallpaper that was just worked out, if the next frame may want it, and lay it back
 fn sc_keep fb:buf
+  rp_spoil()
+  rps_set(8, 0)
   s = static SCENE
   d = static SCENEW
   if s.u64[21] == 0
@@ -412,6 +414,29 @@ endfn
 fn sc_fresh
   s = static SCENE
   s.u64[10] = 0
+endfn
+; the kept wallpaper, in the clip
+fn sc_lay fb:buf
+  d = static SCENEW
+  W = gget(G_W)
+  x0 = clx(0)
+  n = clx(W) - x0
+  y0 = cly(0)
+  y1 = cly(gget(G_H))
+  for y y0 y1
+    o = y * W + x0
+    if ((o | n) & 1) == 0
+      o = o >> 1
+      m = n >> 1
+      for i 0 m
+        fb.u64[o + i] = d.u64[o + i]
+      end
+    else
+      for i 0 n
+        fb.u32[o + i] = d.u32[o + i]
+      end
+    end
+  end
 endfn
 fn sc_back fb:buf
   d = static SCENEW

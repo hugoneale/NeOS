@@ -76,8 +76,35 @@ halts until the next tick, a key, the pointer or a program that asks for somethi
 | longer | 500 ms, and the soda stands still | a tenth |
 
 A program that draws is shown at once, so a film keeps its speed. A game that fills the screen has every picture. Where a graphics card
-draws, only the 16 ms hold. Each picture is still drawn whole; drawing only what changed is planned for 0.18.0.
-Test: `tests/test_os_rest.py`.
+draws, only the 16 ms hold. Test: `tests/test_os_rest.py`.
+
+## Only what changed
+
+Until NeOS 0.17.0 every picture was painted whole, though most change a hundredth of the screen. Now the processor paints only the parts
+that are another than in the last picture (`shell/part.p`). With a graphics card nothing is different: the card paints all of it.
+
+1. **The shell draws as always**, and each drawing function notes what it was asked instead of touching pixels, as it does for a card.
+2. **The screen is cut into tiles of 32 pixels.** Each tile keeps one number of 64 bits, made from every drawing that touches it, in
+   order, with its place, its colour and everything else it depends on. Glass also takes the numbers of the tiles round it, because its
+   blur reaches 31 pixels, and the place of the pointer where its edge shines.
+3. **A tile whose number is the one of the last picture is left alone.** In the others all drawings are painted again, cut to those tiles.
+   Under glass the tiles beside them are painted too, as far up as the glass, and get their finished pixels back.
+4. Only rows with a painted tile are compared with the screen and sent to it.
+
+The wallpaper is kept apart, with a count for each tile of how often it changed. The soda writes into it and only the tiles it moved in count.
+
+The result is the same to the bit. `tests/test_part.py` draws several hundred pictures both ways (windows, menus, themes, and random
+clicks and keys) and compares every pixel. In the simulator `~ 0` paints everything whole, `~ 2` paints the last picture once more from
+its list and counts the pixels that differ.
+
+For whoever adds to the desktop:
+
+- A new function that writes pixels notes itself (`rp_new`, `rp_arg`, `rp_seal`) and is painted from `rp_cut`, inside the clip (`clx`, `cly`),
+  or from `rp_whole` when it cannot be cut.
+- Everything the pixels depend on is an argument, or a count that grows when it changes: the serial of a picture, `rp_other` for small
+  pictures and painted backgrounds, `gq_forget` for sheets of letters.
+- Code outside the desktop that writes into `FB` calls `rp_spoil`, and the next picture is painted whole.
+- Code that reads `FB` while the desktop is drawn asks `rp_show` first (`shell/ground.p` does).
 
 ## How high things float
 

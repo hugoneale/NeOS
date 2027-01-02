@@ -232,6 +232,17 @@ fn pix_paint sz:i64 ox:i64 oy:i64 clip:i64 sxy:i64
     end
     ret
   end
+  if rp_on() != 0
+    k = rp_new(OP_PIX, x0, y0, x1, y1)
+    rp_arg(k, 0, sz)
+    rp_arg(k, 1, ox)
+    rp_arg(k, 2, oy)
+    rp_arg(k, 3, clip)
+    rp_arg(k, 4, sxy)
+    rp_arg(k, 5, pix_serial(sl))
+    rp_seal(k, 6)
+    ret
+  end
   if soft != 0
     pix_soft(sl, z, (ox << 32) | (oy & 0xffffffff), (x0 << 48) | (y0 << 32) | (x1 << 16) | y1, ((ax + sx) << 16) | (ay + sy), r)
     ret

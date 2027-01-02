@@ -96,6 +96,21 @@ fn sty r:i64 col:i64 a:i64
   call gset G_SA a
 endfn
 
+; the current shape, to be painted later (shell/part.p)
+fn note_fill col:i64 a:i64
+  x0 = call fxget FX_RX
+  y0 = call fxget FX_RY
+  x1 = call fxget FX_RW
+  x1 = add x1 x0
+  y1 = call fxget FX_RH
+  y1 = add y1 y0
+  k = call rp_new OP_FILL x0 y0 x1 y1
+  call rp_box k 0
+  call rp_arg k 5 col
+  call rp_arg k 6 a
+  call rp_seal k 7
+endfn
+
 fn disc fb:buf cx:i64 cy:i64 r:i64
   x = sub cx r
   y = sub cy r
@@ -108,7 +123,12 @@ fn disc fb:buf cx:i64 cy:i64 r:i64
     call gq_fill col a
     ret
   end
-  call fx_fill fb col a
+  note = call rp_on
+  if ne note 0
+    call note_fill col a
+    ret
+  end
+  call fill_cpu fb col a
 endfn
 
 fn flat fb:buf x:i64 y:i64 w:i64 h:i64
@@ -121,7 +141,12 @@ fn flat fb:buf x:i64 y:i64 w:i64 h:i64
     call gq_fill col a
     ret
   end
-  call fx_fill fb col a
+  note = call rp_on
+  if ne note 0
+    call note_fill col a
+    ret
+  end
+  call fill_cpu fb col a
 endfn
 
 ; ---------------------------------------------------------------- wallpaper: the liquid (liquid.p)
@@ -482,9 +507,11 @@ fn draw_windows fb:buf
     if eq best 0
       break
     end
+    call rps_set 16 best
     call draw_window fb best
     last = bz
   end
+  call rps_set 16 0
 endfn
 
 ; ---------------------------------------------------------------- top bar (macOS-style)
@@ -717,6 +744,11 @@ endfn
 
 ; ---------------------------------------------------------------- the frame
 fn shell_draw fb:buf
+  call shell_note fb
+  ; what changed since the last picture (shell/part.p)
+  call rp_end
+endfn
+fn shell_note fb:buf
   call screen_apply
   ; the films of arriving and leaving (shell/flow.p)
   call fl_arm
@@ -750,9 +782,11 @@ fn shell_draw fb:buf
   if eq st ST_DESK
     call th_capture
   end
+  call rp_begin
   gw = call gf_win
   if ne gw 0
     ; a game fills the screen: nothing else is painted, and nothing can be pressed
+    call rp_stop
     call ux_clear
     call cur_clear
     call gf_draw

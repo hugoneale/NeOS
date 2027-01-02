@@ -164,6 +164,7 @@ fn wall_lot ino:i64 W:i64 H:i64
   end
   st.u64[3] = y
   if y > y0
+    rp_other()
     if gq_on() != 0
       gq_up(GT_PAINT, (oy + y0) * 7680, oy + y0, (1920 << 16) | (y - y0), 7680)
     end

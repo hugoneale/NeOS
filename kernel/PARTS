@@ -33,6 +33,7 @@ heap.p
 hwrng.p
 sched.p
 fpu.p
+prfev.p
 proc.p
 usrv.p
 box.p

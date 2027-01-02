@@ -64,13 +64,26 @@ fn gv_set k:i64 v:i64
 endfn
 
 ; take the backdrop around the panel at quarter size into GLRAW, then a blurred copy into GLB
-fn gl_take fb:buf x:i64 y:i64 w:i64 h:i64
+fn gl_take fb:buf
+  x = gv(4)
+  y = gv(5)
+  w = gv(6)
+  h = gv(7)
   W = gget(G_W)
   H = gget(G_H)
   ox = x - GL_M
   oy = y - GL_M
   sw = (w + 2 * GL_M) / 4 + 2
   sh = (h + 2 * GL_M) / 4 + 2
+  ; only what the clip needs, and six small pixels more to each side, as far as the blur reaches
+  i0 = clamp((clx(x) - ox) / 4 - 6, 0, sw - 2)
+  i1 = clamp((clx(x + w) - ox) / 4 + 9, i0 + 2, sw)
+  j0 = clamp((cly(y) - oy) / 4 - 6, 0, sh - 2)
+  j1 = clamp((cly(y + h) - oy) / 4 + 9, j0 + 2, sh)
+  ox += i0 * 4
+  oy += j0 * 4
+  sw = i1 - i0
+  sh = j1 - j0
   gv_set(0, ox)
   gv_set(1, oy)
   gv_set(2, sw)
@@ -83,6 +96,11 @@ fn gl_take fb:buf x:i64 y:i64 w:i64 h:i64
   gf = static GLF
   keep = static GLCB
   base = k * (GL_SLOT / 4)
+  ; painted tile by tile (shell/part.p) a piece of glass is painted only when something behind it changed: no use for an old one
+  tiles = rps(14) | rps(2)
+  if tiles != 0
+    cells = GL_SLOT
+  end
   if cells <= GL_SLOT / 4
     if gc.u64[at] == x
       if gc.u64[at + 1] == y
@@ -160,10 +178,11 @@ fn gl_keep fb:buf x0:i64 y0:i64 x1:i64 y1:i64
   W = gget(G_W)
   H = gget(G_H)
   keep = static GLS
-  a0 = clamp(x0, 0, W)
-  a1 = clamp(x1, 0, W)
-  b0 = clamp(y0, 0, H)
-  b1 = clamp(y1, 0, H)
+  ; and no more than the clip's edge bends in
+  a0 = clamp(imax(x0, clx(0) - 8), 0, W)
+  a1 = clamp(imin(x1, clx(W) + 8), 0, W)
+  b0 = clamp(imax(y0, cly(0) - 8), 0, H)
+  b1 = clamp(imin(y1, cly(H) + 8), 0, H)
   for py b0 b1
     row = py * W
     for px a0 a1
@@ -325,6 +344,19 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
           gq_stone()
           ret
         end
+        if rp_on() != 0
+          fx_rect(x, y, w, h, r)
+          k = rp_new(OP_STONE, x, y, x + w, y + h)
+          rp_arg(k, 0, x)
+          rp_arg(k, 1, y)
+          rp_arg(k, 2, w)
+          rp_arg(k, 3, h)
+          rp_arg(k, 4, r)
+          rp_arg(k, 5, rps(9))
+          rp_seal(k, 6)
+          ret
+        end
+        fxset(FX_RR, r)
         theme_stone(fb, x, y, w, h)
         fx_rect(x, y, w, h, r)
         ret
@@ -338,17 +370,6 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
     glass_gpu(x, y, w, h, B)
     ret
   end
-  gl_keep(fb, x - B, y - B, x + w + B, y + B * 2)
-  gl_keep(fb, x - B, y + h - B * 2, x + w + B, y + h + B)
-  gl_keep(fb, x - B, y + B * 2, x + B * 2, y + h - B * 2)
-  gl_keep(fb, x + w - B * 2, y + B * 2, x + w + B, y + h - B * 2)
-  ; the rim of a round corner lies up to a third of the radius inside the box, so the corners are kept whole: without this the
-  ; rim there bent light from an older frame, which showed as grey flecks on a pale background
-  gl_keep(fb, x - B, y - B, x + r, y + r)
-  gl_keep(fb, x + w - r, y - B, x + w + B, y + r)
-  gl_keep(fb, x - B, y + h - r, x + r, y + h + B)
-  gl_keep(fb, x + w - r, y + h - r, x + w + B, y + h + B)
-  gl_take(fb, x, y, w, h)
   fx_rect(x, y, w, h, r)
   tint = fxget(FX_TINT)
   al = fxget(FX_ALPHA)
@@ -367,19 +388,72 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
     tint = fxget(FX_TINT)
     al = fxget(FX_ALPHA)
   end
+  gv_set(10, tint)
+  gv_set(11, al)
+  if rp_on() != 0
+    k = rp_new(OP_GLASS, x, y, x + w, y + h)
+    rp_arg(k, 0, x)
+    rp_arg(k, 1, y)
+    rp_arg(k, 2, w)
+    rp_arg(k, 3, h)
+    rp_arg(k, 4, r)
+    rp_arg(k, 5, B)
+    rp_arg(k, 6, tint)
+    rp_arg(k, 7, al)
+    rp_arg(k, 8, fxget(FX_TINT))
+    rp_arg(k, 9, fxget(FX_ALPHA))
+    rp_arg(k, 10, ss_get(S_DARK))
+    rp_glass(k, 11)
+    ret
+  end
+  glass_under(fb)
+  glass_body(fb)
+endfn
+; what is behind the glass in gv 4 to 11, as far as the clip shows it: sharp for the edge, and blurred
+fn glass_under fb:buf
+  x = gv(4)
+  y = gv(5)
+  w = gv(6)
+  h = gv(7)
+  r = gv(8)
+  B = gv(9)
+  gl_keep(fb, x - B, y - B, x + w + B, y + B * 2)
+  gl_keep(fb, x - B, y + h - B * 2, x + w + B, y + h + B)
+  gl_keep(fb, x - B, y + B * 2, x + B * 2, y + h - B * 2)
+  gl_keep(fb, x + w - B * 2, y + B * 2, x + w + B, y + h - B * 2)
+  ; the rim of a round corner lies up to a third of the radius inside the box, so the corners are kept whole: without this the
+  ; rim there bent light from an older frame, which showed as grey flecks on a pale background
+  gl_keep(fb, x - B, y - B, x + r, y + r)
+  gl_keep(fb, x + w - r, y - B, x + w + B, y + r)
+  gl_keep(fb, x - B, y + h - r, x + r, y + h + B)
+  gl_keep(fb, x + w - r, y + h - r, x + w + B, y + h + B)
+  gl_take(fb)
+endfn
+; the glass itself, in the clip
+fn glass_body fb:buf
+  W = gget(G_W)
+  x = gv(4)
+  y = gv(5)
+  w = gv(6)
+  h = gv(7)
+  r = gv(8)
+  B = gv(9)
+  tint = gv(10)
+  al = gv(11)
   b = static GLB
   ln = static GLL
   sw = gv(2)
   oy = gv(1)
   ox = gv(0)
-  off = x - ox
-  i0 = off / 4
-  i1 = (off + w) / 4 + 2
-  i1 = clamp(i1, i0, sw)
-  y0 = clamp(y, 0, H)
-  y1 = clamp(y + h, 0, H)
-  x0 = clamp(x, 0, W)
-  x1 = clamp(x + w, 0, W)
+  y0 = cly(y)
+  y1 = cly(y + h)
+  x0 = clx(x)
+  x1 = clx(x + w)
+  if x1 <= x0
+    ret
+  end
+  i0 = (x0 - ox) / 4
+  i1 = imin((x1 - ox) / 4 + 2, sw)
   edge = r
   if edge < B
     edge = B
@@ -571,6 +645,20 @@ fn glass_shadow fb:buf dy:i64 s:i64 a:i64
     gq_shadow(dy, s, a)
     ret
   end
+  if rp_on() != 0
+    x = fxget(FX_RX)
+    y = fxget(FX_RY)
+    k = rp_new(OP_SHADOW, x - s, y - s + dy, x + fxget(FX_RW) + s, y + fxget(FX_RH) + s + dy)
+    rp_box(k, 0)
+    rp_arg(k, 5, dy)
+    rp_arg(k, 6, s)
+    rp_arg(k, 7, a)
+    rp_seal(k, 8)
+    ret
+  end
+  shadow_cpu(fb, dy, s, a)
+endfn
+fn shadow_cpu fb:buf dy:i64 s:i64 a:i64
   W = gget(G_W)
   H = gget(G_H)
   rx = fxget(FX_RX)
@@ -578,10 +666,10 @@ fn glass_shadow fb:buf dy:i64 s:i64 a:i64
   rw = fxget(FX_RW)
   rh = fxget(FX_RH)
   rr = fxget(FX_RR)
-  x0 = clamp(rx - s, 0, W)
-  x1 = clamp(rx + rw + s, 0, W)
-  y0 = clamp(ry - s + dy, 0, H)
-  y1 = clamp(ry + rh + s + dy, 0, H)
+  x0 = clx(rx - s)
+  x1 = clx(rx + rw + s)
+  y0 = cly(ry - s + dy)
+  y1 = cly(ry + rh + s + dy)
   ; a row that lies n pixels beyond the middle of the corners (or beside the straight sides, n below 0) is as dark m pixels beyond it
   ; on the left as on the right, and the same all the way between: worked out once for all rows with the same n
   t = static GLA

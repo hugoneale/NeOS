@@ -14,7 +14,7 @@ static GQS 256
 ; 9 y, 10 height, 11 atlas full, 12 frame before kept, 13 water steps to run, 14 drops waiting, 15 quads left out,
 ; 16 the guesses for the glass were sent, 17 which small pictures were sent (a bit each), 19 0 until the sheet of pictures hears that the card has started anew, 20 share of the new frame,
 ; 21 brightness red green blue (0..256, 9 bits each), 22 atlas entries, 23 a GPU is in use (0 = the processor draws), 24 its kind,
-; 25 how far the lava's newest step is blended in (of 256)
+; 25 how far the lava's newest step is blended in (of 256), 26 how often pictures in the atlases were thrown away
 ; a command is 8 cells in GQC: kind and seven numbers
 const GC_DRAW 1
 const GC_GLASS 2
@@ -95,6 +95,7 @@ fn gq_forget
     gq_set(k, 0)
   end
   gq_set(22, 0)
+  gq_set(26, gq_get(26) + 1)
 endfn
 
 ; start noting a frame

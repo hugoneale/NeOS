@@ -38,3 +38,8 @@ UIMG
 TXB
 TSQ
 TKS
+# the list of a picture's drawings, and the pixels kept while a few are painted again (shell/part.p)
+RPO
+RPSV
+# a recording of the performance monitor: only while there is one (shell/perfmon.p)
+PQREC when asked

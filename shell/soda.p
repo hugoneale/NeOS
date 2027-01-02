@@ -142,9 +142,32 @@ fn sd_step ob:i64
 endfn
 
 ; one step of the strip's soda, along and across
+; what pushes at cell i is the same in all rows side by side, so it is worked out once: 0 to 511 along the strip, 512 to 1023 across
+static SDPU 8192
+fn sd_push n:i64
+  t = static SDT
+  z = static SDPU
+  sw = lv_sin(n * 15)
+  for i 0 SD_N
+    i1 = (i + 1) & 511
+    sa = t.u64[(SD_N + i) * 2]
+    sb = t.u64[(SD_N + i1) * 2]
+    s = (sa + sb) / 2
+    wave = lv_sin(i * 256 + n * 5)
+    surge = 10066 + sw * wave / 2778
+    ; the pump does not push evenly: here and there, for a moment, a little more or less. The soda carries that on as waves
+    ja = (hash((i >> 3), n >> 3) & 255) - 128
+    jb = (hash(((i >> 3) + 1 & 63), n >> 3) & 255) - 128
+    jog = ja + (jb - ja) * (i & 7) / 8
+    z.u64[i] = s * 629 / 256 + surge + jog * 1100
+    ja = (hash((i >> 3), (n >> 3) + 77) & 255) - 128
+    jb = (hash(((i >> 3) + 1 & 63), (n >> 3) + 77) & 255) - 128
+    jog = ja + (jb - ja) * (i & 7) / 8
+    z.u64[512 + i] = jog * 1000
+  end
+endfn
 fn sd_wide
   c = static SDC
-  t = static SDT
   d = static SDD
   u = static SDU
   v = static SDV
@@ -153,7 +176,8 @@ fn sd_wide
   m = static SDM
   n = c.u64[1]
   c.u64[1] = n + 1
-  sw = lv_sin(n * 15)
+  sd_push(n)
+  z = static SDPU
   for j 0 SD_NX
     o = j * 512
     cap = jt.u64[j * 2 + 1] * 9 / 10
@@ -166,16 +190,7 @@ fn sd_wide
       if hf > 1300
         ei = di + imax(di - cap, 0) * 4
         ej = dj + imax(dj - cap, 0) * 4
-        sa = t.u64[(SD_N + i) * 2]
-        sb = t.u64[(SD_N + i1) * 2]
-        s = (sa + sb) / 2
-        wave = lv_sin(i * 256 + n * 5)
-        surge = 10066 + sw * wave / 2778
-        ; the pump does not push evenly: here and there, for a moment, a little more or less. The soda carries that on as waves
-        ja = (hash((i >> 3), n >> 3) & 255) - 128
-        jb = (hash(((i >> 3) + 1 & 63), n >> 3) & 255) - 128
-        jog = ja + (jb - ja) * (i & 7) / 8
-        f8 = (ei - ej) * 10484 / 256 + s * 629 / 256 + surge + jog * 1100
+        f8 = (ei - ej) * 10484 / 256 + z.u64[i]
         qa = u.u64[o + i]
         qv = qa + hf * f8 / 16777216
         r = iabs(qv) * 65536 / hf
@@ -217,10 +232,7 @@ fn sd_wide
       hf = imax(fa + da, fb + db) - fm
       qv = 0
       if hf > 1300
-        ja = (hash((i >> 3), (n >> 3) + 77) & 255) - 128
-        jb = (hash(((i >> 3) + 1 & 63), (n >> 3) + 77) & 255) - 128
-        jog = ja + (jb - ja) * (i & 7) / 8
-        f8 = (ea - eb) * m.u64[i] * 24 / 256 + jog * 1000
+        f8 = (ea - eb) * m.u64[i] * 24 / 256 + z.u64[512 + i]
         qa = v.u64[o + i]
         qv = qa + hf * f8 / 16777216
         r = iabs(qv) * 65536 / hf

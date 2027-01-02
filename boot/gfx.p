@@ -39,6 +39,47 @@ fn gfx_h -> i64
   ret v
 endfn
 
+; painting is cut to the box x0 y0 up to x1 y1; four times 0: to the whole screen (shell/part.p paints a picture tile by tile)
+static CLP 32
+fn clip x0:i64 y0:i64 x1:i64 y1:i64
+  c = static CLP
+  st64 c 0 x0
+  st64 c 1 y0
+  st64 c 2 x1
+  st64 c 3 y1
+endfn
+; a column and a row, moved into what may be painted
+fn clx v:i64 -> i64
+  c = static CLP
+  hi = ld64 c 2
+  if eq hi 0
+    hi = call gfx_w
+  end
+  if gt v hi
+    v = hi
+  end
+  lo = ld64 c 0
+  if lt v lo
+    v = lo
+  end
+  ret v
+endfn
+fn cly v:i64 -> i64
+  c = static CLP
+  hi = ld64 c 3
+  if eq hi 0
+    hi = call gfx_h
+  end
+  if gt v hi
+    v = hi
+  end
+  lo = ld64 c 1
+  if lt v lo
+    v = lo
+  end
+  ret v
+endfn
+
 ; a font holds GLYPH_N letters (tools/mkassets.py). A byte past them, from a file that is no plain text, is drawn as "?":
 ; its place in the table would hold another table's bytes, and a size and place read from there can be anywhere in memory
 fn glyph_ok code:i64 -> i64
@@ -202,6 +243,9 @@ fn emo_pic i:i64 z:i64 -> i64
     end
     n = 0
     call gq_set 11 1
+    j = call gq_get 26
+    j = add j 1
+    call gq_set 26 j
   end
   st64 c 0 n
   v = add n 1
@@ -290,9 +334,6 @@ fn letter_adv fnt:i64 g:i64 -> i64
 endfn
 
 fn glyph fnt:i64 code:i64 x:i64 y:i64 col:i64 -> i64
-  gw = call gfx_w
-  gh = call gfx_h
-  fb = static FB
   a = static ASSETS
   r = call glyph_ok code
   r = mul r 16
@@ -316,37 +357,69 @@ fn glyph fnt:i64 code:i64 x:i64 y:i64 col:i64 -> i64
   adv = ld16 a q
   x0 = add x bx
   y0 = add y by
+  wh = shl w 16
+  wh = or wh h
   gpu = call gq_on
   if ne gpu 0
-    wh = shl w 16
-    wh = or wh h
     call gq_glyph off x0 y0 wh col
     ret adv
   end
-  for j 0 h
-    yy = add y0 j
-    if ult yy gh
-      row = mul yy gw
-      src = mul j w
-      src = add src off
-      for i 0 w
-        k = add src i
-        c = ld8 a k
-        if ne c 0
-          xx = add x0 i
-          if ult xx gw
-            p = add row xx
-            d = ld32 fb p
-            c2 = shr c 7
-            c = add c c2
-            d = call mix d col c
-            st32 fb p d
-          end
-        end
+  note = call rp_on
+  if ne note 0
+    x1 = add x0 w
+    y1 = add y0 h
+    k = call rp_new OP_GLYPH x0 y0 x1 y1
+    call rp_arg k 0 off
+    x0 = shl x0 32
+    y0 = and y0 0xffffffff
+    x0 = or x0 y0
+    call rp_arg k 1 x0
+    call rp_arg k 2 wh
+    call rp_arg k 3 col
+    call rp_seal k 4
+    ret adv
+  end
+  call glyph_cpu off x0 y0 wh col
+  ret adv
+endfn
+; the strengths at off in the pack, wh = width << 16 | height, in colour col
+fn glyph_cpu off:i64 x0:i64 y0:i64 wh:i64 col:i64
+  gw = call gfx_w
+  fb = static FB
+  a = static ASSETS
+  w = shr wh 16
+  h = and wh 65535
+  r0 = call cly y0
+  t = add y0 h
+  r1 = call cly t
+  c0 = call clx x0
+  t = add x0 w
+  c1 = call clx t
+  n = sub c1 c0
+  if le n 0
+    ret
+  end
+  for y r0 r1
+    row = mul y gw
+    row = add row c0
+    src = sub y y0
+    src = mul src w
+    src = add src off
+    src = add src c0
+    src = sub src x0
+    for i 0 n
+      k = add src i
+      c = ld8 a k
+      if ne c 0
+        p = add row i
+        d = ld32 fb p
+        c2 = shr c 7
+        c = add c c2
+        d = call mix d col c
+        st32 fb p d
       end
     end
   end
-  ret adv
 endfn
 
 fn glyph_adv fnt:i64 code:i64 -> i64
@@ -426,37 +499,68 @@ endfn
 
 ; ---- images: premultiplied 0xAARRGGBB, global alpha ga 0..256
 fn img ofs:i64 x:i64 y:i64 w:i64 h:i64 ga:i64
+  wh = shl w 16
+  wh = or wh h
   gpu = call gq_on
   if ne gpu 0
-    wh = shl w 16
-    wh = or wh h
     call gq_image ofs x y wh ga
     ret
   end
+  note = call rp_on
+  if ne note 0
+    x1 = add x w
+    y1 = add y h
+    k = call rp_new OP_IMG x y x1 y1
+    call rp_arg k 0 ofs
+    x = shl x 32
+    y = and y 0xffffffff
+    x = or x y
+    call rp_arg k 1 x
+    call rp_arg k 2 wh
+    call rp_arg k 3 ga
+    ; an emoji's place may hold another one by now
+    n = 0
+    if ge ofs A_EMOC
+      n = call gq_get 26
+    end
+    call rp_arg k 4 n
+    call rp_seal k 5
+    ret
+  end
+  call img_cpu ofs x y w h ga
+endfn
+fn img_cpu ofs:i64 x:i64 y:i64 w:i64 h:i64 ga:i64
   gw = call gfx_w
-  gh = call gfx_h
   fb = static FB
   a = static ASSETS
   base = shr ofs 2
-  for j 0 h
-    yy = add y j
-    if ult yy gh
-      row = mul yy gw
-      src = mul j w
-      src = add src base
-      for i 0 w
-        k = add src i
-        s = ld32 a k
-        al = shr s 24
-        if ne al 0
-          xx = add x i
-          if ult xx gw
-            p = add row xx
-            d = ld32 fb p
-            d = call blend_pm d s ga
-            st32 fb p d
-          end
-        end
+  r0 = call cly y
+  t = add y h
+  r1 = call cly t
+  c0 = call clx x
+  t = add x w
+  c1 = call clx t
+  n = sub c1 c0
+  if le n 0
+    ret
+  end
+  for yy r0 r1
+    row = mul yy gw
+    row = add row c0
+    src = sub yy y
+    src = mul src w
+    src = add src base
+    src = add src c0
+    src = sub src x
+    for i 0 n
+      k = add src i
+      s = ld32 a k
+      al = shr s 24
+      if ne al 0
+        p = add row i
+        d = ld32 fb p
+        d = call blend_pm d s ga
+        st32 fb p d
       end
     end
   end
@@ -504,6 +608,62 @@ fn blend_pm d:i64 s:i64 ga:i64 -> i64
 endfn
 
 ; ---- shapes
+; lib/fx.p's fx_fill, cut to the clip: the current shape in colour col at opacity a (0..256)
+fn fill_cpu fb:buf col:i64 a:i64
+  v = static FXV
+  W = ld64 v FX_W
+  rx = ld64 v FX_RX
+  x0 = call clx rx
+  rw = ld64 v FX_RW
+  t = add rx rw
+  x1 = call clx t
+  rr = ld64 v FX_RR
+  t = sub t rr
+  lo = add rx rr
+  lo = call clamp lo x0 x1
+  hi = call clamp t lo x1
+  ry = ld64 v FX_RY
+  rh = ld64 v FX_RH
+  y0 = call cly ry
+  n = add ry rh
+  y1 = call cly n
+  ca = shl a 24
+  col = and col 0xffffff
+  ca = or ca col
+  for y y0 y1
+    i = mul y W
+    n = sub y ry
+    t = sub n rh
+    t = add t rr
+    n = sub rr n
+    n = sub n 1
+    if gt t n
+      n = t
+    end
+    if lt n 0
+      i = add i x0
+      t = sub x1 x0
+      call fx_blend fb i t col a
+    else
+      t = shl lo 16
+      t = or t x0
+      call fx_arc fb y n t ca
+      t = shl x1 16
+      t = or t hi
+      call fx_arc fb y n t ca
+      i = add i lo
+      t = mul n 16
+      t = add t 8
+      n = mul rr 16
+      t = sub t n
+      n = call cover t
+      n = mul n a
+      n = shr n 8
+      t = sub hi lo
+      call fx_blend fb i t col n
+    end
+  end
+endfn
 fn rr x:i64 y:i64 w:i64 h:i64 r:i64 ca:i64
   gw = call gfx_w
   gh = call gfx_h

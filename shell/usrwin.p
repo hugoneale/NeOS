@@ -629,7 +629,9 @@ fn uw_tick !hw
         n = call uv_get p UV_A2
         o = shl p 12
         dat = slice rqd o 4096
+        call kv_who p
         r = call ud_call p op dat n
+        call kv_who 0
       end
       if uge nr SYS_OPEN
         if ule nr SYS_FSIZE

@@ -194,7 +194,12 @@ fn present_diff fb:buf shadow:buf -> i64 !hw
     pa = shr a 1
     pb = add b 1
     pb = shr pb 1
-    for i 0 hw
+    ; a row nobody painted is as it was
+    m = call rp_row y
+    if ne m 0
+      m = hw
+    end
+    for i 0 m
       k = add row i
       v = ld64 fb k
       o = ld64 shadow k
@@ -223,6 +228,7 @@ fn present_diff fb:buf shadow:buf -> i64 !hw
       end
     end
   end
+  call rp_shown
   ret r
 endfn
 

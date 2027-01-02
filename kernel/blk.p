@@ -138,6 +138,21 @@ endfn
 
 ; read or write n sectors of 512 bytes at lba; b must hold 512*n bytes. 0 on success, nonzero on error
 fn blk_rw d:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
+  t0 = rdtsc
+  r = call blk_rw_do d wr lba n b
+  t1 = rdtsc
+  t1 = sub t1 t0
+  call kv_add PV_BUSY t1
+  call kv_add PV_REQ 1
+  if eq r 0
+    k = add PV_RD wr
+    v = shl n 9
+    call kv_add k v
+  end
+  ret r
+endfn
+
+fn blk_rw_do d:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
   sec = call blk_sectors d
   e = add lba n
   if ugt e sec

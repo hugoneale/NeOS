@@ -83,6 +83,7 @@ fn th_take id:i64
       b.u32[(cy + py) * 1080 + cx + px] = mix(a, c, 128)
     end
   end
+  rp_other()
   s = static WTS
   s.u64[id] = (tw << 16) | th
   d = static WTD
@@ -94,6 +95,8 @@ fn th_capture
     ret
   end
   ov_set(10, 0)
+  ; the windows are painted into the frame one by one
+  rp_spoil()
   g = gq_on()
   gq_set(0, 0)
   n = ux_mark()
@@ -118,6 +121,8 @@ fn th_draw id:i64 x:i64 y:i64 bw:i64 bh:i64
   if t == 0
     ret
   end
+  bx0 = x
+  by0 = y
   tw = t >> 16
   th = t & 0xffff
   dw = bw
@@ -144,6 +149,17 @@ fn th_draw id:i64 x:i64 y:i64 bw:i64 bh:i64
       gq_up(GT_THUMB, (cy * 1080 + cx) * 4, (cx << 16) | cy, t, 4320)
     end
     gq_winthumb(cx, cy, tw * 1024 / dw)
+    ret
+  end
+  if rp_on() != 0
+    k = rp_new(OP_WIN, x, y, x + dw, y + dh)
+    rp_arg(k, 0, id)
+    rp_arg(k, 1, bx0)
+    rp_arg(k, 2, by0)
+    rp_arg(k, 3, bw)
+    rp_arg(k, 4, bh)
+    rp_arg(k, 5, rps(9))
+    rp_seal(k, 6)
     ret
   end
   fb = static FB

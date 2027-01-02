@@ -164,21 +164,40 @@ fn snap_rect x:i64 y:i64 w:i64 h:i64
     call gq_snap x y w h
     ret
   end
+  note = call rp_on
+  if ne note 0
+    call rp_snap x y w h
+    ret
+  end
+  call clip_pair x y w h
+  call snap_cpu
+  call clip 0 0 0 0
+endfn
+; the clip at a box inside the screen, whole pairs of pixels wide
+fn clip_pair x:i64 y:i64 w:i64 h:i64
+  x1 = add x w
+  x1 = add x1 1
+  x1 = and x1 -2
+  x0 = and x -2
+  y1 = add y h
+  call clip_to x0 y x1 y1
+endfn
+fn snap_cpu
   fb = static FB
   sn = static SNAP
-  x0 = and x -2
-  w0 = add x w
-  w0 = add w0 1
-  w0 = and w0 -2
-  w0 = sub w0 x0
-  w0 = shr w0 1
+  c = static CLP
+  x0 = ld64 c 0
+  n = ld64 c 2
+  n = sub n x0
+  n = shr n 1
+  y0 = ld64 c 1
+  y1 = ld64 c 3
   fw = call gget G_W
-  for j 0 h
-    yy = add y j
-    row = mul yy fw
+  for y y0 y1
+    row = mul y fw
     row = add row x0
     row = shr row 1
-    for i 0 w0
+    for i 0 n
       k = add row i
       v = ld64 fb k
       st64 sn k v
@@ -193,21 +212,31 @@ fn blend_rect x:i64 y:i64 w:i64 h:i64 al:i64
     call gq_blend x y w h al
     ret
   end
+  note = call rp_on
+  if ne note 0
+    call rp_blend x y w h al
+    ret
+  end
+  call clip_pair x y w h
+  call blend_cpu al
+  call clip 0 0 0 0
+endfn
+fn blend_cpu al:i64
   fb = static FB
   sn = static SNAP
-  x0 = and x -2
-  w0 = add x w
-  w0 = add w0 1
-  w0 = and w0 -2
-  w0 = sub w0 x0
-  w0 = shr w0 1
+  c = static CLP
+  x0 = ld64 c 0
+  n = ld64 c 2
+  n = sub n x0
+  n = shr n 1
+  y0 = ld64 c 1
+  y1 = ld64 c 3
   fw = call gget G_W
-  for j 0 h
-    yy = add y j
-    row = mul yy fw
+  for y y0 y1
+    row = mul y fw
     row = add row x0
     row = shr row 1
-    for i 0 w0
+    for i 0 n
       k = add row i
       a = ld64 sn k
       b = ld64 fb k
@@ -317,6 +346,10 @@ fn xfade_keep
     v = ld64 fb i
     st64 old i v
   end
+  ; a fade from this frame is another one than the last
+  n = call rps 10
+  n = add n 1
+  call rps_set 10 n
   call mo_set mo.scr_a 0
 endfn
 
@@ -372,6 +405,30 @@ fn xfade_busy -> i64
   ret r
 endfn
 
+; the same for the clip alone
+fn xfade_cpu a:i64
+  fb = static FB
+  old = static XOLD
+  c = static CLP
+  x0 = ld64 c 0
+  n = ld64 c 2
+  n = sub n x0
+  y0 = ld64 c 1
+  y1 = ld64 c 3
+  w = call gget G_W
+  for y y0 y1
+    row = mul y w
+    row = add row x0
+    for i 0 n
+      k = add row i
+      o = ld32 old k
+      v = ld32 fb k
+      v = call blend2 o v a
+      st32 fb k v
+    end
+  end
+endfn
+
 ; blend the kept frame into the finished new frame (the shell redraws every frame, so doing it in place is safe)
 fn xfade_apply
   a = call xfade_alpha
@@ -381,6 +438,17 @@ fn xfade_apply
   gpu = call gq_on
   if ne gpu 0
     call gq_set 20 a
+    ret
+  end
+  note = call rp_on
+  if ne note 0
+    w = call gget G_W
+    h = call gget G_H
+    k = call rp_new OP_FADE 0 0 w h
+    call rp_arg k 0 a
+    n = call rps 10
+    call rp_arg k 1 n
+    call rp_seal k 2
     ret
   end
   fb = static FB

@@ -199,6 +199,9 @@ endfn
 
 ; an exception: breakpoints are reported and resumed, everything else is fatal with a panic bundle
 fn exc_handle vec:i64 fa:i64 !hw
+  if eq vec 14
+    call kv_add PV_FAULT 1
+  end
   if eq vec 3
     call kst_inc 1
     ret
@@ -258,6 +261,9 @@ fn vec_dispatch2 vec:i64 fa:i64 !hw
   if eq vec FPU_VEC
     call fpu_ret fa
     ret
+  end
+  if ne vec 0x81
+    call kv_add PV_IRQ 1
   end
   if ult vec 48
     call irq_handle vec fa

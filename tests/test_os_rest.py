@@ -19,9 +19,7 @@ def check(ok, what):
 q = Q(DISK, kernel='build/neos-os.bin', mem='1024', extra=['-smp', '4', '-accel', 'tcg,thread=multi', '-nic', 'none'])
 def used():
     """seconds of processor time of QEMU so far, all its threads"""
-    n = 0
-    for p in glob.glob('/proc/%d/task/*/stat' % q.p.pid):
-        f = open(p).read().rsplit(')', 1)[1].split(); n += int(f[11]) + int(f[12])
+    f = open('/proc/%d/stat' % q.p.pid).read().rsplit(')', 1)[1].split(); n = int(f[11]) + int(f[12])      # those that ended too
     return n / os.sysconf('SC_CLK_TCK')
 def share(seconds):
     a, n, t = used(), q.count('.'), time.time(); time.sleep(seconds); d = time.time() - t

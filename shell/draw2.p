@@ -5,9 +5,6 @@
 ; a line through the values in v (0..mx) in the box, over a fill that fades to nothing at the bottom.
 ; whc = w << 40 | h << 24 | colour, nm = how many values << 40 | mx: P-Type calls take 6 argument slots
 fn spark x:i64 y:i64 whc:i64 v:buf64 nm:i64
-  fb = static FB
-  W = gget(G_W)
-  H = gget(G_H)
   w = whc >> 40
   h = (whc >> 24) & 65535
   col = whc & 0xffffff
@@ -20,9 +17,33 @@ fn spark x:i64 y:i64 whc:i64 v:buf64 nm:i64
     gq_spark(x, y, whc, v, nm)
     ret
   end
+  if rp_on() != 0
+    k = rp_new(OP_SPARK, x, y, x + w, y + h)
+    rp_arg(k, 0, x)
+    rp_arg(k, 1, y)
+    rp_arg(k, 2, whc)
+    rp_arg(k, 3, nm)
+    rp_values(k, 4, v, n)
+    rp_seal(k, 5)
+    ret
+  end
+  spark_cpu(x, y, whc, v, nm)
+endfn
+fn spark_cpu x:i64 y:i64 whc:i64 v:buf64 nm:i64
+  fb = static FB
+  W = gget(G_W)
+  w = whc >> 40
+  h = (whc >> 24) & 65535
+  col = whc & 0xffffff
+  n = nm >> 40
+  mx = imax(nm & 0xffffffffff, 1)
+  cx0 = clx(x)
+  cx1 = clx(x + w)
+  cy0 = cly(y)
+  cy1 = cly(y + h)
   for px 0 w
-    if x + px >= 0
-      if x + px < W
+    if x + px >= cx0
+      if x + px < cx1
         ; the value here, between its two neighbours, eased so the line has no corners; ty is its height in 1/16 px
         t = px * (n - 1) * 256 / imax(w - 1, 1)
         i = imin(t >> 8, n - 2)
@@ -34,8 +55,8 @@ fn spark x:i64 y:i64 whc:i64 v:buf64 nm:i64
         ty = (h - 2) * 16 - val * (h - 4) / mx / 16
         for py 0 h
           yy = y + py
-          if yy >= 0
-            if yy < H
+          if yy >= cy0
+            if yy < cy1
               d = py * 16 + 8 - ty
               al = 0
               if d > 0
@@ -61,9 +82,6 @@ endfn
 
 ; light round the outside of a rounded box. rs = radius << 16 | reach, ca = opacity << 24 | colour
 fn halo x:i64 y:i64 w:i64 h:i64 rs:i64 ca:i64
-  fb = static FB
-  W = gget(G_W)
-  H = gget(G_H)
   s = rs & 65535
   col = ca & 0xffffff
   a = ca >> 24
@@ -72,10 +90,28 @@ fn halo x:i64 y:i64 w:i64 h:i64 rs:i64 ca:i64
     gq_halo(s, col, a)
     ret
   end
-  y0 = clamp(y - s, 0, H)
-  y1 = clamp(y + h + s, 0, H)
-  x0 = clamp(x - s, 0, W)
-  x1 = clamp(x + w + s, 0, W)
+  if rp_on() != 0
+    k = rp_new(OP_HALO, x - s, y - s, x + w + s, y + h + s)
+    rp_box(k, 0)
+    rp_arg(k, 5, s)
+    rp_arg(k, 6, col)
+    rp_arg(k, 7, a)
+    rp_seal(k, 8)
+    ret
+  end
+  halo_cpu(s, col, a)
+endfn
+fn halo_cpu s:i64 col:i64 a:i64
+  fb = static FB
+  W = gget(G_W)
+  x = fxget(FX_RX)
+  y = fxget(FX_RY)
+  w = fxget(FX_RW)
+  h = fxget(FX_RH)
+  y0 = cly(y - s)
+  y1 = cly(y + h + s)
+  x0 = clx(x - s)
+  x1 = clx(x + w + s)
   for py y0 y1
     px = x0
     while px < x1
@@ -104,21 +140,36 @@ endfn
 ; a rounded box that runs from one colour at the left to another at the right. ra = radius << 16 | opacity 0..256,
 ; cc = right colour << 24 | left colour
 fn grad x:i64 y:i64 w:i64 h:i64 ra:i64 cc:i64
-  fb = static FB
   c1 = cc & 0xffffff
   c2 = cc >> 24
   a = ra & 65535
-  W = gget(G_W)
-  H = gget(G_H)
   fx_rect(x, y, w, h, ra >> 16)
   if gq_on() != 0
     gq_grad(c1, c2, a)
     ret
   end
-  y0 = clamp(y, 0, H)
-  y1 = clamp(y + h, 0, H)
-  x0 = clamp(x, 0, W)
-  x1 = clamp(x + w, 0, W)
+  if rp_on() != 0
+    k = rp_new(OP_GRAD, x, y, x + w, y + h)
+    rp_box(k, 0)
+    rp_arg(k, 5, c1)
+    rp_arg(k, 6, c2)
+    rp_arg(k, 7, a)
+    rp_seal(k, 8)
+    ret
+  end
+  grad_cpu(c1, c2, a)
+endfn
+fn grad_cpu c1:i64 c2:i64 a:i64
+  fb = static FB
+  W = gget(G_W)
+  x = fxget(FX_RX)
+  y = fxget(FX_RY)
+  w = fxget(FX_RW)
+  h = fxget(FX_RH)
+  y0 = cly(y)
+  y1 = cly(y + h)
+  x0 = clx(x)
+  x1 = clx(x + w)
   for py y0 y1
     for px x0 x1
       cv = clamp(8 - sdf(px, py), 0, 16) * a / 16
@@ -130,17 +181,34 @@ fn grad x:i64 y:i64 w:i64 h:i64 ra:i64 cc:i64
   end
 endfn
 
+; one colour over the whole clip; clip_to sets that from a box, inside the screen
+fn tint_cpu fb:buf col:i64 a:i64
+  W = gget(G_W)
+  c = static CLP
+  x0 = c.u64[0]
+  n = c.u64[2] - x0
+  y0 = c.u64[1]
+  y1 = c.u64[3]
+  for py y0 y1
+    gl_tint(fb, py * W + x0, n, col, a)
+  end
+endfn
+fn clip_to x0:i64 y0:i64 x1:i64 y1:i64
+  x0 = clamp(x0, 0, gget(G_W))
+  y0 = clamp(y0, 0, gget(G_H))
+  clip(x0, y0, clamp(x1, x0, gget(G_W)), clamp(y1, y0, gget(G_H)))
+endfn
+
 ; ---------------------------------------------------------------- depth (docs/DESIGN.md, section 9)
 ; a veil: one colour that grows stronger or weaker from the top to the bottom of a rounded box. ca = opacity at the top << 40 |
 ; opacity at the bottom << 24 | colour. Rows of the same strength go out as one strip, so the graphics card needs few of them
 fn veil x:i64 y:i64 w:i64 h:i64 r:i64 ca:i64
   fb = static FB
-  W = gget(G_W)
-  H = gget(G_H)
   col = ca & 0xffffff
   a0 = ca >> 40
   a1 = (ca >> 24) & 0xffff
   gpu = gq_on()
+  note = rp_on()
   i = 0
   while i < h
     al = a0 + (a1 - a0) * i / imax(h - 1, 1)
@@ -164,13 +232,15 @@ fn veil x:i64 y:i64 w:i64 h:i64 r:i64 ca:i64
         fx_rect(x + cut, y + i, w - 2 * cut, n, 0)
         gq_fill(col, al)
       else
-        x0 = clamp(x + cut, 0, W)
-        x1 = clamp(x + w - cut, 0, W)
-        y0 = clamp(y + i, 0, H)
-        y1 = clamp(y + i + n, 0, H)
-        for py y0 y1
-          o = py * W
-          gl_tint(fb, o + x0, x1 - x0, col, al)
+        if note != 0
+          k = rp_new(OP_TINT, x + cut, y + i, x + w - cut, y + i + n)
+          rp_arg(k, 0, col)
+          rp_arg(k, 1, al)
+          rp_seal(k, 2)
+        else
+          clip_to(x + cut, y + i, x + w - cut, y + i + n)
+          tint_cpu(fb, col, al)
+          clip(0, 0, 0, 0)
         end
       end
     end
@@ -244,12 +314,11 @@ endfn
 ; the same from left to right over a plain box: strong where words stand, nothing where the picture should be seen
 fn veil_side x:i64 y:i64 w:i64 h:i64 ca:i64
   fb = static FB
-  W = gget(G_W)
-  H = gget(G_H)
   col = ca & 0xffffff
   a0 = ca >> 40
   a1 = (ca >> 24) & 0xffff
   gpu = gq_on()
+  note = rp_on()
   i = 0
   while i < w
     al = a0 + (a1 - a0) * i / imax(w - 1, 1)
@@ -265,15 +334,15 @@ fn veil_side x:i64 y:i64 w:i64 h:i64 ca:i64
         fx_rect(x + i, y, n, h, 0)
         gq_fill(col, al)
       else
-        x0 = clamp(x + i, 0, W)
-        x1 = clamp(x + i + n, 0, W)
-        y0 = clamp(y, 0, H)
-        y1 = clamp(y + h, 0, H)
-        for py y0 y1
-          o = py * W
-          for px x0 x1
-            fb.u32[o + px] = mix(fb.u32[o + px], col, al)
-          end
+        if note != 0
+          k = rp_new(OP_TINT, x + i, y, x + i + n, y + h)
+          rp_arg(k, 0, col)
+          rp_arg(k, 1, al)
+          rp_seal(k, 2)
+        else
+          clip_to(x + i, y, x + i + n, y + h)
+          tint_cpu(fb, col, al)
+          clip(0, 0, 0, 0)
         end
       end
     end

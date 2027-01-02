@@ -645,6 +645,41 @@ endfn
 ; the lamp on the screen. A new picture of it is worked out only when shell/scene.p says one is due; otherwise the last one is laid
 ; back
 fn lv_draw fb:buf ms:i64
+  if rp_on() != 0
+    ; into the kept wallpaper, which then knows where it is another (shell/part.p)
+    new = 0
+    cv = static LVC
+    first = 1
+    if cv.u64[0] != 0
+      if cv.u64[14] == cv.u64[15]
+        ; only the soda moves: the room behind it is the one of the last picture
+        first = 0
+      end
+    end
+    if sc_due(ms) != 0
+      new = lv_work(ms)
+      if sc_get(21) != 0
+        sc_mark()
+      else
+        sc_fresh()
+      end
+    end
+    m = static LVM
+    H = gget(G_H)
+    o = (1080 - H) / 2 * 1920 + (1920 - gget(G_W)) / 2
+    lamp = 0
+    if o == 0
+      lamp = 1 - first
+    end
+    if rp_from(1) != 0
+      rp_take(m, 1920, o, 0, H)
+    else
+      if new != 0
+        rp_take_at(m, 1920, o, H, lamp)
+      end
+    end
+    ret
+  end
   if sc_due(ms) != 0
     lv_paint(fb, ms)
     sc_keep(fb)
@@ -788,7 +823,11 @@ fn lv_span o:i64 span:i64 q:i64
           v = lv_over(v, lit)
         end
       end
-      v = mix(dry.u32[o + x] & 0xffffff, v & 0xffffff, wet)
+      if wet == 0
+        v = dry.u32[o + x]
+      else
+        v = mix(dry.u32[o + x] & 0xffffff, v & 0xffffff, wet)
+      end
     end
     m.u32[o + x] = v & 0xffffff
   end

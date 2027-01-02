@@ -283,6 +283,7 @@ fn proc_create_img n:i64 aff:i64 -> i64 !hw
         call tset th T_PROC pid
         call pset pid P_TID th
         call usrv_reset pid
+        call kv_proc 1 pid 0
         call thread_start th
       end
     end
@@ -316,6 +317,7 @@ fn proc_kill pid:i64 code:i64 !hw
       if ne b 0
         call pset pid P_KILL code
       else
+        call kv_proc 2 pid code
         call pset pid P_EXIT code
         call pset pid P_STATE PS_DONE
         call umsg_end pid
@@ -380,6 +382,7 @@ fn proc_wait pid:i64 ticks:i64 -> i64 !hw
 endfn
 
 fn proc_end pid:i64 code:i64 fa:i64 !hw
+  call kv_proc 2 pid code
   call pset pid P_EXIT code
   call pset pid P_STATE PS_DONE
   call umsg_end pid
@@ -626,6 +629,7 @@ fn syscall_dispatch fa:i64 !hw
     ret
   end
   call pset pid P_NR nr
+  call kv_call pid
   a1 = ld64 f 8
   a2 = ld64 f 9
   a3 = ld64 f 12

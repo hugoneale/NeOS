@@ -316,6 +316,7 @@ fn thumb_make i:i64 ino:i64 -> i64
   end
   k.u64[o + 2] = 1
   gq_thumb_new(i)
+  rp_other()
   ret 1
 endfn
 
@@ -324,6 +325,15 @@ fn thumb_draw i:i64 x:i64 y:i64 -> i64
   fx_rect(x, y, 116, 104, 8)
   if gq_on() != 0
     gq_thumb(i)
+    ret 1
+  end
+  if rp_on() != 0
+    k = rp_new(OP_THUMB, x, y, x + 116, y + 104)
+    rp_arg(k, 0, i)
+    rp_arg(k, 1, x)
+    rp_arg(k, 2, y)
+    rp_arg(k, 3, rps(9))
+    rp_seal(k, 4)
     ret 1
   end
   fb = static FB

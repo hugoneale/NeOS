@@ -438,7 +438,15 @@ fn dkf_to_drive i:i64 -> i64 !hw
 endfn
 
 ; ---------------------------------------------------------------- what a program asks (prog/desk.txt)
+; the bytes are counted for the program that asked (kernel/prfev.p)
 fn dkf_rd i:i64 off:i64 o:buf n:i64 -> i64 !hw
+  r = call dkf_rd_do i off o n
+  w = call kv_get PV_WHO
+  call kv_file w r
+  ret r
+endfn
+
+fn dkf_rd_do i:i64 off:i64 o:buf n:i64 -> i64 !hw
   b = call vfs_big i
   if eq b 0
     r = call ud_read i off o n
@@ -455,6 +463,13 @@ fn dkf_rd i:i64 off:i64 o:buf n:i64 -> i64 !hw
 endfn
 
 fn dkf_wr pid:i64 i:i64 off:i64 s:buf n:i64 -> i64 !hw
+  r = call dkf_wr_do pid i off s n
+  w = call kv_get PV_WHO
+  call kv_file w r
+  ret r
+endfn
+
+fn dkf_wr_do pid:i64 i:i64 off:i64 s:buf n:i64 -> i64 !hw
   if lt off 0
     ret 0
   end
@@ -487,6 +502,13 @@ fn dkf_wr pid:i64 i:i64 off:i64 s:buf n:i64 -> i64 !hw
 endfn
 
 fn dkf_put pid:i64 i:i64 s:buf n:i64 -> i64 !hw
+  r = call dkf_put_do pid i s n
+  w = call kv_get PV_WHO
+  call kv_file w n
+  ret r
+endfn
+
+fn dkf_put_do pid:i64 i:i64 s:buf n:i64 -> i64 !hw
   b = call vfs_big i
   if eq b 0
     r = call ud_put pid i s n

@@ -454,9 +454,31 @@ fn lc_grade fb:buf n:i64
   if s.u64[8] == 0
     ret
   end
+  if rp_on() != 0
+    k = rp_new(OP_GRADE, 0, 0, gget(G_W), gget(G_H))
+    rp_arg(k, 0, s.u64[7])
+    rp_seal(k, 1)
+    ret
+  end
+  lc_run(fb, 0, n)
+endfn
+; the same for the clip
+fn lc_grade_cpu fb:buf
+  W = gget(G_W)
+  x0 = clx(0)
+  n = clx(W) - x0
+  y0 = cly(0)
+  y1 = cly(gget(G_H))
+  for y y0 y1
+    lc_run(fb, y * W + x0, n)
+  end
+endfn
+; n pixels from pixel p on
+fn lc_run fb:buf p:i64 n:i64
   t = static LCT
   o = LC_BIAS * 3
-  for i 0 n
+  e = p + n
+  for i p e
     c = fb.u32[i]
     v = t.u64[(c >> 16) & 255] + t.u64[256 + ((c >> 8) & 255)] + t.u64[512 + (c & 255)]
     r = (v >> 42) - o

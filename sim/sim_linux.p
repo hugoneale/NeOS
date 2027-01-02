@@ -718,6 +718,41 @@ fn emit_alive !os
   call emit_num v
 endfn
 
+; the processor time this program has used, microseconds
+static CPUT 16
+fn cpu_us -> i64 !os
+  t = static CPUT
+  r = syscall 228 2 t
+  a = ld64 t 0
+  b = ld64 t 1
+  a = mul a 1000000
+  b = div b 1000
+  a = add a b
+  ret a
+endfn
+
+static PCHK 8294400
+fn part_check fb:buf -> i64
+  c = static PCHK
+  n = call gget G_W
+  h = call gget G_H
+  n = mul n h
+  for i 0 n
+    v = ld32 fb i
+    st32 c i v
+  end
+  call rp_again
+  bad = 0
+  for i 0 n
+    v = ld32 fb i
+    o = ld32 c i
+    if ne v o
+      bad = add bad 1
+    end
+  end
+  ret bad
+endfn
+
 fn main -> i64 !os
   fb = static FB
   in = static IN
@@ -921,6 +956,28 @@ fn main -> i64 !os
     end
     if eq op 76
       call emit_hits
+    end
+    ; ~ 0: every picture is painted whole, as before shell/part.p; ~ 1: only what changed; ~ 2: the last picture once more, all of it, and
+    ; how many pixels came out otherwise, as "A n" on stderr; ~ 3: how many tiles the last picture painted;
+    ; ~ 4: the processor time so far, in microseconds
+    if eq op 126
+      if lt a 2
+        v = sub 1 a
+        call rps_set 2 v
+        call rp_spoil
+      end
+      if eq a 2
+        v = call part_check fb
+        call emit_num v
+      end
+      if eq a 3
+        v = call rps 5
+        call emit_num v
+      end
+      if eq a 4
+        v = call cpu_us
+        call emit_num v
+      end
     end
     if eq op 117
       call emit_words

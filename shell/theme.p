@@ -475,7 +475,19 @@ fn theme_rows fb:buf done:i64
   H = gget(G_H)
   oy = (1080 - H) / 2
   ox = (1920 - W) / 2
-  y1 = clamp(done - oy, 0, H)
+  y1 = cly(done - oy)
+  if rp_on() != 0
+    ; into the kept wallpaper, when that holds something else. While it arrives there is lava under the rest: taken anew each time
+    c = (rps(9) << 2) + 2
+    if done < 1080
+      c = 0
+      rps_set(8, 1)
+    end
+    if rp_from(c) != 0
+      rp_take(w, 1920, oy * 1920 + ox, 0, y1)
+    end
+    ret
+  end
   n = W / 2
   for r 0 y1
     s = ((r + oy) * 1920 + ox) / 2
@@ -526,10 +538,12 @@ fn theme_wall fb:buf ms:i64
   ; a picture of the person's own instead, on the desktop (shell/wallpic.p)
   if gget(G_STAGE) == ST_DESK
     if wall_pic(fb) != 0
+      rp_wall()
       ret
     end
   end
   theme_wall0(fb, ms)
+  rp_wall()
   if gq_on() == 0
     lc_grade(fb, gget(G_W) * gget(G_H))
   end
@@ -615,6 +629,7 @@ fn theme_wall0 fb:buf ms:i64
       end
     end
     s.u64[5] = next
+    rp_other()
     if gpu != 0
       gq_up(GT_PAINT, done * 7680, done, (1920 << 16) | (next - done), 7680)
     end
@@ -634,6 +649,13 @@ fn theme_wall0 fb:buf ms:i64
   if ms != 0
     if done >= H
       lq_run(ms)
+      if rp_on() != 0
+        g = static GLS
+        lq_ripple(g, 1920 * done)
+        rps_set(8, 0)
+        rp_take(g, 1920, (1080 - gget(G_H)) / 2 * 1920 + (1920 - gget(G_W)) / 2, 0, gget(G_H))
+        ret
+      end
       lq_ripple(fb, 1920 * done)
       theme_crop(fb)
       ret
@@ -667,10 +689,10 @@ fn theme_stone fb:buf x:i64 y:i64 w:i64 h:i64
   H = gget(G_H)
   r = fxget(FX_RR)
   tx = static THW
-  y0 = clamp(y, 0, H)
-  y1 = clamp(y + h, 0, H)
-  x0 = clamp(x, 0, W)
-  x1 = clamp(x + w, 0, W)
+  y0 = cly(y)
+  y1 = cly(y + h)
+  x0 = clx(x)
+  x1 = clx(x + w)
   for py y0 y1
     row = py * W
     ey = 0

@@ -1524,6 +1524,18 @@ fn tl_blit src:i64 swh:i64 x:i64 y:i64 w:i64 h:i64
     gq_winthumb(cx, cy, sw * 1024 / w)
     ret
   end
+  if rp_on() != 0
+    k = rp_new(OP_TILE, x, y, x + w, y + h)
+    rp_arg(k, 0, src)
+    rp_arg(k, 1, swh)
+    rp_arg(k, 2, x)
+    rp_arg(k, 3, y)
+    rp_arg(k, 4, w)
+    rp_arg(k, 5, h)
+    rp_arg(k, 6, rps(9))
+    rp_seal(k, 7)
+    ret
+  end
   fb = static FB
   b = static THB
   W = gget(G_W)
