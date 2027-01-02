@@ -178,26 +178,23 @@ try:
     check(ok, 'and Undo in the panel takes it back (%.0f)' % lum(p3, BAR))
     check(fault(q, 'personalise', 'pers'), 'made to fault it ends alone and opens again')
 
-    # ---- System Monitor: the curves, the list of what runs, its search, and ending everything
+    # ---- System Monitor: the curve, what is measured, and Edit layout
     q.terminal()
     cmd(q, 'open monitor', 8)
     r0 = opened(q, 'panel-res-1')
     check(started(q, 'res') == 1, 'System Monitor runs as a program outside the kernel')
-    box = r0[235:275, 1782:1890].astype(int)                      # the processor's curve, in green
-    green = ((box[..., 1] > box[..., 0] + 15) & (box[..., 1] > box[..., 2] + 5)).sum()
+    box = r0[236:318, 1480:1874].astype(int)                      # the processor's curve, in green
+    green = ((box[..., 1] > box[..., 0] + 40) & (box[..., 1] > box[..., 2] + 20)).sum()
     check(green > 200, 'the curve of the last minute is drawn for it by the desktop (%d green points)' % green)
-    rows = lambda a: int((a[540:890, 1460:1890].max(axis=2) < 110).sum())      # the writing in the list of tasks
+    rows = lambda a: int((a[340:660, 1460:1890].max(axis=2) < 110).sum())      # the writing in the lines under the processor
     n0 = rows(r0)
-    q.typ('pers')
-    ok, r1 = seen(q, 'panel-res-2', lambda a: 100 < rows(a) < n0 // 6)
-    check(n0 > 2000 and ok, 'it lists what runs, and typing in its search leaves Personalise alone in the list (%d to %d)' % (n0, rows(r1)))
-    for i in range(4): q.press('backspace', settle=0.3)           # Esc would put a docked panel away
-    ok, r2 = seen(q, 'panel-res-3', lambda a: rows(a) > n0 * 2 // 3)
-    left = lambda a: a[120:980, 60:900]
-    click(q, 1740, 966, 4)                                        # Force Quit All
-    click(q, 1740, 966, 1)                                        # and yes
-    ok, r3 = seen(q, 'panel-res-4', lambda a: abs(left(a) - left(r2)).mean() > 25 and rows(a) < n0 * 2 // 3)
-    check(ok and q.alive(), 'asked twice, it closes every other window and the desktop carries on')
+    check(n0 > 800, 'memory, network and drive stand under it with their numbers (%d dark points)' % n0)
+    click(q, 1805, 960, 3)                                        # Edit layout: a switch for each line, the processor's first
+    ok, r1 = seen(q, 'panel-res-2', lambda a: abs(a[190:320, 1480:1880] - r0[190:320, 1480:1880]).mean() > 8)
+    check(ok, 'Edit layout shows a switch for each line')
+    click(q, 1805, 960, 3)                                        # Done
+    ok, r2 = seen(q, 'panel-res-3', lambda a: abs(a[190:320, 1480:1880] - r0[190:320, 1480:1880]).mean() < 8)
+    check(ok and q.alive(), 'and Done goes back')
     check(fault(q, 'monitor', 'res'), 'made to fault it ends alone and opens again')
 
     # ---- Devices: paired with a second device by the six digits, text both ways, what that device may do here, and a fault

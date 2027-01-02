@@ -1469,6 +1469,24 @@ fn shell_click x:i64 y:i64 key:i64
       ret
     end
   end
+  if eq om 11
+    ; what belongs to a running recording (shell/perfbar.p)
+    own = id
+    ow = shr key 12
+    if ne ow 0
+      own = 0
+    end
+    if eq own UX_BLOCK
+      ret
+    end
+    mine = call pfb_click own
+    if eq mine 1
+      if eq own UX_PFR
+        call gset G_MENU 0
+      end
+      ret
+    end
+  end
   if ne om 0
     call gset G_MENU 0
     if eq om 9

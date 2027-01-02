@@ -388,6 +388,8 @@ fn apps_tick
       end
       if a == A_TASK
         task_tick(win)
+        ; as a program it reads a finished recording between two pictures (prog/taskmgr.p); here a slice with every tick
+        r = tr_work(win)
       end
       if a == A_SET
         set_tick(win)

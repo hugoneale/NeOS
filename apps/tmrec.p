@@ -143,7 +143,7 @@ fn tr_init win:i64
   n.u64[0] = 0
   n = static RZN
   n.u64[0] = 0
-  l = static RLN
+  l = static RLW
   l.u64[0] = 0
 endfn
 
@@ -1334,7 +1334,20 @@ fn rl_is m:i64 -> i64
   end
   ret 1
 endfn
+static RLW 8             ; the tick it was last looked for, + 1
 fn rl_n -> i64
+  w = static RLW
+  now = tick_real() + 1
+  if w.u64[0] != 0
+    if now - w.u64[0] >= 150
+      w.u64[0] = 0
+    end
+  end
+  if w.u64[0] == 0
+    ; a report can also come or go in Files
+    w.u64[0] = now
+    rl_make()
+  end
   n = static RLN
   ret n.u64[0]
 endfn

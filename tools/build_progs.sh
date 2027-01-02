@@ -22,6 +22,8 @@ python3 tools/genjs.py > build/jsgen.p
 python3 tools/genapps.py reg   # build/appreg.p: the apps' numbers, and what the apps in folders are called and look like
 { grep -v '^#' prog/PROGS; python3 tools/genapps.py progs; } | while read name app rights folder tick srcs; do
   [ -n "$name" ] || continue
+  # ONE=taskmgr: that program alone, for a test of it. The list of all of them stays as it is
+  [ -z "$ONE" ] || [ "$ONE" = "$name" ] || continue
   o=build/prog/$name
   if [ "$name" = "pc" ]; then
     # P-Type's own compiler: its source as it is in the P-Type repository, with reading and writing done NeOS's way (tools/genpc.py)
@@ -71,4 +73,5 @@ python3 tools/genapps.py reg   # build/appreg.p: the apps' numbers, and what the
     echo "build_progs: $name built small (old P-Type)" >&2
   fi
 done
+[ -z "$ONE" ] || exit 0
 python3 prog/gen.py > build/proggen.p

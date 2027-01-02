@@ -6,6 +6,7 @@ by its id. `docs/APPS.md` explains the SDK.
 | Job | Files | Test |
 |---|---|---|
 | One app | `calc.p calendar.p disk.p editor.p files.p mixer.p notes.p settings.p studio.p taskmgr.p terminal.p viewer.p` | `tests/test_apps.py` |
+| Task Manager, its recorder, what both read | `taskmgr.p tmpages.p tmrec.p perf.p perfsay.p`, `perf_none.p` without a monitor ("Task Manager" in `docs/APPS.md`) | `tests/test_taskmgr.py` |
 | Settings: its pages, places and what waits | `settings.map` (the plan), `gensettings.py`, `setpages.p`, `settings.p` ("The plan behind Settings" in `docs/APPS.md`) | `tests/test_settings.py` |
 | Files and its jobs (copy, move, bin, undo) | `files.p fileop.p`, `.zip` files in `pkg/zip` | `tests/test_fileop.py`, `tests/test_zip.py`, whole system `tests/test_os_files.py` |
 | An app's end of the tabs | `tabs.p`, room for them `tabbig.p tabsmall.p`, the Browser's own `webtab.p` (`docs/TABS.md`) | `tests/test_tabs.py` |

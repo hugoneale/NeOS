@@ -84,7 +84,7 @@ STATES = {
     'desktop': [],
     'app drawer': go([], SEARCH), 'drawer: system': go([], SEARCH, 383, TAB + 5), 'drawer: all apps': go([], SEARCH, 383), 'drawer: change the tiles': go([], SEARCH, 2280),
     'search: dark': find('dark'), 'search: lava': find('lava'), 'search: c': find('c'),
-    'quick settings': go([], CTL), 'system resources': go([], SEARCH, 383, SYSTEM, 2048 + 11), 'resources: processor': go([], SEARCH, 383, SYSTEM, 2048 + 11, (2, 11)),
+    'quick settings': go([], CTL), 'system resources': go([], SEARCH, 383, SYSTEM, 2048 + 11), 'resources: edit layout': go([], SEARCH, 383, SYSTEM, 2048 + 11, (2, 3)),
     'hive': go([], HIVE), 'hive: agent': go([], HIVE, (2, 42)), 'vega': go([], SEARCH, 383, SYSTEM, 2048 + 6), 'jepa and kernel': go([], SEARCH, 383, SYSTEM, 2048 + 12), 'devices': go([], SEARCH, 383, SYSTEM, 2048 + 13),
     # made-up devices (V, sim/sim_linux.p): one paired and one found, one paired and open, six digits to compare, a look on offer
     'devices: found': go(['V 6 1', 'V 100 1', 'V 2 2', 'V 9 87', 'V 101 1'], SEARCH, 383, SYSTEM, 2048 + 13), 'devices: one': go(['V 6 1', 'V 100 1'], SEARCH, 383, SYSTEM, 2048 + 13, (2, 20)),
@@ -93,6 +93,8 @@ STATES = {
     'menu 1': go([], MENU + 1), 'menu 2': go([], MENU + 2), 'menu 3': go([], MENU + 3), 'menu 4': go([], MENU + 4), 'menu 5': go([], MENU + 5), 'power menu': go([], MENU + 6), 'messages': go([], 320), 'messages: some': go(['V 6 1', 'V 100 1', 'V 102 1'], 320),
     'volume': go(['Y 21 1', 'T', 'R'], 340),       # with a sound card
     'files': app('files'), 'editor': app('edit'), 'calculator': app('calc'), 'task manager': app('task'),
+    'task manager: processes': then(app('task'), 260, 224), 'task manager: performance': then(app('task'), 260, 266), 'task manager: recordings': then(app('task'), 260, 476),
+    'task manager: options': then(app('task'), 232, 913),
     'terminal': app('term'), 'images': app('images'),
     'notes': Sc().app('notes').t(10).typ('Shopping').key(13).typ('Milk, eggs and bread').t(4).c,
     'audio mixer': app('audio'), 'disk utility': app('disk'),
@@ -133,7 +135,7 @@ MIN_W, MIN_H = 32, 32     # the floor in docs/ROADMAP.md
 # states where a control that rightly changes nothing at first (the page that is open, clear on an empty calculator) has work to do
 SECOND = {
     'personalise': [go(STATES['personalise'], (2, 12)), go(STATES['personalise'], (2, 21))],  # another theme chosen
-    'resources: processor': [STATES['system resources']], 'system resources': [STATES['resources: processor']],
+    'resources: edit layout': [STATES['system resources']], 'system resources': [STATES['resources: edit layout']],
     'drawer: system': [STATES['app drawer']], 'drawer: a to z': [STATES['drawer: system']], 'app drawer': [STATES['drawer: system']],
     'files': [then(app('files'), 256, 231), then(app('files'), 700, 312)],                                      # another folder open
     'editor': [Sc().app('edit').t(10).typ('some words').key(13).typ('and more').t(4).c],
@@ -143,7 +145,7 @@ SECOND = {
     'studio': [STATES['studio: changes'], then(app('studio'), 549, 376)], 'studio: changes': [STATES['studio']],
     'studio: functions': [STATES['studio'], then(STATES['studio: functions'], 236, 269)],
     'studio: scoreboard': [STATES['studio']], 'studio: history': [STATES['studio'], then(STATES['studio: history'], 400, 263)],
-    'task manager': [then(app('task'), 390, 170), then(app('task'), 300, 256)],     # another tab, a task chosen
+    'task manager': [then(app('task'), 260, 224), then(app('task'), 260, 266)],     # another page
 }
 SECOND['program check'] = [go(STATES['program check'], (3, 11))]                            # the second tab open
 for w in STATES:
