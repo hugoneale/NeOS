@@ -79,3 +79,31 @@ def browser(h=0, a=0, on=False):
     globe(.88, fade(SEA, rough=.45, coat=.5, soft=.45), M('#86D9AE', rough=.5, coat=.15), spin=-24 + spin, x=-.02, z=.01)
     w = math.radians(-62 + 50 * h + (360 * a if on else 0))
     group([torus(0, 0, 0, 1.24, .085, fade([(0, '#F2809C'), (1, '#FFBFA0')], lo=(-1, -1), hi=(1, 1))), ball(1.24 * math.cos(w), 1.24 * math.sin(w), 0, .17, M('#FFCF7A', rough=.25, coat=.8))], rot=(-4, -24, 0))
+# craters, as LAND: longitude from the front, latitude, radius in degrees
+PITS = [(-30, 30, 25), (18, 50, 14), (-6, -14, 15), (38, 12, 20), (-52, -12, 14), (-26, -46, 16), (30, -32, 13),
+        (76, 36, 16), (92, -12, 20), (130, 30, 22), (170, -20, 20), (215, 20, 22), (262, -24, 18), (276, 34, 16)]
+def moonball(r, stops, floor, spin=0, x=0, y=0, z=0):
+    """a ball with round craters: a soft rim, a bowl, and a floor of a deeper colour"""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=384, ring_count=192, radius=1); o = bpy.context.object; me = o.data
+    v = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', v); v = v.reshape(-1, 3); v /= np.linalg.norm(v, axis=1)[:, None]
+    up = np.zeros(len(v)); deep = np.zeros(len(v))
+    for lo, la, rad in PITS:
+        a, b = math.radians(lo - 90), math.radians(la); c = np.array([math.cos(b) * math.cos(a), math.cos(b) * math.sin(a), math.sin(b)])
+        d = np.degrees(np.arccos(np.clip(v @ c, -1, 1))) / rad; s = rad / 20
+        up += .035 * s * np.exp(-((d - 1) / .2) ** 2) - .1 * s * np.clip(1 - d ** 4, 0, 1)
+        deep = np.maximum(deep, 1 / (1 + np.exp((d - .84) / .05)))
+    me.vertices.foreach_set('co', (v * (r + up * r)[:, None]).ravel())
+    at = me.color_attributes.new('deep', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', np.repeat(deep[:, None], 4, 1).ravel())
+    m = fade(stops, rough=.5, coat=.2, soft=.4); n, l = m.node_tree.nodes, m.node_tree.links; p = n['Principled BSDF']; old = p.inputs['Base Color'].links[0].from_socket
+    k = n.new('ShaderNodeVertexColor'); k.layer_name = 'deep'; mx = n.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs[7].default_value = hexc(floor)
+    l.new(k.outputs['Color'], mx.inputs[0]); l.new(old, mx.inputs[6]); l.new(mx.outputs[2], p.inputs['Base Color']); o.data.materials.append(m)
+    for q in me.polygons: q.use_smooth = True
+    return group([o], rot=(0, 0, spin), loc=(x, y, z))
+MOON = dict(stops=[(0, '#8E9CC4'), (.55, '#CCD5EA'), (1, '#FFF8EA')], floor='#8A97C0')
+def moon(h=0, a=0, on=False, c=None, ringc=('#8F7CF0', '#F7B3D2')):
+    """the globe's partner for the torrent browser: a moon with craters, and three beads on its ring, pieces on their way from many people"""
+    c = c or MOON; spin = 26 * h + (12 * S(a) if on else 0)
+    moonball(.88, c['stops'], c['floor'], spin=-4 + spin, x=-.02, z=.01)
+    w = math.radians(-62 + 50 * h + (360 * a if on else 0)); o = [torus(0, 0, 0, 1.24, .085, fade([(0, ringc[0]), (1, ringc[1])], lo=(-1, -1), hi=(1, 1)))]
+    for i, k in enumerate(('#FFCF7A', '#FF9DB0', '#86D9AE')): o.append(ball(1.24 * math.cos(w + i * 2.0944), 1.24 * math.sin(w + i * 2.0944), 0, .17, M(k, rough=.25, coat=.8)))
+    group(o, rot=(-4, -24, 0))

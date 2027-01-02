@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 from lib import *
 from icons import P, W, gear_pts, spark_pts
-from hero import vega, browser
+from hero import vega, browser, moon
 def M(c, **k): return mat(c, **k)
 S = lambda a: math.sin(2 * math.pi * a)
 
@@ -58,7 +58,7 @@ def terminal(h, a, on):
     if (not on) or a < .75 or a > .88:
         rbox((.12 if not on else -.02 + min(n, 3) * .2 + .12), -.23, -.3 if not on else -.2, .4 if not on else .16, .08, .1, .04, g)
 
-ICONS = dict(browser=browser, files=files, settings=settings, vega=vega, getting_started=rocket, recycle_bin=bin, terminal=terminal)
+ICONS = dict(browser=browser, moon=moon, files=files, settings=settings, vega=vega, getting_started=rocket, recycle_bin=bin, terminal=terminal)
 NH, NA = 8, 12
 if __name__ == '__main__':
     out, res, smp = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
