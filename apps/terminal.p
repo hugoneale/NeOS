@@ -1978,6 +1978,10 @@ fn term_calc win:i64
   term_print(win, s, 3)
 endfn
 
+; nothing in the desktop itself; the Terminal as a program has its own (prog/terminal.p)
+fn term_past i:i64
+endfn
+
 ; ---------------------------------------------------------------- the command loop
 fn nsh_exec win:i64
   term_parse(win)
@@ -2350,6 +2354,13 @@ fn nsh_exec win:i64
     _sl = targ_l(1)
     s = slice in _so _sl
     id = uw_atoi(s, len(s))
+    ; crash line: the Terminal reads past the end of a buffer, so that its report names a line of its source (docs/REPORTS.md)
+    if s.u8[0] == 108
+      if len(s) == 4
+        term_past(argc + 200)
+        ret
+      end
+    end
     ; crash this: the Terminal's own window, which is a program too. Any other word is the name of an app: its window
     if s.u8[0] == 116
       id = win & 15

@@ -613,6 +613,8 @@ fn panic_keep k:buf !hw
   end
   hm = call rtc_hm
   st64 k KS_CLOCK hm
+  b = call ln_build
+  st64 k KS_BUILD b
   ; a drive the disk service holds: a stopped kernel cannot ask a process, so it writes the sector with its own hands
   m = ld64 d 1
   if eq m 2

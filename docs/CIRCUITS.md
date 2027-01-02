@@ -109,8 +109,8 @@ and the one file that writes it has no way to the network.
   Sparkplug read. A restart Wrench asks for, after its gate, is done by the kernel (`svc_revive`); loading a module or taking it
   out likewise. The agents' tables no longer pretend: they show what the kernel shows at the next look.
 * **Kernel symbols.** P-Type writes the kernel's functions by address when it builds the image (`map`, P-Type's
-  `selfhost/README.md`). `tools/mkksyms.py` packs the list and `tools/mkdisk.py` puts it on the drive outside the file system
-  (256 sectors from 32256). It is used for names only, is checked to belong to this kernel, and a changed list can do no more
+  `selfhost/README.md`). `tools/mkksyms.py` packs the list and it comes with the system file, behind the packed programs, with
+  the line of every place ([REPORTS.md](REPORTS.md)); drives made by `tools/mkdisk.py` have it outside the file system too. It is used for names only, is checked to belong to this kernel, and a changed list can do no more
   than put a wrong name in a report.
 * **A stop, named after the restart.** The kernel's report (`kernel-<n>.txt`, [REPORTS.md](REPORTS.md)) gains `function:` and
   `called from, by name:`. The record also goes to Quack: with no stop in this run's log, `repro` reads the record of the run
@@ -164,8 +164,6 @@ one request answered, Deny, a forged certificate, a restart, every frame on the 
   Sparkplug yet, so the circuit stops at its first check, which the test shows.
 * An entry is in the ledger in memory before its tool runs, and in the file at the desktop's next tick: not on the drive before
   the tool runs. In memory a run still holds 1024 entries and refuses calls after that.
-* The symbol list is on drives made by `tools/mkdisk.py`. The installer does not copy it yet, so an installed machine reports a
-  stop by address. A build with a P-Type that has no `map` does the same.
 * With the network service left down the desktop answers slowly (several seconds a key). That was there before and is not
   repaired here; the repair circuit brings the service back.
 * The usage log and the ledger are read in the Terminal. Settings has no page for them yet.

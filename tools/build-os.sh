@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."
 PL=${PTYPE:-../P-Language}
 PC=${PC:-$PL/bootstrap/pc-x86_64}
 mkdir -p build
+# what `p op` notes about the files it lowers, for naming the line of a crash (tools/mklines.py)
+rm -rf build/lines; export P_LINES=build/lines
 OUT=build/neos-os.bin
 MAP=build/neos-os.map
 # an image for the bridge's own test (tools/genbridgetest.py) trusts a certificate made for that test: it never takes the real one's name
@@ -64,6 +66,7 @@ python3 "$PL/bin/p" op shell/deskcalls.p -o build/deskcalls.p
 python3 "$PL/bin/p" op shell/picmem.p -o build/picmem.p
 python3 "$PL/bin/p" op shell/stick.p -o build/stick.p
 python3 "$PL/bin/p" op shell/bigread.p -o build/bigread.p
+python3 "$PL/bin/p" op shell/lines.p -o build/lines.p
 # the Bedrock agents (ai/agent*.p) and their texts; shell/agentui.p is the bridge the Task Manager's Agents tab uses
 python3 tools/genagents.py build/agenttexts.p
 python3 tools/gencircuits.py build/agentdata.p
@@ -102,7 +105,7 @@ for f in $(cat kernel/PARTS); do
 done
 # the TPM works on the header of the sealed drive (boot/crypto.p), which only this image has
 KP="$KP kernel/blkcli.p kernel/volsrv.p kernel/vfscli.p kernel/usbcli_os.p kernel/tpm.p kernel/late.p"
-PARTS_LIST="kernel/boot.p $HW boot/ramfar.p boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/live.p build/ux.p shell/ui.p build/icons.p build/desk.p build/smart.p build/find.p build/tiles.p build/notes.p build/ctx.p build/lattice.p build/latmove.p build/latedit.p build/ground.p build/latui.p build/change.p build/carry.p build/due.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p build/tabs.p build/tabrow.p build/tabhand.p build/tabside.p build/clips.p build/emoji.p build/fkeys.p shell/input.p ai/model.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p build/agentdata.p ai/circuit.p build/bridgetest.p ai/bridge.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_intel_data.p build/gpu_intel.p build/gpu_amd.p build/gpu_exec.p boot/main.p build/proggen.p build/unlz.p build/picmem.p shell/usrwin.p shell/ksym.p shell/report.p shell/disktest.p shell/agentproc.p shell/pcrun.p shell/xfer.p build/deskcalls.p build/deskgen.p shell/sound.p shell/persist.p shell/bigfile.p build/stick.p build/bigread.p build/hive.p build/clipkeep.p boot/link.p boot/tlsio.p boot/web.p boot/bridge.p build/model_static.p boot/os.p"
+PARTS_LIST="kernel/boot.p $HW boot/ramfar.p boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/live.p build/ux.p shell/ui.p build/icons.p build/desk.p build/smart.p build/find.p build/tiles.p build/notes.p build/ctx.p build/lattice.p build/latmove.p build/latedit.p build/ground.p build/latui.p build/change.p build/carry.p build/due.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p build/tabs.p build/tabrow.p build/tabhand.p build/tabside.p build/clips.p build/emoji.p build/fkeys.p shell/input.p ai/model.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p build/agentdata.p ai/circuit.p build/bridgetest.p ai/bridge.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_intel_data.p build/gpu_intel.p build/gpu_amd.p build/gpu_exec.p boot/main.p build/proggen.p build/unlz.p build/picmem.p shell/usrwin.p build/lines.p shell/ksym.p shell/report.p shell/disktest.p shell/agentproc.p shell/pcrun.p shell/xfer.p build/deskcalls.p build/deskgen.p shell/sound.p shell/persist.p shell/bigfile.p build/stick.p build/bigread.p build/hive.p build/clipkeep.p boot/link.p boot/tlsio.p boot/web.p boot/bridge.p build/model_static.p boot/os.p"
 python3 tools/genupd.py > build/updkey.p    # this build's number and the key an update must be signed with (boot/upd.p)
 # Backup: the engine is one source for the simulator and this image; here what it asks for reaches the hardware, and is marked so
 cat shell/backupc.p shell/backup.p shell/backupd.p shell/backup_os.p > build/backup_os_src.p
@@ -115,16 +118,21 @@ for f in $PARTS_LIST; do echo "; ==== $f" >> build/os-all.p; cat $f >> build/os-
 python3 tools/latemem.py build/os-all.p
 python3 tools/picmem.py build/os-all.p   # the sheet of pictures is not part of the image's own memory
 python3 tools/shake.py build/os-all.p build/os-shaken.p   # drops code nothing reaches: the excluded test parts leave dangling calls (the code cap is 5 MiB now, size is no longer the reason)
-# the kernel's functions by address, for naming the place a stop happened at (shell/ksym.p, docs/AGENTS.md). A P-Type that
-# does not know `map` yet builds the same image without the list, and a stop is then reported by address alone
-rm -f "$MAP" build/ksyms.bin
-if (echo "map 3"; cat build/os-shaken.p) | "$PC" 3> "$MAP" > "$OUT" 2>/dev/null; then
+# the kernel's functions by address and the source line of each place in it, for naming where a stop happened (shell/ksym.p,
+# shell/lines.p, docs/REPORTS.md). A P-Type that does not know `map` or its word `lines` yet builds the same image without them
+rm -f "$MAP" build/ksyms.bin build/lines.pak
+rc=0; sh tools/pcmap.sh "$PC" build/os-shaken.p "$OUT" "$MAP" || rc=$?
+[ $rc -lt 2 ] || exit 1
+if [ $rc = 0 ]; then
   python3 tools/mkksyms.py "$MAP" build/ksyms.bin
-else
-  rm -f "$MAP"
-  "$PC" < build/os-shaken.p > "$OUT"
+  if grep -q ' :' "$MAP"; then
+    L="k:kernel:build/os-shaken.p:$MAP names:build/ksyms.bin"
+    for n in $(grep -v '^#' svc/SVCS | awk '{print $1}'); do L="$L s:$n:build/svc/$n.p:build/svc/$n.map"; done
+    for n in $(grep -v '^#' prog/PROGS | awk 'NF{print $1}') $(python3 tools/genapps.py progs | awk 'NF{print $1}'); do L="$L p:$n:build/prog/$n.p:build/prog/$n.map"; done
+    python3 tools/mklines.py build/lines.pak $L
+  fi
 fi
 # the packed programs go behind the code, into the room the image leaves below its statics (tools/addprogs.py)
-python3 tools/addprogs.py "$OUT" build/progs.pak
+python3 tools/addprogs.py "$OUT" build/progs.pak build/lines.pak
 echo "built $OUT ($(wc -c < "$OUT") bytes)"
 python3 tools/imgend.py "$OUT" 384

@@ -28,7 +28,8 @@ grep -v '^#' svc/SVCS | while read name class srcs; do
   } > $o.all.p
   python3 tools/mark_os.py $o.all.p $o.os.p
   python3 tools/shake.py $o.os.p $o.p
-  "$PC" < $o.p > $o.bin
+  rc=0; sh tools/pcmap.sh "$PC" $o.p $o.bin $o.map || rc=$?
+  [ $rc -lt 2 ] || { echo "build_svcs: $name failed" >&2; exit 1; }
   echo "built $o.bin ($(wc -c < $o.bin) bytes)"
 done
 python3 svc/gen.py > build/svcgen.p

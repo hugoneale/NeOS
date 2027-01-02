@@ -1,6 +1,6 @@
 ; The kernel's functions by address, so that the place a stop happened at can be given by name (roadmap 5.3).
-; P-Type writes the list when it builds the kernel (`map`), tools/mkksyms.py packs it and it sits on the NeOS drive outside the
-; file system, 256 sectors from KSYM_LBA. It is not part of the kernel image, is not secret and is not trusted: every index is
+; P-Type writes the list when it builds the kernel (`map`), tools/mkksyms.py packs it, and it comes with the system file behind its
+; code (shell/lines.p). A drive made by tools/mkdisk.py has it outside the file system too, 256 sectors from KSYM_LBA. It is not part of the kernel image, is not secret and is not trusted: every index is
 ; tested before it is used, a table of another build is not used (the address of ksym_anchor has to be this kernel's), and a
 ; wrong name in a report is the worst a changed table can do. Without a table a stop is reported by address, as before.
 const KSYM_LBA 32256
@@ -39,10 +39,14 @@ fn ksym_load -> i64 !hw
   end
   st64 g 0 2
   k = static KSYM
-  h = slice k 0 512
-  r = call ata_read KSYM_LBA h
-  if eq r 0
-    ret 0
+  ; the system file brings its own list (shell/lines.p); the drive's is for one that was built without
+  mine = call ln_ksyms
+  if eq mine 0
+    h = slice k 0 512
+    r = call ata_read KSYM_LBA h
+    if eq r 0
+      ret 0
+    end
   end
   m = ld64 k 0
   if ne m KSYM_MAGIC
@@ -63,6 +67,9 @@ fn ksym_load -> i64 !hw
   end
   secs = add b 511
   secs = shr secs 9
+  if ne mine 0
+    secs = 1
+  end
   for i 1 secs
     off = shl i 9
     h = slice k off 512
