@@ -802,6 +802,16 @@ fn shell_key c:i64 mods:i64
     call shot_take
     ret
   end
+  ; Super+Shift+P: privacy mode, wherever one is (apps/priv.p)
+  if eq st ST_DESK
+    if eq mods 9
+      lc = or c 32
+      if eq lc 112
+        call pm_flip
+        ret
+      end
+    end
+  end
   ; a game fills the screen: it gets the keys, but not the desktop's own (apps/game.p)
   used = call gf_key c mods
   if ne used 0
@@ -1454,6 +1464,20 @@ fn shell_click x:i64 y:i64 key:i64
       ret
     end
     mine = call tl_click own x y
+    if eq mine 1
+      ret
+    end
+  end
+  if eq om G_MENU_PM
+    own = id
+    ow = shr key 12
+    if ne ow 0
+      own = 0
+    end
+    mine = call pm_click own
+    if eq own UX_BLOCK
+      mine = 1
+    end
     if eq mine 1
       ret
     end

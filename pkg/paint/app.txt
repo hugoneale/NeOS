@@ -10,3 +10,4 @@ tick 0
 group make
 uses apps/files.p apps/pic.p apps/viewer.p apps/pngz.p apps/picw.p
 room VD 4194304 AMEM 16777216 PNWO 2097152 VIMG 3932160
+private whole files

@@ -9,3 +9,4 @@ rights fr,fw,sy
 folder /home/neo/Documents
 tick 15
 uses everyday/evd.p
+private words own

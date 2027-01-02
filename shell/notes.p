@@ -458,6 +458,14 @@ fn msg_draw i:i64 x:i64 y:i64 w:i64
   s = slice tb 0 n
   tw = dtw(F_SMALL, s)
   dt(F_SMALL, x + w - tw - 6, y + 9, s, th_muted())
+  if pm_now() != 0
+    dk(F_BODY, x + 50, y + 7, AT_PM_MSG, th_ink())
+    dk(F_SMALL, x + 50, y + 30, AT_PM_MSGH, th_muted())
+    ux_hit(UX_MSG + i, x, y, w, NOTE_ROW)
+    cur_area(x, y, w, NOTE_ROW, CU_HAND)
+    m.u64[o + 6] = 1
+    ret
+  end
   pb_new()
   q = m.u64[o + 4]
   for j 0 q
@@ -481,6 +489,11 @@ endfn
 
 ; the list at x, y, w wide and at most room high. The earlier ones that do not fit are left out, the oldest first
 fn notes_list x:i64 y:i64 w:i64 room:i64
+  pmw = pm_cover(pm_kind(PK_MSG))
+  notes_paint(x, y, w, room)
+  pmw = pm_cover(pmw)
+endfn
+fn notes_paint x:i64 y:i64 w:i64 room:i64
   h = notes_h()
   while h > room
     h -= NOTE_ROW

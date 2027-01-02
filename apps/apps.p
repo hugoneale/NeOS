@@ -66,6 +66,15 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
   cw_set(win)
   as_set(win, 126, as_get(win, 127))
   as_set(win, 127, 0)
+  ; privacy mode (apps/priv.p)
+  if pm_before(win, x, y, w, h) != 0
+    ret 1
+  end
+  r = apps_paint(win, x, y, w, h, a)
+  was = pm_cover(0)
+  ret r
+endfn
+fn apps_paint win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
   if ua_draw(win, x, y, w, h) != 0
     ret 1
   end

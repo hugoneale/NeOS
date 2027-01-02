@@ -912,7 +912,7 @@ fn tl_k f:i64 x:i64 y:i64 k:i64 wc:i64
   b = static ATB
   n = atext(k)
   s = slice b 0 n
-  dtf(f, x, y, s, wc)
+  r = dtfk(f, x, y, s, wc)
 endfn
 ; part of a circle, r px, the stroke w sixteenths of a px wide: from the top, q of 1024 round
 fn tl_arc cx:i64 cy:i64 r:i64 q:i64 wc:i64
@@ -1185,7 +1185,9 @@ fn tl_month x:i64 y:i64 w:i64 mo:i64
     b = static ATB
     n = atext(AT_DAY0 + i)
     s = slice b 0 1
+    was = pm_raw(1)
     dsc(F_TINY, x + i * cw, y + 34, s, fit(cw, mut))
+    was = pm_raw(was)
   end
   col = cal_weekday(first)
   row = 0
@@ -1544,6 +1546,16 @@ fn tl_blit src:i64 swh:i64 x:i64 y:i64 w:i64 h:i64
   end
 endfn
 fn tl_pho size:i64 x:i64 y:i64 w:i64 h:i64
+  if pm_now() != 0
+    tl_paper(x, y, w, h)
+    rrect(x, y, w, h, pk(16, mix(th_card(), th_ink(), 26), 256))
+    s = 20 + 6 * imin(size, 1)
+    ic(IC_EYEOFF, x + (w - s) / 2, y + h / 2 - s / 2 - 10 * imin(size, 1), s, th_ink())
+    if size != TL_S
+      dkc(F_SMALL, x, w, y + h / 2 + 14, AT_PM_COVERED, th_ink())
+    end
+    ret
+  end
   tl_photo()
   if tle(50) == 0
     tl_tinted(x, y, w, h, PU_ROSE)
@@ -2337,6 +2349,33 @@ fn tl_high size:i64 w:i64 -> i64
   ret w
 endfn
 fn tl_tile what:i64 size:i64 i:i64 x:i64 y:i64 w:i64
+  k = 0
+  if what == TK_CAL
+    k = PK_OWN
+  end
+  if what == TK_REM
+    k = PK_OWN
+  end
+  if what == TK_NOTE
+    k = PK_OWN
+  end
+  if what == TK_PHO
+    k = PK_FILE
+  end
+  if what == TK_SNAP
+    k = PK_FILE
+  end
+  if what == TK_HIVE
+    k = PK_WEB
+  end
+  if k != 0
+    k = pm_kind(k)
+  end
+  was = pm_cover(k)
+  tl_paint(what, size, i, x, y, w)
+  was = pm_cover(was)
+endfn
+fn tl_paint what:i64 size:i64 i:i64 x:i64 y:i64 w:i64
   tl_look()
   h = tl_high(size, w)
   tln_set(10, i)
@@ -2714,12 +2753,12 @@ fn tl_name f:i64 x:i64 y:i64 what:i64 wc:i64 -> i64
     b = static ATB
     n = atext(AT_TL_K1 + what - 1)
     s = slice b 0 n
-    ret dtf(f, x, y, s, wc)
+    ret dtfk(f, x, y, s, wc)
   end
   t = static TXT
   n = text(app_short(what - TK_APP))
   s = slice t 0 n
-  ret dtf(f, x, y, s, wc)
+  ret dtfk(f, x, y, s, wc)
 endfn
 fn tl_namew what:i64 -> i64
   if what <= TK_N

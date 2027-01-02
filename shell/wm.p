@@ -769,6 +769,7 @@ fn wm_close id:i64
     ret
   end
   call apps_closed id
+  call pm_show id 0
   call dock_out id
   d = static DIE
   st64 d id 1

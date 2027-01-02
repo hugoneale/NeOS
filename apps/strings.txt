@@ -1958,3 +1958,22 @@ LT_S1|Attached
 LT_P0|Always shown
 LT_P1|Auto-hide
 LT_P2|Hidden
+# privacy mode (apps/priv.p, docs/PRIVACY.md)
+PM_ON|Privacy on
+PM_NAME|Privacy mode
+PM_HERE|Covers what is private, here and in screenshots
+PM_K1|Messages
+PM_K2|File names, photos and documents
+PM_K3|Calendar, notes and contacts
+PM_K4|Copied text and search results
+PM_K5|Web pages, chats and other programs
+PM_PASS|Passwords
+PM_ALWAYS|Always covered
+PM_SHOWN|Shown by you
+PM_AGAIN|Cover again
+PM_COVER|This window is covered
+PM_COVERED|Covered
+PM_WHY|It may hold something private.
+PM_SHOW|Show this window
+PM_MSG|New message
+PM_MSGH|Who and what are hidden

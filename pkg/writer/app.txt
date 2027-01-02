@@ -11,3 +11,4 @@ tick 0
 group work
 uses type/tt.p
 opens rtf
+private whole files

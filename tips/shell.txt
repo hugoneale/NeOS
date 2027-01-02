@@ -174,3 +174,13 @@ UX_LT+14|Attached dock|The dock fills the lower edge of the screen from side to 
 UX_LT+15|Dock always shown|The dock stays, and windows keep clear of it.
 UX_LT+16|Dock hides itself|The dock goes away. Hold the pointer against the lower edge to bring it back.
 UX_LT+17|No dock|The dock stays away until you open Start or press Super+B.
+; ---- privacy mode (apps/priv.p)
+UX_PM|Privacy mode|Covers what is private on this screen: messages, names of files, notes, web pages. Right-click to choose. (Super+Shift+P)
+UX_PMT|Privacy mode|Turns the covers on or off.
+UX_PMT+1|Who wrote to you and what, behind the bell.
+UX_PMT+2|The names of your files and folders, your photos, and windows with documents.
+UX_PMT+3|What is in your calendar, notes, reminders and contacts. Days and times stay.
+UX_PMT+4|The list of what you copied, and your files among search results.
+UX_PMT+5|Web pages, the Terminal, chats, and every program NeOS does not know.
+UX_PMSHOW-UX_PMSHOW+15|Takes the cover off this window until you close it or turn privacy mode off. Everyone who sees the screen sees it too.
+UX_PMHIDE-UX_PMHIDE+15|Covers this window again.

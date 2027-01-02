@@ -282,6 +282,11 @@ fn cl_bare i:i64 -> i64
   ret 1
 endfn
 fn cl_draw
+  was = pm_cover(pm_kind(PK_COPY))
+  cl_paint()
+  was = pm_cover(was)
+endfn
+fn cl_paint
   cl_see()
   x = cl_x()
   y = cl_y()

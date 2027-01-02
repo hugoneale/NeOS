@@ -43,7 +43,8 @@ const S_DARK 0
 const S_ACC 1
 const S_BRIGHT 2
 const S_VOL 3
-; 4 and 5 are free: they were switches for radios NeOS cannot drive
+; 4 is free: it was a switch for a radio NeOS cannot drive
+const S_PRIV 5      ; privacy mode (apps/priv.p): 4096 (so that what an old NeOS kept here means off) | 1 on | 1 << kind for each kind left uncovered
 const S_NOTIF 6
 const S_WIPE 7
 const S_WIPEN 8
@@ -879,8 +880,97 @@ fn pk r:i64 col:i64 a:i64 -> i64
 endfn
 
 ; ---------------------------------------------------------------- text
+; Privacy mode covers words before they are drawn. NeOS's own words (dk, and what is drawn with pm_raw on) are never covered; all others
+; are somebody's: an app that forgets to say which it has hides too much, never too little. apps/priv.p says when.
+; 0 words are being covered, 1 these are NeOS's own
+static PMS 16
+fn pm_raw v:i64 -> i64
+  s = static PMS
+  was = s.u64[1]
+  s.u64[1] = v
+  ret was
+endfn
+fn pm_cover v:i64 -> i64
+  s = static PMS
+  was = s.u64[0]
+  s.u64[0] = v
+  ret was
+endfn
+fn pm_now -> i64
+  s = static PMS
+  if s.u64[1] != 0
+    ret 0
+  end
+  ret s.u64[0]
+endfn
+; a number by itself, a time, a size: 14, 9:41 AM, 62%, 4.1 GB. Nine letters at most, so no telephone number
+fn pm_plain s:buf -> i64
+  n = len(s)
+  if n > 9
+    ret 0
+  end
+  had = 0
+  for i 0 n
+    c = s[i]
+    ok = 0
+    if c - 48 u< 10
+      ok = 1
+      had = 1
+    end
+    if c >= 32
+      if c < 48
+        ok = 1
+      end
+    end
+    if c == 58
+      ok = 1
+    end
+    if had != 0
+      if c == 65
+        ok = 1
+      end
+      if c == 66
+        ok = 1
+      end
+      if c == 71
+        ok = 1
+      end
+      if c == 75
+        ok = 1
+      end
+      if c == 77
+        ok = 1
+      end
+      if c == 80
+        ok = 1
+      end
+      if c == 84
+        ok = 1
+      end
+    end
+    if ok == 0
+      ret 0
+    end
+  end
+  ret 1
+endfn
+; the cover of a line of words that has room for `room` pixels (0: not known). It is as wide for every word, and returns that width
+fn pm_bar f:i64 x:i64 y:i64 room:i64 -> i64
+  a = fasc(f)
+  w = a * 9
+  if room > 0
+    w = imin(w, room)
+  end
+  rrect(x, y + a / 4, w, a, pk(imin(a / 3, 6), mix(th_card(), th_ink(), 76), 256))
+  ret w
+endfn
 ; draw s with its top at y; returns the width
 fn dt f:i64 x:i64 y:i64 s:buf col:i64 -> i64
+  if pm_now() != 0
+    if pm_plain(s) == 0
+      ret pm_bar(f, x, y, 0)
+    end
+  end
   pc = cw() * 128 + 127
   a = static AST
   a.u64[pc] = a.u64[pc] + len(s) * 140
@@ -897,6 +987,11 @@ static DTD 8
 fn dtf f:i64 x:i64 y:i64 s:buf wc:i64 -> i64
   n = len(s)
   maxw = wc >> 24
+  if pm_now() != 0
+    if pm_plain(s) == 0
+      ret pm_bar(f, x, y, maxw)
+    end
+  end
   if tbuf_w(f, s) > maxw
     ; three dots say that there is more, where there is room for them
     ; (in letters of their own: s may stand in the buffer of atext)
@@ -935,7 +1030,17 @@ fn dk f:i64 x:i64 y:i64 k:i64 col:i64 -> i64
   b = static ATB
   n = atext(k)
   s = slice b 0 n
-  ret dt(f, x, y, s, col)
+  was = pm_raw(1)
+  w = dt(f, x, y, s, col)
+  was = pm_raw(was)
+  ret w
+endfn
+; words of NeOS's own, cut to fit
+fn dtfk f:i64 x:i64 y:i64 s:buf wc:i64 -> i64
+  was = pm_raw(1)
+  w = dtf(f, x, y, s, wc)
+  was = pm_raw(was)
+  ret w
 endfn
 
 fn dkw f:i64 k:i64 -> i64
@@ -953,6 +1058,13 @@ endfn
 
 ; s centred in the width packed in wc (fit)
 fn dsc f:i64 x:i64 y:i64 s:buf wc:i64
+  if pm_now() != 0
+    if pm_plain(s) == 0
+      w = imin(fasc(f) * 9, (wc >> 24) - 12)
+      w = pm_bar(f, x + ((wc >> 24) - w) / 2, y, w)
+      ret
+    end
+  end
   tw = tbuf_w(f, s)
   dt(f, x + ((wc >> 24) - tw) / 2, y, s, wc & 0xffffff)
 endfn
@@ -964,6 +1076,12 @@ endfn
 
 ; right edge at rx
 fn dsr f:i64 rx:i64 y:i64 s:buf col:i64
+  if pm_now() != 0
+    if pm_plain(s) == 0
+      w = pm_bar(f, rx - fasc(f) * 9, y, 0)
+      ret
+    end
+  end
   tw = tbuf_w(f, s)
   dt(f, rx - tw, y, s, col)
 endfn

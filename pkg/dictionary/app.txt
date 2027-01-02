@@ -11,3 +11,4 @@ tick 0
 uses everyday/evd.p
 raw build/dictdata.p
 gen python3 pkg/dictionary/gendict.py
+private open

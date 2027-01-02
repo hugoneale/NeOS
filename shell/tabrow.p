@@ -971,6 +971,11 @@ fn ts_card
   if c == 0
     ret
   end
+  was = pm_cover(pm_names(c >> 12))
+  ts_cardp(c)
+  was = pm_cover(was)
+endfn
+fn ts_cardp c:i64
   now = mo_real()
   if now - td(TD_CSINCE) < 550
     ret

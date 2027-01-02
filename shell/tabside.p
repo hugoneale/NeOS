@@ -469,7 +469,7 @@ fn tbr_name w:i64 s:i64 x:i64 y:i64 m:i64 look:i64
     b = static TXT
     n = text(app_tk(wget(w, W_APP)))
     q = slice b 0 n
-    r = dtf(F_SMALL, x, y, q, fit(m, ink))
+    r = dtfk(F_SMALL, x, y, q, fit(m, ink))
     ret
   end
   t = static TST
