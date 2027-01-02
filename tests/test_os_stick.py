@@ -108,6 +108,8 @@ try:
     # the desktop goes on at once: the Terminal behind it takes a command
     q.terminal(); q.typ('echo alive > alive.txt'); q.press('ret')
     time.sleep(30); shot(q, 'stick-after'); saved(q, quiet=12, limit=30)
+    # the read of a stick that is gone gives up after about 74 seconds here, and only then the app takes the half film away again
+    n = q.count('S0'); until(lambda: q.count('S0') > n, max(0, 120 - (time.time() - t0))); saved(q, quiet=12, limit=12)
     s = open('build/stick-serial-1.log', errors='replace').read()
     check(q.alive() and 'NEOS-PANIC' not in s and 'user process fault' not in s, 'a stick pulled out in the middle of a copy stops nothing else')
 finally:

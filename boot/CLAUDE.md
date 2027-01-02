@@ -11,6 +11,7 @@ Two things live here: NeBoot, and the entry of the whole system.
 | Updates and the trial start | `upd.p` | `tests/test_update.py`, `tests/test_slots.py` |
 | Paired devices, network side | `link.p` (panel side is `apps/link.p`) | `tests/test_devices.py` |
 | `fetch` in the Terminal | `web.p webtext.p tlsio.p` | `tests/test_os_fetch.py` |
+| Time: how long a millisecond is (`docs/KERNEL.md`, "Time") | `clock.p`, `kernel/pmt.p` | `tests/test_clock.py` |
 | Hardware layer, keys | `hw.p set2.p blkglue.p` | |
 
 `standalone*.p`, `blkstub.p` and `gpu/none.p` are for NeBoot built by itself (`tools/build-boot.sh`), with no kernel under it.

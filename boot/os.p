@@ -147,6 +147,33 @@ fn hw_r8125 bdf:i64 id:i64 !hw
   call knl
 endfn
 
+; the processor's clock and which clock it was measured with (boot/clock.p): everything that moves depends on it
+fn hw_clock !hw
+  call pr_HW_CLOCK
+  cy = call ms_cycles
+  m = udiv cy 1000
+  call kdec m
+  call pr_HW_CLKBY
+  c = static TSCK
+  k = ld64 c 4
+  if eq k 0
+    call pr_HW_CLK0
+  end
+  if eq k 1
+    call pr_HW_CLK1
+  end
+  if eq k 2
+    call pr_HW_CLK2
+  end
+  if eq k 3
+    call pr_HW_CLK3
+  end
+  if eq k 4
+    call pr_HW_CLK4
+  end
+  call knl
+endfn
+
 ; `bootlog`: what the PC has and what NeOS found, left on the screen until a key comes (which also shows that the keyboard works)
 fn hw_report !hw
   on = call scl_get 0
@@ -173,6 +200,7 @@ fn hw_report !hw
   end
   call kdec n
   call knl
+  call hw_clock
   lc = static LAC
   t = ld64 lc 3
   if ne t 0
@@ -643,6 +671,9 @@ fn os_sleep !hw
     st64 fb i 0
   end
   call present fb
+  ; the pointer's place was left out (boot/cursor.p): it goes dark too
+  call cur_mixed 256
+  call cursor_hide
   call putc 122
   call pw_set PW_SLEEP 2
   t0 = call ticks_now
