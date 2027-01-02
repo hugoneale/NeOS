@@ -83,7 +83,10 @@ it did not (53 and 71). With the remedy the whole desktop was right 20 times of 
 `PA_CL_GB_VERT_CLIP_ADJ`, `VERT_DISC_ADJ`, `HORZ_CLIP_ADJ` and `HORZ_DISC_ADJ`. Mesa's other driver says of them: "If any of the GB registers is updated, all of them must be updated."
 Our driver wrote only the two `CLIP_ADJ` for each new picture. It fits every observation: the first two things never got lost (everything had just been written), and a thing alone never did.
 `am_view` in `gpu/amd.p` now writes all four, and the six of the viewport, at once. The stand-in draws nothing after only some of the four, which with the old commands stops at the same
-thing as the laptop. Version seven of `replay.py` draws the picture with the driver's new commands 50 times, and in the old way for comparison; **the laptop has not run that yet**.
+thing as the laptop. 
+**The same day, seventh version: right every time.** With the driver's new commands all 16 steps give the same picture, the whole desktop was right 50 times of 50 (one and the same picture each
+time, at most 2 of 255 off) and nothing was lost in 100 tries. In the old way, in the same run: 0 of 50, and 32 and 79 lost. A whole picture takes about 8.5 ms, with Linux deciding how fast the
+chip's clock runs. Linux also started the chip; that part of our driver has still never run on a real one.
 
 ## Towards a real chip, in this order
 
@@ -91,7 +94,12 @@ Each step needs the owner's yes.
 
 1. **Under Linux**: `tests/amd/replay.py` hands one recorded NeOS picture to the real chip through Linux's own driver, in steps from an empty command
    to the whole picture, and compares each. It tries the commands, shaders, tables and textures, and not the start. The report is saved before each step. `--info` only asks Linux about the chip. Worst case: Linux restarts the graphics.
-2. **In NeOS, only looking**: read the registers the driver relies on (memory size and place, display, security processor) and show them. Nothing is written.
+2. **In NeOS, only looking**: built, not yet run on a real PC. The disc's third entry, "NeOS with the start-up log", reads what the driver relies on and shows it under the chip's name
+   (`am_look` in `gpu/amd.p`); `tests/test_amd.py` checks on the stand-in that not one register is written. Each line starts before its numbers are read, so if a PC stops there, the last line says
+   at what. The lines: *graphics* revision, whose PC, place of the registers; *memory* size in MiB, first and last place for the chip and place for the processor (units of 16 MiB); *screen*, once
+   for each of the four parts that read a picture: control, format, tiling, height and width, pitch, address (upper, lower half); *security* `C2PMSG_81` (not 0: its program runs), 58 (version),
+   64, 35; *engine* `GB_ADDR_CONFIG`, `GRBM_STATUS`, `CP_ME_CNTL`, `RLC_CNTL`, memory once more. Last: whether the driver could use the screen, or the reason (`AMS` cell 31: 2 no picture found, 3 a
+   format it does not know, 4 memory).
 3. **In NeOS, drawing**, with the switch set for this one chip, from the USB stick.
 
 Known gaps: clocks stay where the firmware left them (the power part, SMU, is not spoken to), no sleep and wake, one screen, and no video decoding.

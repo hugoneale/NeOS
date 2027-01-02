@@ -1184,3 +1184,94 @@ fn am_stop failed:i64 !hw
   end
   am_psp_stop()
 endfn
+
+; ---------------------------------------------------------------- only looking: what the start-up log says about a real chip (boot/os.p)
+fn am_look_r reg:i64 !hw
+  putc(32)
+  khex(am_r(reg), 8)
+endfn
+; read what the driver relies on and say it. Nothing is written, neither to the chip nor to its place on the bus, and the driver knows
+; nothing of it afterwards. Each line begins before its numbers are read: if the PC stops here, the last line says at what. The engine, which may
+; be without power, comes last
+fn am_look bdf:i64 id:i64 !hw
+  if id != 0x164c1002
+    if id != 0x16361002
+      ret
+    end
+  end
+  if amg(0) != 0
+    ret
+  end
+  bar = pci_r32(bdf, 0x24)
+  on = pci_r32(bdf, 4) & 2
+  pr_HW_AM()
+  khex(pci_r32(bdf, 8) & 255, 2)
+  putc(32)
+  khex(pci_r32(bdf, 0x2c), 8)
+  putc(32)
+  khex(bar, 8)
+  knl()
+  ; its registers must be in the lower 4 GiB and switched on already
+  if bar & 15 != 0
+    ret
+  end
+  if bar == 0
+    ret
+  end
+  if on == 0
+    ret
+  end
+  ams(0, bar)
+  pr_HW_AMMEM()
+  am_look_r(RA_RCC_CONFIG_MEMSIZE)
+  am_look_r(RA_MM_MC_VM_FB_LOCATION_BASE)
+  am_look_r(RA_MM_MC_VM_FB_LOCATION_TOP)
+  am_look_r(RA_MM_MC_VM_FB_OFFSET)
+  knl()
+  for i 0 4
+    o = i * RA_HUBP_STEP
+    pr_HW_AMSCR()
+    am_look_r(RA_HUBP0_DCHUBP_CNTL + o)
+    am_look_r(RA_HUBP0_SURFACE_CONFIG + o)
+    am_look_r(RA_HUBP0_TILING_CONFIG + o)
+    am_look_r(RA_HUBP0_PRI_VIEWPORT_DIMENSION + o)
+    am_look_r(RA_HUBPREQ0_SURFACE_PITCH + o)
+    am_look_r(RA_HUBPREQ0_PRIMARY_SURFACE_ADDRESS_HIGH + o)
+    am_look_r(RA_HUBPREQ0_PRIMARY_SURFACE_ADDRESS + o)
+    knl()
+  end
+  pr_HW_AMSEC()
+  am_look_r(RA_C2PMSG_81)
+  am_look_r(RA_C2PMSG_58)
+  am_look_r(RA_C2PMSG_64)
+  am_look_r(RA_C2PMSG_35)
+  knl()
+  pr_HW_AMENG()
+  am_look_r(RA_GB_ADDR_CONFIG)
+  am_look_r(RA_GRBM_STATUS)
+  am_look_r(RA_CP_ME_CNTL)
+  am_look_r(RA_RLC_CNTL)
+  am_look_r(RA_GC_MC_VM_FB_LOCATION_BASE)
+  am_look_r(RA_GC_MC_VM_FB_OFFSET)
+  knl()
+  ; what the driver would say to that
+  ok = am_memory()
+  if ok == 0
+    ams(31, 4)
+  else
+    ok = am_screen()
+  end
+  if ok != 0
+    pr_HW_AMYES()
+    kdec(amg(17))
+    putc(120)
+    kdec(amg(18))
+  else
+    pr_HW_AMNO()
+    kdec(amg(31))
+  end
+  knl()
+  for i 0 64
+    ams(i, 0)
+  end
+endfn
