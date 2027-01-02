@@ -67,7 +67,8 @@ const S_WALLNAME 41 ; what that file's path adds up to: file numbers are handed 
 const S_NOTILES 42  ; 1: no tiles on the desktop (shell/tiles.p)
 const S_SOON 44     ; Settings also shows what waits for something (apps/setpages.p)
 const S_PERSIST 45  ; what comes back after something was closed: 0 always, 1 only after a restart, 2 never (shell/session.p)
-const S_KEPT 46     ; cells 0..45 are kept on the drive
+const S_LEARN 46    ; drivers that learn (shell/smartdrv.p): bit 0 learning is off, above it how often "forget" was asked for
+const S_KEPT 47     ; cells 0..46 are kept on the drive
 const S_INIT 63
 const APP_CARD 8
 ; widget context (cells in AX): the window being drawn, a one-shot "hot" look and a one-shot key kind
@@ -1005,6 +1006,59 @@ endfn
 fn dkr f:i64 rx:i64 y:i64 k:i64 col:i64
   tw = dkw(f, k)
   dk(f, rx - tw, y, k, col)
+endfn
+
+; what the network's driver has learned (SYS_LEARN), as words into o: what 0 the setting in use, 1 how many were tried, kept and undone.
+; Their length
+fn lrn_part o:buf n:i64 k:i64 -> i64
+  b = static ATB
+  m = atext(k)
+  for i 0 m
+    o[n + i] = b[i]
+  end
+  ret n + m
+endfn
+
+fn lrn_text o:buf what:i64 -> i64
+  ; 2 and 3: the same of the sound driver
+  v = sys_get(SYS_LEARN)
+  if what > 1
+    v = sys_get(SYS_LEARNSND)
+  end
+  if what == 2
+    l = (v >> 4) & 15
+    k = AT_LRN_S0
+    if l == 1
+      k = AT_LRN_S1
+    end
+    if l == 2
+      k = AT_LRN_S2
+    end
+    if l == 3
+      k = AT_LRN_S3
+    end
+    ret lrn_part(o, 0, k)
+  end
+  if what == 0
+    l = (v >> 4) & 15
+    k = AT_LRN_L0
+    if l == 1
+      k = AT_LRN_L1
+    end
+    if l == 2
+      k = AT_LRN_L2
+    end
+    if l == 3
+      k = AT_LRN_L3
+    end
+    ret lrn_part(o, 0, k)
+  end
+  n = uw_utoa(o, 0, (v >> 8) & 255)
+  n = lrn_part(o, n, AT_LRN_T)
+  n = uw_utoa(o, n, (v >> 16) & 255)
+  n = lrn_part(o, n, AT_LRN_K)
+  n = uw_utoa(o, n, (v >> 24) & 255)
+  ret lrn_part(o, n, AT_LRN_U)
 endfn
 
 ; right edge at rx

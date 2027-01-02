@@ -9,7 +9,7 @@ mkdir -p build/svc
 # what the USB service says on the console when a device comes or goes: the kernel's own words (kernel/strings_usb.txt)
 python3 svc/gen_text.py USBX USBKBD USBMOUSE USBTAB USBPAD USBGAME USBMS USBHUB USBGONE USBFAIL > build/usbtext.p
 # what a driver that learns says (kernel/strings_smart.txt)
-python3 svc/gen_text.py --words SM_HEAD SM_NEW SM_TRY SM_KEPT SM_WORSE SM_BACK SM_UNDONE SM_UNSURE SM_DIED SM_FACTORY SM_NODATA SM_KNOB SM_LEVEL SM_COST SM_WAS > build/smarttext.p
+python3 svc/gen_text.py --words SM_HEAD SQ_HEAD SM_NEW SM_TRY SM_KEPT SM_WORSE SM_BACK SM_UNDONE SM_UNSURE SM_DIED SM_FACTORY SM_NODATA SM_RESTART SM_NOTE SM_FORGOT SM_ADOPT SM_KNOB SM_LEVEL SM_COST SM_WAS > build/smarttext.p
 # trackpads and touch screens: what they say, and their sources, which are in compact P-Type
 python3 svc/gen_text.py --words I2C_HEAD I2C_PAD I2C_MOUSE I2C_SCREEN I2C_PEN I2C_NO I2C_STEP I2C_ERR I2C_LOST > build/touchtext.p
 for f in kernel/i2crow kernel/touch kernel/i2chid; do python3 "$PL/bin/p" op $f.p -o build/${f#kernel/}.p; done

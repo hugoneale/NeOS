@@ -62,6 +62,7 @@ fn rtl_init bdf:i64 -> i64 !hw
   outb q 0x0c
   st64 s 1 0
   st64 s 2 0
+  st64 s 6 0
   ret 1
 endfn
 

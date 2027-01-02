@@ -548,6 +548,14 @@ fn ud_sys_set pid:i64 k:i64 v:i64
       end
     end
   end
+  ; what drivers learn: on, off, forget (shell/smartdrv.p)
+  if k == SYS_LEARNGO
+    if v >= 1
+      if v <= 3
+        sys_set(k, v)
+      end
+    end
+  end
   ; tie the drive to this PC's TPM, or undo that: both happen at the next start (boot/main.p)
   if k == SYS_TPMGO
     if v >= 1

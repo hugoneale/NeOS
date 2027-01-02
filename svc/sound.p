@@ -15,7 +15,7 @@
 ; The chime it brought along; the fifteen sounds are handed to it.
 ;
 ; A program that was given the right to (prog/PROGS: sn) links to /run/sound too and plays sound of its own, one stream for
-; each link. It may ask 1, 4 and 6 to 12; 2, 3, 5 and 13 to 15 are the desktop's alone (-13).
+; each link. It may ask 1, 4 and 6 to 12; 2, 3, 5 and 13 to 16 are the desktop's alone (-13).
 ;
 ;   6 play(rate, ch)  open this link's stream: 16 bits, 1 or 2 channels, 4000 to 192000 a second. Answers 0, then how many
 ;                     frames the service keeps for it at most (more than a second) and the card's rate; -16 with no voice free
@@ -23,7 +23,7 @@
 ;                     the stream ran dry (frames thrown away because they did not fit, << 32)
 ;   8 set(what, v)    0 volume 0 to 256; 1 pause (1) and go on (0); 2 forget what has not been heard yet; 3 close;
 ;                     4 little delay (1) or as usual (0), for games: while such a stream is open the card's ring holds
-;                     SN_LOW bytes (32 ms) instead of 140 ms, and the first frames after silence are not held back. The
+;                     32 ms of sound (more where it learned that this is too little, svc/smartsnd.p) instead of 140 ms, and the first frames after silence are not held back. The
 ;                     program then has to bring its frames in time, a tick or two before they are due
 ;   9                 not a request and never answered: the word 9, then frames of sound, at most 248 bytes of them. A program
 ;                     sends what `state` said fits; what does not fit is thrown away, so the service never waits for a program
@@ -48,6 +48,7 @@
 ;                     it is now, or all eight voices busy
 ;  15 level()         how loud the mix has been since this was last asked, 0 to 32767, and how many sounds play now. The colours
 ;                     of the desktop follow it (apps/alive.p)
+;  16 learned(what + a * 256)  what the driver learned (svc/smartsnd.p, sq_ask): read it, switch learning on or off, have it forgotten
 static SNQ 256
 static SNA 256
 static SNE 64
@@ -84,7 +85,6 @@ const ST_HOLDT 17
 const ST_LOW 18
 ; 1: this program may record, says the kernel with the news of the link
 const ST_HEAR 19
-const SN_LOW 5632
 ; what was recorded and not fetched yet: a ring of 262144 frames of two channels, six seconds
 static SNC 1048576
 static SNCT 64
@@ -470,7 +470,7 @@ fn st_low -> i64
     end
   end
   s = static MXS
-  t = mul r SN_LOW
+  t = call sq_ahead r
   st64 s 14 t
   ret r
 endfn
@@ -697,6 +697,9 @@ fn sn_serve l:i64 -> i64 !hw
     if eq op 15
       x = 1
     end
+    if eq op 16
+      x = 1
+    end
     if ne x 0
       st64 a 0 -13
       ret 32
@@ -820,6 +823,12 @@ fn sn_serve l:i64 -> i64 !hw
     n = call mix_nbusy
     st64 a 1 n
   end
+  if eq op 16
+    w = and a1 255
+    v = shr a1 8
+    v = call sq_ask w v
+    st64 a 0 v
+  end
   ret 32
 endfn
 
@@ -839,6 +848,9 @@ endfn
 
 fn main -> i64 !hw
   k = call mix_init
+  if ne k 0
+    call sq_start k
+  end
   q = static SNQ
   a = static SNA
   e = static SNE
@@ -914,6 +926,7 @@ fn main -> i64 !hw
       st64 e 4 now
       x = call st_low
       x = call mix_poll
+      call sq_tick now
       call rc_tend
     end
     if eq busy 0

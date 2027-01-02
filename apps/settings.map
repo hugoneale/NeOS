@@ -349,6 +349,13 @@ Go easy on data||sw:0
 ## cable|plug|Network cable|Wired connection and its address
 ### Cable
 =Connection|NeOS connects by itself when a cable is plugged in.|val:Connected|link
+### What the drivers learned
+=Let drivers learn|Drivers try another setting now and then, and keep it only when it works better.|sw:1|learn
+=Network setting in use|How many frames the driver hands back to the adapter together.|val:|learnuse
+=Tried so far|A setting that stopped the network was undone by itself and is not tried again.|val:|learntry
+=Sound kept ready|More only where sound broke up. It is heard that much later.|val:|learnsnd
+=Forget what they learned|Back to the standard settings. They learn again from the start.|btn:Forget|learnforget
+### Address
 Address||dd:Automatic|@net
 Name servers (DNS)||dd:Automatic|@net
 Keep name look-ups private||sw:1|@net

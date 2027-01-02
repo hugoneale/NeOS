@@ -320,6 +320,8 @@ fn os_kernel_init !hw
   call fw_init
   call heap_init
   call sched_init
+  ; what drivers learn is kept on the drive, and that is locked still: until it is open no driver tries anything (shell/smartdrv.p)
+  call smst_mode 1
   ; USB is a service outside the kernel and a module (svc/usb.p): loaded here when the machine has an xHCI controller, so that
   ; the keyboard works from the first screen on. It is given ten seconds to find what is plugged in; the thread keeps the
   ; table of USB drives from then on (kernel/usbcli.p)
@@ -583,6 +585,7 @@ fn net_thread arg:i64 !hw
       ep = e
       call ln_lost
     end
+    call sdv_net s
     ; paired devices; without any it only looks at a few words
     call web_round
     call webp_round

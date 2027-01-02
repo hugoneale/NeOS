@@ -29,6 +29,9 @@ only there is then nothing left to type `modules in usb` with, until a restart.
 | `mod_load(m)`, `mod_unload(m)` | starts one, takes one out. Out means: the process ended, the device told to stop writing memory, its ports and memory given back, and the watcher told not to start it again |
 | `mod_remove(m)` | forgets one that is out and gives its memory back |
 
+`modules learned` says what the network and sound drivers learned about this machine, and `modules learned off`, `on` and `forget` are
+your say in it ([SMART.md](SMART.md)).
+
 There is room for 8 modules, beside the 8 services of `kernel/svc.p` that a loaded one takes a place in.
 
 ## The interface and its number

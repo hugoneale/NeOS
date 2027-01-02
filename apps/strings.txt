@@ -245,7 +245,7 @@ TERM_H27|sound  Play the NeOS chime
 TERM_H28|devices  Paired devices. devices help lists what else it can do
 TERM_H29|fetch <https address>  Get a page. Alone it says what came of it
 TERM_H30|services  The services that run beside the kernel
-TERM_H31|modules  The parts NeOS can load and take out
+TERM_H31|modules [learned]  The parts NeOS can load and take out, and what they learned
 TERM_H32|free  How much of the drive is used
 TERM_H33|uptime  How long NeOS has been running
 TERM_H34|tpm [on]  Tie the drive to this PC
@@ -1210,6 +1210,32 @@ WEB_R6|Only https addresses are fetched. A page that cannot be checked is not sh
 T_C_SERVICES|services
 T_C_MODULES|modules
 MOD_NONE|No driver is a module here.
+LRN_NONE|No driver that learns is running.
+LRN_ON|The network driver learns: now and then it tries another setting and keeps it only when it works better.
+LRN_TRY|The network driver is trying another setting right now.
+LRN_OFF|Learning is off. The drivers keep what they have and try nothing.
+LRN_FIX|The network driver for this adapter has nothing to learn: its settings are fixed.
+LRN_USE|Setting in use: 
+LRN_L0|1 frame at a time, the standard
+LRN_L1|2 frames at a time
+LRN_L2|4 frames at a time
+LRN_L3|8 frames at a time
+LRN_SON|The sound driver learns: where sound breaks up it keeps more ready. Where it plays cleanly it tries nothing.
+LRN_STRY|The sound driver is trying to keep more ready right now.
+LRN_SUSE|Sound kept ready: 
+LRN_S0|about 140 ms, the standard
+LRN_S1|about 185 ms
+LRN_S2|about 230 ms
+LRN_S3|about 280 ms
+LRN_T| tried, 
+LRN_K| kept, 
+LRN_U| undone
+LRN_HOW|`modules learned off` stops the trying, `modules learned on` allows it again, `modules learned forget` starts afresh.
+LRN_GOON|Learning is on.
+LRN_GOOFF|Learning is off. What was learned stays in use.
+LRN_GOFORGET|Forgotten. The drivers are back on their standard settings.
+ST_FORGET|Forget
+LRN_FIXED|Fixed for this adapter
 MOD_IN|network  loaded. `modules out` takes it out while NeOS runs.
 MOD_OUT|network  out. `modules in` loads it again.
 MOD_NODEV|network  out: this PC has no network adapter, so its driver was not loaded.
