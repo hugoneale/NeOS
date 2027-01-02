@@ -270,7 +270,7 @@ endfn
 ; 16.. the 64 settings, 80.. the 32 values of the look, 112.. the 32 system numbers, 144 counts the changes to the clipboard,
 ; 145 its window stands at a side of the screen (a panel), 146 its app, 147 where the pointer is in it (x << 32 | y, + 1; 0 elsewhere),
 ; 148.. the values 32 to 43 of the look
-const ENV_BYTES 1280
+const ENV_BYTES 1344
 fn ud_env pid:i64 b:buf -> i64
   w = uw_of(pid)
   for i 0 160

@@ -15,7 +15,7 @@ static PX 256
 ; words: see ud_env in shell/deskcalls.p
 static ENV 2048
 static RAZ 8
-const ENV_BYTES 1280
+const ENV_BYTES 1344
 static PLT 4096
 ; the contents of files are with the desktop: this only keeps apps/vfs.p from bringing its 32 MiB along
 static VD 8
