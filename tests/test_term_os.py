@@ -34,11 +34,11 @@ def drag(*points):
     for (x0, y0), (x1, y1) in zip(points, points[1:]):
         for i in range(1, 7): to(x0 + (x1 - x0) * i // 6, y0 + (y1 - y0) * i // 6, 0.25)
     time.sleep(1.5); button(False, 3)
-X, Y, W, H = 154, 104, 980, 620
+X, Y, W, H = 120, 70, 980, 620
 def dot(a, i):
     """the colour of the point on tab i: 'green', 'rose' or ''"""
-    b = a[Y + 8:Y + 42, X + 10 + 232 * i + 8:X + 10 + 232 * i + 42]; r, g, c = b[..., 0], b[..., 1], b[..., 2]
-    if int(((r - g > 60) & (r - c > 40)).sum()) > 20: return 'rose'
+    b = a[Y + 8:Y + 42, X + 10 + 232 * i + 186:X + 10 + 232 * i + 206]; r, g, c = b[..., 0], b[..., 1], b[..., 2]
+    if int(((r - g > 50) & (r - c > 30)).sum()) > 20: return 'rose'
     return 'green' if int(((g - r > 50) & (g - c > 20)).sum()) > 20 else ''
 def wait_dot(i, t=40):
     end = time.time() + t
