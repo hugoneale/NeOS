@@ -356,6 +356,7 @@ MG_LEAVE|Play on the desktop
 MG_LEAVEN|The game goes there with you
 MG_END|Close the game
 MG_VOL|Sound
+MG_NOTES|Notifications
 MG_HOW|Arrows and Enter choose, Esc goes back
 """
 import sys

@@ -63,8 +63,9 @@ const S_MUTE 27     ; no sound at all
 const S_SYSVOL 28   ; how loud the sounds of NeOS itself are, 0 to 100
 const S_TABSIDE 39  ; where the tabs of an app stand (shell/tabside.p): 0 on top, 1 at the side, 2 there and folded; two bits each for Text Editor, Files, Settings, Browser
 const S_WALLPIC 40  ; the picture file shown as the desktop's background, 0 for the theme's own (shell/wallpic.p)
-const S_WALLNAME 41 ; what that file's path adds up to: file numbers are handed out anew at every start (wall_find). 43 is free for pictures
+const S_WALLNAME 41 ; what that file's path adds up to: file numbers are handed out anew at every start (wall_find)
 const S_NOTILES 42  ; 1: no tiles on the desktop (shell/tiles.p)
+const S_FOCUS 43    ; Focus: how it stands and until when (shell/notepop.p); S_NOTIF holds the other choices about messages, a bit each (nsrc_opt in shell/notes.p)
 const S_SOON 44     ; Settings also shows what waits for something (apps/setpages.p)
 const S_KEPT 45     ; cells 0..44 are kept on the drive
 const S_INIT 63

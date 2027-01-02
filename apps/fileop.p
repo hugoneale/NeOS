@@ -38,6 +38,7 @@ const FO_VIEW 28    ; the state the window shows: the job's, and when the job is
 const FO_ROOTS 29   ; how many of the entries were asked for; the rest is what is in them
 const FO_BATCH 30   ; the change these moves are in the undo list
 const FO_SORT 31    ; the files went to folders of their own (fop_sort)
+const FO_HOLD 43    ; real milliseconds since it was paused, 0 while it works (the Notification Centre, shell/notelist.p)
 const FO_AX 40
 const FO_BX 41
 const FO_CY 42
@@ -680,10 +681,29 @@ fn fo_save_step
 endfn
 
 ; once per shell tick, and once when a job begins
+; pause it, and go on
+fn fop_hold
+  h = fo_get(FO_HOLD)
+  if h != 0
+    ; the time it stood still is not counted
+    fo_set(FO_T0, fo_get(FO_T0) + mo_real() - h)
+    fo_set(FO_HOLD, 0)
+    ret
+  end
+  if fo_get(FO_STATE) == FOS_WORK
+    fo_set(FO_HOLD, imax(mo_real(), 1))
+  end
+endfn
 fn fop_step
   st = fo_get(FO_STATE)
   if st == 0
     ret
+  end
+  if fo_get(FO_HOLD) != 0
+    if st == FOS_WORK
+      ret
+    end
+    fop_hold()
   end
   if st == FOS_WORK
     if fo_get(FO_KIND) == FOK_COPY

@@ -513,6 +513,8 @@ fn mda_wheel win:i64 d:i64
 endfn
 
 fn mda_tick win:i64
+  ; messages that come now belong to the project that is open (shell/notepop.p)
+  mds_bare(as_get(win, MDA_PROJ))
   t = as_get(win, MDA_MSGT)
   if t > 0
     as_set(win, MDA_MSGT, t - 1)

@@ -354,7 +354,8 @@ const T_MG_LEAVE 350
 const T_MG_LEAVEN 351
 const T_MG_END 352
 const T_MG_VOL 353
-const T_MG_HOW 354
+const T_MG_NOTES 354
+const T_MG_HOW 355
 ; put text number k into TXT; returns its length. From 65536 (T_PKG0) on it is the name of an app in a folder of its own, 256 further its short name (tools/genapps.py)
 fn text k:i64 -> i64
   if uge k 65536
@@ -2686,6 +2687,12 @@ fn text k:i64 -> i64
   if eq k T_MG_VOL
     st64 b 0 0x646e756f53
     n = 5
+  end
+  ; 'Notifications'
+  if eq k T_MG_NOTES
+    st64 b 0 0x6163696669746f4e
+    st64 b 1 0x736e6f6974
+    n = 13
   end
   ; 'Arrows and Enter choose, Esc goes back'
   if eq k T_MG_HOW

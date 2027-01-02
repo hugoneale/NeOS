@@ -1586,6 +1586,7 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
     if notes_below() != 0
       pn_toggle(A_CTL)
     end
+    nl_page(0, 0)
     gset(G_MENU, 9)
     ret 1
   end

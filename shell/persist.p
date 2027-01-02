@@ -1249,6 +1249,7 @@ fn pst_boot !hw
   call uw_install
   call lkf_load
   call clips_load
+  call notes_load
   call shr_start
 endfn
 
@@ -1310,6 +1311,7 @@ endfn
 fn lkf_tick !hw
   call dv_tick
   call clips_save
+  call notes_save
   call shr_tick
   s = static DVS
   c = ld64 s 7

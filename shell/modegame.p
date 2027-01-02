@@ -14,7 +14,7 @@ const MG_BAR 68
 ; the controls: 0 to the library, 1 the menu; the rows of the menu
 const UX_MGB 3500
 const UX_MGR 3510
-const MG_ROWS 5
+const MG_ROWS 6
 const MG_MX 24
 const MG_MW 400
 const MG_RH 58
@@ -246,6 +246,11 @@ fn mgh_do r:i64
   if r == 3
     mgh_end()
   end
+  if r == 5
+    ; the messages (shell/notelist.p)
+    mgh_menu(0)
+    nl_toggle()
+  end
 endfn
 
 fn mgh_vol d:i64
@@ -314,6 +319,9 @@ fn mgh_row_text r:i64 -> i64
   end
   if r == 3
     ret T_MG_END
+  end
+  if r == 5
+    ret T_MG_NOTES
   end
   ret T_MG_VOL
 endfn
@@ -530,6 +538,9 @@ endfn
 ; one key of a controller for what is in front: g is the game, or 0 for a shell or the list of modes
 fn mgh_pad_key g:i64 c:i64
   mds_typed()
+  if gget(G_MENU) == 9
+    g = 0
+  end
   if g != 0
     if mgh_open() == 0
       ; the games know a keyboard: H is a hint, U takes a move back (docs/GAMES.md)
@@ -600,6 +611,7 @@ fn mds_pads k:i64 n:i64
   if (new & 0x4080) != 0
     ; the middle button or Start: the menu of the game, or the list of modes
     if gf_win() == 0
+      gset(G_MENU, 0)
       if g != 0
         mgh_menu(1 - mgh_open())
       else
@@ -614,7 +626,7 @@ fn mds_pads k:i64 n:i64
     ret
   end
   if g != 0
-    if mgh_open() + mds_open() == 0
+    if mgh_open() + mds_open() + gget(G_MENU) == 0
       if gf_slot(g) != 0
         ret
       end

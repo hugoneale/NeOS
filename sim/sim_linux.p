@@ -37,6 +37,7 @@ static SBRN 64
 ; the clock the motion system reads: 33 ms per shell tick, so a recording is the same on every run
 ; a made-up drive for the file jobs: what shell/persist.p does in the NeOS image, by whole files, about SDRV word 0 bytes a tick.
 ; Word 1 not 0: nothing can be written, and each save ends with a failure
+static SNK 8
 static SDRV 32
 fn sim_drive
   sd = static SDRV
@@ -1005,6 +1006,19 @@ fn main -> i64 !os
       if eq a 99
         call fop_cancel
       end
+      if eq a 90
+        ; J 90 0: the messages are packed as for the drive and forgotten, J 90 1: read back from there
+        if eq bb 0
+          knk = call nk_pack
+          kept = static SNK
+          st64 kept 0 knk
+          call nk_forget
+        else
+          kept = static SNK
+          knk = ld64 kept 0
+          knk = call nk_unpack knk
+        end
+      end
       if ge a 100
         sd = static SDRV
         w = sub a 100
@@ -1164,6 +1178,46 @@ fn main -> i64 !os
         if eq bb 2
           v = call note_count
         end
+      end
+      if eq a 45
+        ; E 45 what value: the cards (shell/notepop.p): 0 to 2 the kind of that card, 3 how Focus stands, 4 messages it held back, 5 the page of the
+        ; list, 6 the line a controller is on, 7 the first line shown, 8 how many lines, 9 reminders that wait, 10 the source of the
+        ; page, 11 what was chosen for Focus. E 46 source value: how messages from it arrive
+        v = 0
+        if lt bb 3
+          v = call nps bb 0
+        end
+        if eq bb 3
+          v = call nfo_now
+        end
+        if eq bb 4
+          v = call np_held
+        end
+        if eq bb 5
+          v = call nlc 4
+        end
+        if eq bb 6
+          v = call nlc 9
+        end
+        if eq bb 7
+          v = call nlc 1
+        end
+        if eq bb 8
+          v = call nlc 0
+        end
+        if eq bb 9
+          v = call due_count
+        end
+        if eq bb 10
+          v = call nlc 5
+        end
+        if eq bb 11
+          v = call nfo_chosen
+        end
+      end
+      if eq a 46
+        v = call nsrc_row bb
+        v = call nsrc v 1
       end
       if eq a 39
         ; E 39 what value: the modes (shell/mode.p). 0 to 4: the state of that mode, 4 the Tablet, 2 in front, 1 kept ready, 0 not loaded. 10: the mode

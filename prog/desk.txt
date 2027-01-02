@@ -348,4 +348,4 @@ mds_leave       mds_leave          op                        -> v
 mds_play        mds_play           op     i<NAPPS               -> v
 mds_info        mds_info           op     i<400                 -> i
 # Media leaves the corner empty while a film plays and nobody touches anything (shell/mode.p)
-mds_bare        mds_bare           op     i<2                   -> v
+mds_bare        mds_bare           op     i                     -> v

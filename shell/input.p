@@ -808,6 +808,10 @@ fn shell_key c:i64 mods:i64
     ret
   end
   ; the switcher between the modes, and the shell of the mode in front (shell/mode.p)
+  used = call nl_key c mods
+  if ne used 0
+    ret
+  end
   used = call mds_key c mods
   if ne used 0
     ret
@@ -1330,6 +1334,10 @@ fn shell_right x:i64 y:i64
   if ne st ST_DESK
     ret
   end
+  s = call nl_right x y
+  if ne s 0
+    ret
+  end
   s = call mds_busy
   if ne s 0
     ret
@@ -1423,6 +1431,10 @@ fn shell_click x:i64 y:i64 key:i64
     ret
   end
   ; the switcher between the modes takes its own presses, and in a mode every other one is the shell's (shell/mode.p)
+  used = call np_click key
+  if ne used 0
+    ret
+  end
   used = call mds_click x y
   if ne used 0
     ret
@@ -1477,11 +1489,7 @@ fn shell_click x:i64 y:i64 key:i64
         used = call notes_click id
         if ne used 0
           ; it stays open for what is answered or cleared in it
-          own = sub id UX_MCLR
-          if ult own 3
-            call gset G_MENU 9
-          end
-          if eq id UX_BLOCK
+          if eq used 2
             call gset G_MENU 9
           end
           ret
@@ -1702,7 +1710,12 @@ fn shell_up x:i64 y:i64
   ; act only where the press began: sliding off a control cancels it
   key = call ux_key x y
   want = call gget G_PRESS
+  ; a message pushed aside on the Tablet (shell/notelist.p)
+  k = call nl_up x
   call gset G_PRESS 0
+  if ne k 0
+    ret
+  end
   if ne key want
     ret
   end
@@ -1732,6 +1745,10 @@ fn shell_wheel n:i64
   end
   s = call gget G_START
   if ne s 0
+    ret
+  end
+  g = call nl_wheel n
+  if ne g 0
     ret
   end
   om = call gget G_MENU

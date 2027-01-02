@@ -766,6 +766,7 @@ fn shell_draw fb:buf
     call ux_clear
     call cur_clear
     mdm = call mds_draw
+    call np_over
     call shell_tail fb
     ret
   end
@@ -777,6 +778,7 @@ fn shell_draw fb:buf
   end
   if eq st ST_LOGIN
     call draw_login
+    call np_lock
   end
   tb_ = call tab_on
   if eq st ST_DESK
@@ -816,6 +818,8 @@ fn shell_draw fb:buf
   if eq st ST_DESK
     ; the switcher between the modes: the logo in the corner, and its list (shell/mode.p)
     call mds_over
+    ; the cards of new messages (shell/notepop.p)
+    call np_draw
   end
   call shell_tail fb
 endfn

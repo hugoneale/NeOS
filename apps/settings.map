@@ -36,7 +36,6 @@
 @reader|the screen reader and its voice
 @access|the accessibility tools
 @big|larger text in every app
-@notif|notices from apps
 @focus|focus times
 @stor|storage care
 @disks|reading and repairing other drives
@@ -121,20 +120,17 @@ Remove background noise|Keeps your voice and drops the rest.|sw:1
 ~Mute everything||sw:0|the Audio Mixer
 Each app on its own|One slider for every app that plays.|go:|@snd
 ## notices|bell|Notifications|Who may interrupt you, and how
-### All notices
-~Do not disturb|Holds notices back while it is on.|sw:0|the Terminal
-Show notices on the lock screen||sw:0|@notif
-Play a sound||sw:1|@notif
-How long a notice stays||dd:5 seconds|@notif
-Keep earlier notices for||dd:7 days|@notif
-### Who may send them|@notif
-Agents that need an answer|Always shown. An agent cannot go on without you.|sw:1
-Calendar and Reminders||sw:1
-Messages and Mail||sw:1
-Every other app|Choose for each one.|go:
-### Always allowed|@notif
-People who get through|Even while Do not disturb is on.|go:None chosen
-Alarms and timers||sw:1
+### Focus
+=Focus|Holds messages back while it is on. The list behind the bell keeps them.|seg:Off*,People,Silent|nfocus
+=Turn on for films and games|While one fills the screen.|sw:1|nauto
+### All notifications
+=Show on the sign-in screen|What came since the screen was locked.|sw:0|nlock
+=Play a sound|A short one as each pops up.|sw:1|nsound
+=How long one stays on the screen|Then it waits in the list behind the bell.|seg:6 seconds*,10 seconds,30 seconds|nstay
+### Who may send them
+=Each app and each agent|Pop up, list only or off, for every one.|btn:Choose|napps
+:Agents that need an answer|Always in the list. An agent cannot go on without you.|val:Always
+:Alarms and timers|They ring even while Focus is on.|val:Always
 ## focus|clock|Focus|Quiet time for one job|@focus
 ### A focus time
 Length||dd:30 minutes
