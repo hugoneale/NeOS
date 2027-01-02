@@ -428,7 +428,7 @@ fn cm_sift win:i64
     out_nl()
   end
   if found == 0
-    nq_set(NQ_FAIL, 1)
+    nq_set(NQ_FAIL, 2)
     if is_ne(nq(NQ_TTY), 0) * is_eq(only, 0) != 0
       nsh_note("no line has that")
     end

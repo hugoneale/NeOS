@@ -402,7 +402,7 @@ fn cm_seek win:i64
   end
   if found == 0
     nsh_note("nothing of that name")
-    nq_set(NQ_FAIL, 1)
+    nq_set(NQ_FAIL, 2)
   end
 endfn
 ; does a hold b, large and small letters the same?
@@ -1365,7 +1365,7 @@ fn cm_same win:i64
   out(" and ")
   out_num(afs_size(b))
   out_line(" bytes")
-  nq_set(NQ_FAIL, 1)
+  nq_set(NQ_FAIL, 2)
 endfn
 fn cm_twins win:i64
   if nsh_ok(0, 1) == 0
@@ -1836,7 +1836,7 @@ fn cm_differ win:i64
   end
   i = 0
   j = 0
-  nq_set(NQ_FAIL, 1)
+  nq_set(NQ_FAIL, 2)
   while i + j < m1 + m2
     how = 1
     if i < m1

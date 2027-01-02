@@ -55,7 +55,7 @@ GROUPS['places'] = [
 ]
 GROUPS['files'] = SET + [
   ('show a.txt', TEA.decode()), ('copy a.txt b.txt', ''), ('same a.txt b.txt', lambda s: 'same' in s), ('copy a.txt b.txt && say no || say kept', None),
-  ('say more >> b.txt', None), ('differ a.txt b.txt', lambda s: 'more' in s and 'tea' not in s), ('same a.txt b.txt', lambda s: 'differ' in s or 'longer' in s or 'not' in s),
+  ('say more >> b.txt', None), ('differ a.txt b.txt', lambda s: 'more' in s and 'tea' not in s), ('differ a.txt b.txt | last 1', lambda s: 'more' in s), ('same a.txt b.txt', lambda s: 'differ' in s or 'longer' in s or 'not' in s),
   ('folder d', ''), ('move b.txt d', ''), ('list d', 'b.txt\n'), ('rename d/b.txt c.md', ''), ('list d', 'c.md\n'), ('copy a.txt d/1.txt', ''), ('copy a.txt d/2.txt', ''),
   ('rename d/*.txt d/*.md', ''), ('list d', '1.md\n2.md\nc.md\n'), ('twins d', lambda s: '1.md' in s and '2.md' in s and 'c.md' not in s),
   ('mirror d e', None), ('list e', '1.md\n2.md\nc.md\n'), ('remove e', None), ('exists e || say gone', None), ('remove -r e', ''), ('if exists e then say there else say gone', 'gone\n'),
@@ -66,7 +66,7 @@ GROUPS['files'] = SET + [
   ('say abcdefgh > bb', None), ('blank zz 3', ''), ('show zz bb zz | readable', 'abcdefgh\n'), ('readable -over 9 bb', ''), ('emptybin -yes', None), ('bin', lambda s: '1.md' not in s), ('!pack a.txt d', None),
 ]
 GROUPS['text'] = SET + [
-  ('sift tea a.txt', W('green tea', 'black tea', 'mint tea', 'black tea')), ('sift -not tea a.txt', W('coffee', '')), ('sift -count TEA a.txt', '4\n'), ('sift -case TEA a.txt && say no', ''),
+  ('sift tea a.txt', W('green tea', 'black tea', 'mint tea', 'black tea')), ('sift -not tea a.txt', W('coffee', '')), ('sift -count TEA a.txt', '4\n'), ('sift cocoa a.txt | count -lines', lambda s: s.strip() == '0'), ('sift cocoa a.txt | upper || say none', ''), ('sift -case TEA a.txt && say no', ''),
   ('sift -pattern "^.[lr].*a$|^c" a.txt', W('green tea', 'black tea', 'coffee', 'black tea')), ('sift -numbers coffee a.txt', lambda s: '3' in s and 'coffee' in s), ('sift -names mint *.txt', lambda s: 'a.txt' in s),
   ('swap tea cup a.txt', TEA.decode().replace('tea', 'cup')), ('first 2 a.txt', W('green tea', 'black tea')), ('last 2 a.txt', W('mint tea', 'black tea')), ('lines 2-3 a.txt', W('black tea', 'coffee')),
   ('lines 5- a.txt', W('mint tea', 'black tea')), ('count a.txt', lambda s: re.findall(r'\d+', s)[:3] == ['6', '9', '47'] or re.findall(r'\d+', s)), ('count a.txt -lines', lambda s: re.findall(r'\d+', s)[:1] == ['6']),

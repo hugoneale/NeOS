@@ -40,7 +40,8 @@ try:
     LINES = ['machine', 'processor', 'network', 'hardware', 'drives', 'tasks', 'memory', 'load', 'traffic', 'me', 'dark on', 'dark', 'dark off', 'volume 35', 'volume', 'password 24', 'password 24', 'newid',
              'range 1 300 | hash', 'list | count -lines', 'windows', 'apps calc', 'room', 'now', 'services', 'paste',
              # what needs the large rooms (nsh_need, apps/neosh.p), which are not there when the Terminal starts
-             'range 1 30000 | order -numbers -back | first 1', 'range 1 20000 | shuffle | total', 'range 1 30000 | flip | last 1', 'words -count hello.p | count -lines', 'primes 100000 | count -lines', 'blank z.bin 300000', 'same z.bin z.bin', 'differ hello.p o.txt | last 1']
+             'range 1 30000 | order -numbers -back | first 1', 'range 1 20000 | shuffle | total', 'range 1 30000 | flip | last 1', 'words -count n.txt | count -lines', 'primes 100000 | count -lines', 'blank z.bin 300000', 'same z.bin z.bin', 'differ n.txt m.txt | last 1']
+    cmd('range 1 3000 > n.txt', 1); cmd('range 1 2999 > m.txt', 1)
     for l in LINES: said(l)
     cmd("say 'repeat 3 do' > s.neo", 1); cmd("say 'say $it $1' >>s.neo", 1); cmd('say end >>s.neo', 1); said('script s.neo tea | flip')
     cmd('clear', 1); cmd('ping 10.0.2.2', 6); cmd('lookup 10.0.2.3', 4); shot('commands-1')
@@ -60,7 +61,7 @@ has('machine', 'NeOS', r'cores +2', 'memory', '1920 x 1080'); has('processor', '
 has('hardware', 'NVMe drive', 'graphics', 'network', '1af4:', ' at 0\\.'); has('drives', 'virtual drive|SATA drive|drive', r'\d MB'); has('tasks', 'Terminal', 'memory'); has('memory', 'in use', '%'); has('load', 'processor', '%')
 has('traffic', r'in +[\d.]+ [KMB]', 'packets'); has('me', '^hugo\n$'); has('dark', '^on\n$'); has('volume', '^35\n$'); has('newid', '^[0-9a-f]{8}-[0-9a-f]{4}-4'); has('windows', 'Terminal'); has('apps calc', 'Calculator')
 has('range 1 300 | hash', hashlib.sha256(''.join('%d\n' % i for i in range(1, 301)).encode()).hexdigest()); has('range 1 30000 | order -numbers -back | first 1', '^30000\n$'); has('range 1 20000 | shuffle | total', '^200010000\n$'); has('range 1 30000 | flip | last 1', '^1\n$'); has('primes 100000 | count -lines', '9592')
-has('words -count hello.p | count -lines', r'^\s*\d+'); has('same z.bin z.bin', 'same'); has('differ hello.p o.txt | last 1', '.')
+has('words -count n.txt | count -lines', '^3000\n$'); has('same z.bin z.bin', 'same'); has('differ n.txt m.txt | last 1', '3000')
 has('now', r'20\d\d, \d\d:\d\d'); has('services', '.'); has('script', '^3 tea\n2 tea\n1 tea\n$')
 check(len(two) == 2 and two[0] != two[1] and all(len(x) == 25 for x in two), 'two passwords of chance are two')
 print('commands in the system: all passed' if not fails else 'commands in the system: %d failed' % len(fails)); sys.exit(1 if fails else 0)

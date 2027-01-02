@@ -35,7 +35,7 @@ const NQ_INL 2
 const NQ_OUT 3        ; the output
 const NQ_OUTL 4
 const NQ_CUT 5        ; 1: there was more than fits
-const NQ_FAIL 6       ; 1: the command went wrong
+const NQ_FAIL 6       ; 1: the command went wrong, 2: it went well and the answer is no (nothing found, files that differ)
 const NQ_PIPE 7       ; 1: something comes in
 const NQ_TTY 8        ; 1: the output goes on the screen
 const NQ_RICH 9       ; 1: it has pictures and colours in it (TLK_ in apps/terminal.p)
@@ -1542,7 +1542,7 @@ fn nsh_do win:i64 d:i64
     if is_gt(q, p) * (skip ^ 1) != 0
       nq_set(NQ_FAIL, 0)
       nsh_stmt(win, d, p, q)
-      nq_set(NQ_LAST, nq(NQ_FAIL))
+      nq_set(NQ_LAST, is_ne(nq(NQ_FAIL), 0))
       if nq(NQ_STOP) != 0
         ret
       end
@@ -1838,9 +1838,11 @@ fn nsh_pipe win:i64 d:i64 a:i64 e:i64
     if q >= e
       break
     end
-    if nq(NQ_FAIL) * is_eq(nq(NQ_OUTL), 0) != 0
+    ; one that went wrong and said nothing ends it. Otherwise it is the last command that counts, as how it went
+    if is_eq(nq(NQ_FAIL), 1) * is_eq(nq(NQ_OUTL), 0) != 0
       ret
     end
+    nq_set(NQ_FAIL, 0)
     ; what it said comes into the next one
     x = nq(NQ_IN)
     nq_set(NQ_IN, nq(NQ_OUT))
