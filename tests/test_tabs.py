@@ -54,7 +54,7 @@ def snaps(s):
         if f[0] == '=': cur = []; out.append(cur)
         elif f[0] == 'W': v = list(map(int, f[1:8])); cur.append([v[0], v[1], v[2], v[3], v[4], v[5], [], {}])
         elif f[0] == 't': cur[-1][6].append((*map(int, f[1:6]), ' '.join(f[6:])))
-        else: cur[-1][7][int(f[1])] = (int(f[2]), int(f[3]), ' '.join(f[6:]))
+        else: cur[-1][7][int(f[1])] = (int(f[2]), int(f[3]), ' '.join(f[7:]), int(f[6]))
     assert len(out) == want, (len(out), want)
     return out
 def names(w): return [t[5] for t in w[6]]
@@ -69,6 +69,7 @@ def case(name, s, *want):
 def is_(*wins, fr=None):
     def f(sn): return all_(sn) == [list(w) for w in wins] and (fr is None or [front(w) for w in sn] == list(fr))
     f.says = '%s %s' % (wins, fr); return f
+def cmd(s, *c): s.c += list(c); return s
 def has(what, fn): fn.says = what; return fn
 
 A, B, D = 'Documents', 'Pictures', 'Desktop'
@@ -108,7 +109,20 @@ case('its name folds it; the tab in front is never folded away', grp().click(180
 case('a tab dragged between its tabs joins it, dragged away it leaves', grp().pull((1000, Y), (400, Y)).look().pull((400, Y), (1040, Y)).look(), has('Work x3', lambda sn: groups(sn[0]) == ['Work'] * 3 + ['-']), has('Work x2', lambda sn: groups(sn[0]) == ['Work', 'Work', '-', '-']))
 case('the name moves the group', grp().pull((180, Y), (760, Y)).look(), has('at the end, whole', lambda sn: groups(sn[0]) == ['-', '-', 'Work', 'Work'] and names(sn[0])[2:] == [A, B]))
 case('and takes it into a window of its own, and back', grp().pull((180, Y), (300, 400), (700, 560)).look().pull((700, 560), (600, 300), (560, Y)).look(), has('Work in the new window', lambda sn: all_(sn) == [[D, 'Downloads'], [A, B]] and groups(sn[1]) == ['Work'] * 2), has('whole again', lambda sn: len(sn) == 1 and sorted(groups(sn[0])) == ['-', '-', 'Work', 'Work']))
-case('its box: another colour, ungroup', grp().right(180, Y).click(154 + 10 - 8 + 18 + 30 * 4 + 11, 229).look().key(27, 0, 2).right(180, Y).click(300, 154 + 0 + 107 + 34 + 16).look(), has('rose', lambda sn: sn[0][7][1][0] == 4), has('no group', lambda sn: groups(sn[0]) == ['-'] * 4))
+case('its box: another colour, ungroup', grp().right(180, Y).click(154 + 10 - 8 + 18 + 30 * 4 + 11, 229).look().key(27, 0, 2).right(180, Y).click(300, 154 + 107 + 34 + 16 + 74).look(), has('rose', lambda sn: sn[0][7][1][0] == 4), has('no group', lambda sn: groups(sn[0]) == ['-'] * 4))
+# ---- the Terminal: its tabs are named after their folders, and two of them can share the window (apps/termwin.p)
+def hit(s, n): s.c += ['R', f'h {n}', 'T', 'g 2', 'T', 'g 3'] + ['T', 'R'] * 6; return s      # a press on a control by its number (shell/ui.p, UX_)
+def term(*dirs):
+    s = T().app('term').t(16)
+    for i, n in enumerate(dirs):
+        if i: s.key(116, CT, 10)
+        if n != 'Home': s.typ('cd /home/neo/' + n).key(13, 0, 4)
+    s.c += ['T', 'R'] * 6
+    return s
+case('Terminal: tabs with the names of their folders, the keys as anywhere', term('Documents', 'Pictures').look().key(49, CT, 6).look().key(119, CT, 8).look(), is_([A, B], fr=[B]), is_([A, B], fr=[A]), is_([B]))
+case('Terminal: a tab pulled out is a window', term('Documents', 'Pictures').pull((X[1], Y), (X[1] + 40, 300), (1400, 560)).look(), has('two windows', lambda sn: all_(sn) == [[A], [B]]))
+case('Terminal: held over the right half a tab comes in beside the one that shows', term('Documents', 'Pictures').key(49, CT, 6).pull((X[1], Y), (X[1] + 40, 300), (900, 450)).t(6).look(), has('one window with one tab', lambda sn: all_(sn) == [[A + ' + ' + B]]))
+case('a group has a picture; pressed again it goes', hit(hit(grp().right(180, Y), 783).look(), 783).look(), has('picture 4', lambda sn: sn[0][7][1][3] == 4), has('none', lambda sn: sn[0][7][1][3] == 0))
 # ---- the menu
 def menu(y): return lambda s: s.right(X[1], Y).click(X[1] + 80, Y + y).rest()
 case('pinned it is small and first; closing the others leaves it', menu(131)(files(A, B, D)).look().right(560, Y).click(640, Y + 236).rest().look(), has('Pictures first and small', lambda sn: names(sn[0])[0] == B and sn[0][6][0][4] < 60 and sn[0][6][0][2] & 1), has('Pictures and one more', lambda sn: len(sn[0][6]) == 2 and names(sn[0])[0] == B))
@@ -148,7 +162,6 @@ case('a list that is too long rolls to the tab that shows, and with the wheel', 
 def narrow(x): return side(files(A, B)).pull((1332, 500), (x, 500), step=8).rest()
 case('a narrow window folds them, a very narrow one has them on top', narrow(154 + 700).look(), has('folded', lambda sn: 690 < sn[0][3] < 710 and rows(sn)[0] == (130, 38)))
 case('a very narrow one has them on top', narrow(154 + 420).look(), has('on top', lambda sn: 400 < sn[0][3] < 440 and rows(sn)[0][0] == 10))
-def cmd(s, *c): s.c += list(c); return s
 case('the wheel rolls the list, and only the list', cmd(side(full()), 'M 260 400', 'T', 'w 30').rest().look(), has('back at the first', lambda sn: rows(sn)[0][0] == 88 and sn[0][5] == 31))
 case('the arrow lists every tab; what is typed is searched, Enter shows it', files(A, B, D).click(1177, Y).t(4).typ('pic').key(13).t(4).look(), is_([A, B, D], fr=[B]))
 case('its rows are clicked, or walked with the arrows', files(A, B, D).click(1177, Y).t(4).click(1050, 154 + 56 + 18).t(4).look().click(1177, Y).t(4).key(203).key(203).key(13).t(4).look(), is_([A, B, D], fr=[A]), is_([A, B, D], fr=[D]))

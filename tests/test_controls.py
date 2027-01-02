@@ -56,6 +56,9 @@ def presses(state, places):
 def app(name): return Sc().app(name).t(10).c + ['T', 'R'] * 10      # the dock has drawn in to its width
 def then(before, x, y): return before + ['R', f'M {x} {y}', 'T', f'D {x} {y}', 'T', f'U {x} {y}'] + ['T'] * 14 + ['T', 'R'] * 10      # a panel has slid all the way in
 
+def hit(n): return ['R', f'h {n}', 'T', 'g 2', 'T', 'g 3'] + ['T', 'R'] * 8      # a press on a control of the window in front, by its number
+TERM = app('term') + ['T', 'R'] * 4
+
 def at(state, ident, win=0):
     """the middle of control `ident` of window `win` (-1: any window), as it is drawn after `state`"""
     for k, x, y, w, h in reversed(hits(state)):
@@ -93,7 +96,7 @@ STATES = {
     'menu 1': go([], MENU + 1), 'menu 2': go([], MENU + 2), 'menu 3': go([], MENU + 3), 'menu 4': go([], MENU + 4), 'menu 5': go([], MENU + 5), 'power menu': go([], MENU + 6), 'messages': go([], 320), 'messages: some': go(['V 6 1', 'V 100 1', 'V 102 1'], 320),
     'volume': go(['Y 21 1', 'T', 'R'], 340),       # with a sound card
     'files': app('files'), 'editor': app('edit'), 'calculator': app('calc'), 'task manager': app('task'),
-    'terminal': app('term'), 'images': app('images'),
+    'terminal': app('term'), 'terminal: split': TERM + hit(11), 'terminal: styles': TERM + hit(3196), 'terminal: colours': TERM + hit(3196) + hit(34) + hit(50), 'images': app('images'),
     'notes': Sc().app('notes').t(10).typ('Shopping').key(13).typ('Milk, eggs and bread').t(4).c,
     'audio mixer': app('audio'), 'disk utility': app('disk'),
     'calendar': Sc().app('calen').t(10).typ('Dentist at ten').key(13).typ('Call').t(4).c,
@@ -131,7 +134,7 @@ HOST_ACTS = set()
 MIN_W, MIN_H = 32, 32     # the floor in docs/ROADMAP.md
 
 # states where a control that rightly changes nothing at first (the page that is open, clear on an empty calculator) has work to do
-SECOND = {
+SECOND = {'terminal: styles': [TERM + hit(3196) + hit(34)], 
     'personalise': [go(STATES['personalise'], (2, 12)), go(STATES['personalise'], (2, 21))],  # another theme chosen
     'resources: processor': [STATES['system resources']], 'system resources': [STATES['resources: processor']],
     'drawer: system': [STATES['app drawer']], 'drawer: a to z': [STATES['drawer: system']], 'app drawer': [STATES['drawer: system']],
@@ -173,8 +176,8 @@ def walk(name):
             continue                                  # the list at the left is pressed once, from the categories
         n += 1
         text_row = (name, ident >= 100) == ('notes', True) or name in ('editor', 'studio: functions') and ident >= 200     # a line of the text field, not a button
-        if name == 'terminal' and ident == 1:
-            continue                                  # the terminal's own page
+        if name[:8] == 'terminal' and ident in (1, 2, 70):
+            continue                                  # a terminal's own page, and the ground of the page of styles
         if (w < MIN_W or h < MIN_H) and not text_row:
             small.append((k >> 12, ident, w, h))
         cx, cy = x + w // 2, y + h // 2

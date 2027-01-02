@@ -9,7 +9,7 @@ fn app_init win:i64
 endfn
 
 fn app_key win:i64 c:i64 mods:i64
-  term_key(win, c, mods)
+  term_keys(win, c, mods)
 endfn
 
 fn app_click win:i64 hit:i64 x:i64 y:i64

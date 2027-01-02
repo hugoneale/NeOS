@@ -325,7 +325,7 @@ fn apps_key win:i64 c:i64 mods:i64
     edit_key(win, c, mods)
   end
   if a == A_TERM
-    term_key(win, c, mods)
+    term_keys(win, c, mods)
   end
   if a == A_CALC
     calc_key(win, c, mods)

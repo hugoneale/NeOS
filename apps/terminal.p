@@ -2953,7 +2953,7 @@ fn term_at win:i64 x:i64 y:i64 -> i64
     ret 0
   end
   tm_geo(win, tq_get(win, T_PX) - 24)
-  cw1 = tg(2)
+  cw1 = tm_g(2)
   i = first
   ty = tq_get(win, T_PY)
   while i < last - 1
@@ -2974,7 +2974,7 @@ fn term_at win:i64 x:i64 y:i64 -> i64
   end
   if l[base] == 1
     p = l[base + TL_PATH]
-    r = clamp((y - ty - tm_cy()) / tg(4), 0, 20)
+    r = clamp((y - ty - tm_cy()) / tm_g(4), 0, 20)
     k = imax(px - tm_cx(p) + cw1 / 2, 0) / cw1
     b = base + 2
     s = slice l b n
@@ -3005,11 +3005,11 @@ fn term_press win:i64 hit:i64 x:i64 y:i64
       w = static TOUT
       p = term_path(win, w)
       n = tq_get(win, T_ILEN)
-      cw1 = tg(2)
+      cw1 = tm_g(2)
       k = imax(x - tq_get(win, T_PX) - tm_cx(p) + cw1 / 2, 0) / cw1
       a = 0
       cc = term_ccols(p)
-      r = clamp((y - tq_get(win, T_PI) - tm_cy() + 8) / tg(4), 0, 20)
+      r = clamp((y - tq_get(win, T_PI) - tm_cy() + 8) / tm_g(4), 0, 20)
       for i 0 r
         a = mono_at(b, a, n, cc)
       end
@@ -3422,33 +3422,33 @@ fn tm_geo win:i64 x:i64
   end
   g.u64[8] = c * atext(AT_TST_HOST)
 endfn
-fn tg k:i64 -> i64
+fn tm_g k:i64 -> i64
   g = static TGEO
   ret g.u64[k]
 endfn
 ; from the left edge of what is said to what is typed, behind a folder of p letters; and from the top of a command to its letters
 fn tm_cx p:i64 -> i64
-  if tg(6) != 0
-    ret (tg(8) + p + 2) * tg(2)
+  if tm_g(6) != 0
+    ret (tm_g(8) + p + 2) * tm_g(2)
   end
-  ret 52 + p * tg(2)
+  ret 52 + p * tm_g(2)
 endfn
 fn tm_cy -> i64
-  if tg(6) != 0
+  if tm_g(6) != 0
     ret 1
   end
   ret 15
 endfn
 ; the height of a command of n rows, without the air around it
 fn tm_ch n:i64 -> i64
-  if tg(6) != 0
-    ret n * tg(4)
+  if tm_g(6) != 0
+    ret n * tm_g(4)
   end
-  ret n * tg(4) + 12
+  ret n * tm_g(4) + 12
 endfn
 ; a line that begins with a picture has no room for it in the classic view
 fn tm_dx s:buf kind:i64 -> i64
-  if tg(6) == 0
+  if tm_g(6) == 0
     ret 0
   end
   if kind != 4
@@ -3460,7 +3460,7 @@ fn tm_dx s:buf kind:i64 -> i64
   if s[0] > TLK_PIC
     ret 0
   end
-  ret 0 - 3 * tg(2)
+  ret 0 - 3 * tm_g(2)
 endfn
 fn term_ccols p:i64 -> i64
   g = static TGEO
@@ -3733,18 +3733,18 @@ fn term_h win:i64 i:i64 -> i64
     base += 2
     s = slice l base n
     h = tm_ch(term_crows(s, p, 0))
-    if tg(6) != 0
+    if tm_g(6) != 0
       ret h
     end
     ret h + 16
   end
   if l[base] == 5
-    if tg(6) != 0
-      ret tg(4) * 2
+    if tm_g(6) != 0
+      ret tm_g(4) * 2
     end
     ret 68
   end
-  ret tg(4)
+  ret tm_g(4)
 endfn
 
 fn term_part_draw win:i64 x:i64 y:i64 w:i64 h:i64

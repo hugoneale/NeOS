@@ -215,7 +215,8 @@ and the start-up. The sign-in clock is Inter Light, set a twentieth tighter. Jet
 | control | 16 | medium | buttons, tabs, window titles |
 | heading | 20 | medium | card and section headings |
 | title | 28 | medium | page and panel titles |
-| mono | 15, 18 | regular | terminal, code |
+| mono | 15, 18 | regular | code |
+| terminal | 13, 15, 18, 22 | regular | the Terminal's four sizes, each cut so that a letter is a whole number of pixels wide |
 
 Nothing below 13. Sentence case everywhere. Left-aligned, except labels under tiles, dialog buttons and sign-in. Columns of numbers
 are right-aligned. Text that does not fit ends with an ellipsis, never cut through a letter or drawn outside its box.
@@ -319,7 +320,7 @@ Two forms of one family. The graphics card can draw both.
 | card | radius M, purpose tint or surface, 20 inside: icon or face, name, one line of state, progress |
 | progress | 6 px, purpose bar colour, with the number beside it. No number known: no percentage shown |
 | graph | thin line in the bar colour with a soft fill, last 60 samples, the current value in words beside it |
-| command line | the Terminal stands on the window's own sheet and follows light and dark, never a dark box in a pale window. A command is a grey bar, radius S: folder picture, folder (`~` for home), a sign, the command in green ink, what it is given in ink. The sign is an arrow, or a rose cross when it ended with an error. What it said stands below without a bar; an error has a rose bar 3 px wide before it. The line being typed is the same bar as a field with an accent edge |
+| command line | the Terminal stands on the window's own sheet and follows light and dark, never a dark box in a pale window. A command is a grey bar, radius S: folder picture, folder (`~` for home), a sign, the command in green ink, what it is given in ink. The sign is an arrow, or a rose cross when it ended with an error. What it said stands below without a bar; an error has a rose bar 3 px wide before it. The line being typed is the same bar as a field with an accent edge. In the classic view there are no bars and no pictures, only `neo@neos:~$`. A style of the Terminal brings a ground and eight colours of its own for both views |
 | list row | 34 to 44 high; selected = a quiet grey, plus a 3 px marker in high contrast |
 | column head | small, muted; a press sorts, an arrow shows how |
 | settings group | a caption, then one white card with a row per setting (`grp`, `grow`): name and one line of explanation at the left, its one control at the right, thin lines between rows. What belongs to a choice stands in the row of that choice |

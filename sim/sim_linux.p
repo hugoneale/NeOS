@@ -362,6 +362,8 @@ fn emit_tabs !os
           v = call tgr w g 9
           v = shr v 8
           at = call emit_tnum o at v
+          v = call tgr w g 12
+          at = call emit_tnum o at v
           v = call tgr w g 3
           a = mul w TSG_N
           a = add a g

@@ -374,7 +374,7 @@ fn term_ticks win:i64
   tn_join(win)
   r = tn_behind(win)
 endfn
-fn term_key win:i64 c:i64 mods:i64
+fn term_keys win:i64 c:i64 mods:i64
   if as_get(win, TN_POP) != 0
     if c == 27
       as_set(win, TN_POP, as_get(win, TN_POP) - 1)
