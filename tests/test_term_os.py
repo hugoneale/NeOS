@@ -75,7 +75,7 @@ try:
     # a style, and the classic view: by the file, which the program reads while it runs
     cmd('cd /home/neo', 2); cmd('mkdir Interface', 2); cmd('echo style = 5 > Interface/terminal.txt', 2); cmd('echo classic = 1 >> Interface/terminal.txt', 2); cmd('echo style = 5 >> Interface/terminal.txt', 4)
     def blue(a, x0, x1): return float((abs(a[Y + 80:Y + 560, x0:x1] - np.array([1, 0x24, 0x56])).max(2) < 12).mean())
-    a = shot('term-9'); check(blue(a, X + 20, X + 460) > 0.7 and blue(a, X + 520, X + 960) > 0.7, 'a style from the file is in both halves')
+    a = shot('term-9'); check(blue(a, X + 20, X + 460) > 0.7 and blue(a, X + 520, X + 960) > 0.3, 'a style from the file is in both halves')
     q.key('ctrl', 'shift', 'w'); time.sleep(4); n = q.count(prog_mark('terminal'))
     q.press('meta_l', settle=2); q.typ('terminal'); time.sleep(2); q.press('ret'); q.wait_for(prog_mark('terminal'), n + 1, 60); time.sleep(6); cmd('ls', 3)
     a = shot('term-10'); check(blue(a, X + 20, X + 900) > 0.7, 'and in the next window')

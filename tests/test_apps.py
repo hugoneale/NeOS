@@ -57,6 +57,10 @@ s = Sc().app('term').t(8).typ('echo a', 1).key(13, 0, 2).key(100, 12, 6).check(1
 s.typ('cd Documents', 1).key(13, 0, 2).typ('echo one > r.txt', 1).key(13, 0, 2).check(11, W2 + 64, 4).check(11, W2, 3).check(12, NEW, 3)
 s.key(203, 1, 2).key(203, 2, 2)
 run('terminal: a split window has two terminals, each in a folder of its own', s)
+s = Sc().app('term').t(8)
+for c in ['clear', 'ls']: s.typ(c, 1).key(13, 0, 2)
+s.check(11, W2 + 2, 2).key(100, 12, 6); s.c += ['T', 'R'] * 3; s.check(11, W2 + 2, 3)
+run('terminal: split, a listing that was wider than its half is broken into two lines', s)
 def styles(**kw):
     """what the file of styles says, as long as no style of one's own is made"""
     v = dict(style=0, classic=0, text_size=1, see_through=0, cursor=0, cursor_classic=1); v.update(kw)
