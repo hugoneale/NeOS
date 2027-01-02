@@ -4,6 +4,7 @@
 ; ---------------------------------------------------------------- from one window to another
 ; the marked tabs of a leave its row and stand in the row of b, before the k-th of its tabs. Only the rows change: what is in the tabs
 ; stays where it is until ts_commit. A group goes along when all of it does
+const TD_HALF 26        ; where a tab held over a Terminal would stand (ts_half)
 fn ts_hand a:i64 b:i64 k:i64
   t = static TST
   gs = static TSG
@@ -433,6 +434,108 @@ fn ts_hide d:i64 on:i64
   mo_set(mo.win_a + d, v)
 endfn
 ; the pointer moves with the button down: 1 when that is all there is to it, 0 when the desktop goes on (a window hangs at the pointer)
+; the one tab of window d, a Terminal, is held over the page of another Terminal, near its left or right edge: let go there it
+; stands beside what that one shows. window << 1 | 1 on the right; 0: nowhere like that
+fn ts_half d:i64 x:i64 y:i64 -> i64
+  if wget(d, W_APP) != A_TERM
+    ret 0
+  end
+  if tw(d, TW_CNT) != 1
+    ret 0
+  end
+  best = 0
+  bz = 0
+  for i 1 WMAXW
+    ok = wget(i, W_USED)
+    if i == d
+      ok = 0
+    end
+    if ok != 0
+      if wm_dying(i) + wget(i, W_MIN) != 0
+        ok = 0
+      end
+    end
+    if ok != 0
+      if x - wget(i, W_X) u< wget(i, W_W)
+        if y - wget(i, W_Y) u< wget(i, W_H)
+          if wget(i, W_Z) > bz
+            bz = wget(i, W_Z)
+            best = i
+          end
+        end
+      end
+    end
+  end
+  if best == 0
+    ret 0
+  end
+  if wget(best, W_APP) != A_TERM
+    ret 0
+  end
+  if tw(best, TW_CNT) >= TSN
+    ret 0
+  end
+  if y - wget(best, W_Y) < TITLEH + 20
+    ret 0
+  end
+  w = wget(best, W_W)
+  dx = x - wget(best, W_X)
+  if dx < w * 3 / 10
+    ret best << 1
+  end
+  if dx > w * 7 / 10
+    ret best << 1 | 1
+  end
+  ret 0
+endfn
+; and there it is let go: it goes over to window o as any tab does, which is then told to put it beside what it shows
+fn ts_beside w:i64 o:i64 side:i64 -> i64
+  if ts_has(o) == 0
+    ret 0
+  end
+  a = tw(o, TW_ACT)
+  ts_mark1(w)
+  n = tw(o, TW_CNT)
+  ts_hand(w, o, n)
+  if tw(o, TW_CNT) == n
+    ts_unsel(w)
+    ret 0
+  end
+  s = tw(o, TW_ACT)
+  ts_unsel(o)
+  ts_tidy(o)
+  tw_set(o, TW_ACT, a)
+  ts_commit(o)
+  ts_send(o, 9, s, side)
+  gset(G_DRAG, 0)
+  gset(G_PREVIEW, 0)
+  gset(G_FOCUS, o)
+  wm_raise(o)
+  ret 1
+endfn
+; every tab of window w is in the hand
+fn ts_mark1 w:i64
+  n = tw(w, TW_CNT)
+  for p 0 n
+    tt_set(w, to(w, p), TT_SEL, 2)
+  end
+endfn
+; where it would stand, over the page of window w
+fn ts_halfdraw w:i64 x:i64 y:i64 ww:i64 h:i64
+  v = td(TD_HALF)
+  if v == 0
+    ret
+  end
+  if v >> 1 != w
+    ret
+  end
+  hx = x + 8
+  if v & 1 != 0
+    hx = x + ww / 2 + 4
+  end
+  rrect(hx, y + TITLEH + 8, ww / 2 - 12, h - TITLEH - 16, pk(12, th_acc(), 150))
+  rrect(hx + 2, y + TITLEH + 10, ww / 2 - 16, h - TITLEH - 20, pk(10, th_card(), 190))
+endfn
 fn ts_move x:i64 y:i64 -> i64
   k = td(TD_K)
   if k == 0
@@ -510,6 +613,7 @@ fn ts_move x:i64 y:i64 -> i64
   o = ts_over(w, x, y, ts_held(h))
   if o == g
     if g == 0
+      td_set(TD_HALF, ts_half(w, x, y))
       ret 0
     end
     tbr_seek(g)
@@ -526,7 +630,9 @@ fn ts_move x:i64 y:i64 -> i64
     wset(w, W_X, x - gget(G_DOX))
     wset(w, W_Y, y - gget(G_DOY))
   end
+  td_set(TD_HALF, 0)
   if o == 0
+    td_set(TD_HALF, ts_half(w, x, y))
     ret 0
   end
   b = static TSB
@@ -601,7 +707,14 @@ fn ts_up x:i64 y:i64 -> i64
     ret 1
   end
   g = td(TD_TGT)
+  v = td(TD_HALF)
+  td_set(TD_HALF, 0)
   if g == 0
+    if v != 0
+      if ts_beside(w, v >> 1, v & 1) != 0
+        ret 1
+      end
+    end
     ts_unsel(w)
     ts_tidy(w)
     ret 0
@@ -624,6 +737,7 @@ fn ts_escape -> i64
   end
   w = td(TD_W)
   td_set(TD_K, 0)
+  td_set(TD_HALF, 0)
   b = static TSB
   if k == 4
     n = tw(w, TW_CNT)
@@ -705,6 +819,14 @@ fn ts_pressed w:i64 id:i64 -> i64
   end
   if id == UX_TABP
     ts_press(w, HT_PLUS)
+    ret 1
+  end
+  if id - UX_TABO u< 2
+    vt_press(w, HT_OWN + id - UX_TABO)
+    ret 1
+  end
+  if id == UX_TABV
+    vt_press(w, HT_VERT)
     ret 1
   end
   if id - UX_TABF u< 4
@@ -1009,6 +1131,13 @@ fn ts_right w:i64 x:i64 y:i64 -> i64
   ts_item(T_TAB_NEW, 83, s, 0, full)
   ts_item(T_TAB_DUP, 57, s, 1, full)
   ts_item(T_TAB_OUT, 0, s, 2, one)
+  if wget(w, W_APP) == A_TERM
+    k = T_TAB_BESIDE
+    if s == tw(w, TW_ACT)
+      k = T_TAB_BESIDE1
+    end
+    ts_item(k, 76, s, 11, one)
+  end
   ctx_sep()
   f = tt(w, s, TT_FLAG)
   if f & TF_PIN != 0
@@ -1131,6 +1260,31 @@ fn ts_deed w:i64 a:i64
   if i == 9
     ts_reopen(w)
   end
+  if i == 11
+    a = tw(w, TW_ACT)
+    if s == a
+      ; the one in front was pressed: the other one that is chosen, or its neighbour
+      n = tw(w, TW_CNT)
+      q = p + 1
+      if q >= n
+        q = p - 1
+      end
+      for j 0 n
+        o = to(w, j)
+        if o != a
+          if tt(w, o, TT_SEL) != 0
+            q = j
+          end
+        end
+      end
+      if q < 0
+        ret
+      end
+      s = to(w, q)
+    end
+    ts_unsel(w)
+    ts_send(w, 9, s, 1)
+  end
   if i == 10
     m = 1
     if tw(w, TW_VERT) != 0
@@ -1210,7 +1364,7 @@ fn ts_bclose
   end
 endfn
 const TBX_W 268
-const TBX_H 252
+const TBX_H 326
 fn ts_bdraw
   v = td(TD_BGRP)
   w = v >> 8
@@ -1263,9 +1417,22 @@ fn ts_bdraw
     rrect(cx + 2, y + 66, 18, 18, pk(9, pu_bar(i), 256))
     ux_hit(UX_TGB + i, cx - 3, y + 61, 28, 28)
   end
-  rrect(x + 14, y + 100, TBX_W - 28, 1, pk(0, th_line(), 256))
+  ; its picture: pressed again it goes
+  for i 0 16
+    cx = x + 15 + i % 8 * 30
+    cy = y + 99 + i / 8 * 34
+    k = pu_ink(col)
+    if tgr(w, g, 12) == i + 1
+      rrect(cx, cy, 28, 30, pk(8, pu_tint(col), 256))
+    else
+      k = th_ink()
+    end
+    ic(tg_pic(i + 1), cx + 5, cy + 6, 18, k)
+    ux_hit(UX_TGI + i, cx, cy, 28, 30)
+  end
+  rrect(x + 14, y + 174, TBX_W - 28, 1, pk(0, th_line(), 256))
   for i 0 4
-    ry = y + 107 + i * 34
+    ry = y + 181 + i * 34
     r = t_body(x + 26, ry + 4, T_TAB_B0 + i, th_ink())
     ux_hit(UX_TGB + 8 + i, x + 10, ry, TBX_W - 20, 32)
   end
@@ -1280,6 +1447,14 @@ fn ts_bclick id:i64 -> i64
   end
   i = id - UX_TGB
   if id == UX_BLOCK
+    ret 1
+  end
+  if id - UX_TGI u< 16
+    k = id - UX_TGI + 1
+    if tgr(w, g, 12) == k
+      k = 0
+    end
+    tg_set(w, g, 12, k)
     ret 1
   end
   ok = 1

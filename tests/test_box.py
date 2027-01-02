@@ -117,7 +117,7 @@ try:
         q.press('ret', settle=1.5)
     q.key('ctrl', 'z')
     check(ended(0, 6), 'what is typed reaches it: numbers, a line, letters, and the end; and numbers with a point are read to the last bit'); time.sleep(2); shot('box-17')
-    click(SHUT[0] + 34, SHUT[1] + 34, 3); click(*SHUT, 3)      # it opened beside the Terminal, which closes after it
+    click(SHUT[0] + 34, SHUT[1] + 34, 3); click(SHUT[0] + 220, SHUT[1], 3)      # it opened beside the Terminal, which closes after it
     app('sealed', 8); click(*SAMPLE)
     check(ended(0, 7), 'the sample program NeOS brings along runs'); time.sleep(2); shot('box-6')
 finally:

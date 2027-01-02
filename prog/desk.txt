@@ -349,3 +349,5 @@ mds_play        mds_play           op     i<NAPPS               -> v
 mds_info        mds_info           op     i<400                 -> i
 # Media leaves the corner empty while a film plays and nobody touches anything (shell/mode.p)
 mds_bare        mds_bare           op     i<2                   -> v
+# the ground of a window in a colour of its own, and how solid it is (the Terminal)
+d_ts_paper      ts_paper           -      w i                -> v

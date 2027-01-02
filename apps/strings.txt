@@ -1958,3 +1958,73 @@ LT_S1|Attached
 LT_P0|Always shown
 LT_P1|Auto-hide
 LT_P2|Hidden
+TST_FILE|terminal.txt
+TST_K0|style
+TST_K1|classic
+TST_K2|text_size
+TST_K3|see_through
+TST_K4|cursor
+TST_K5|cursor_classic
+TST_OWN|own
+TST_DRAFT|draft
+TST_C0|background
+TST_C1|text
+TST_C2|quiet
+TST_C3|folders
+TST_C4|commands
+TST_C5|errors
+TST_C6|accent
+TST_C7|bar
+TST_C8|field
+TST_HOST|neo@neos:
+TST_TITLE|Terminal style
+TST_NEW|New
+TST_NEW1|Classic
+TST_COLOURS|Colours
+TST_S0|Follow theme
+TST_S1|Charcoal
+TST_S2|Classic black
+TST_S3|Green screen
+TST_S4|Amber
+TST_S5|Deep blue
+TST_S6|Paper
+TST_S7|High contrast
+TST_S8|My style 1
+TST_S9|My style 2
+TST_S10|My style 3
+TST_S11|My style 4
+TST_S12|Your colours
+TST_SIZE|Text size
+TST_SEE|See-through
+TST_CURSOR|Cursor
+TST_CU0|Line
+TST_CU1|Block
+TST_CU2|Underline
+TST_CHANGE|Change colours
+TST_SAVE|Save as my style
+TST_DEL|Delete this style
+TST_BACK|Done
+TST_FULL|Four styles are kept. Delete one first
+TST_W0|Background
+TST_W1|Text
+TST_W2|Quiet text
+TST_W3|Folders
+TST_W4|Commands
+TST_W5|Errors
+TST_W6|Accent
+TST_W7|Bars
+TST_W8|Typing line
+TST_HUE0|Hue
+TST_HUE1|Strength
+TST_HUE2|Light
+TST_POOR|This is hard to read on the background
+TST_M0|~$
+TST_M1|Documents
+TST_M2|ls
+TST_M3|open
+TST_M4|ls
+CX_SPLIT|Split the window
+CX_ONE|Back to one Terminal
+CX_CLASSIC|Classic view
+CX_MODERN|New view
+CX_STYLE|Terminal style
