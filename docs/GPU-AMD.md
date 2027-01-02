@@ -1,0 +1,66 @@
+# AMD graphics
+
+**State: switched off on real PCs.** The driver (`gpu/amd.p`) draws the whole desktop on a stand-in for the chip. It has never run on a real one.
+`AM_ON` in `gpu/amd.p` is 0: until that is changed, a real chip is found, left alone, and the processor draws as before.
+
+## Which chips
+
+| Chip | PCI | In | Driver |
+|---|---|---|---|
+| Renoir, Lucienne (GC 9.3, Vega) | 1002:1636, 1002:164c | Ryzen 4000 and some Ryzen 5000 laptops and desktops, such as the Ryzen 5 5500U | `gpu/amd.p`, on the stand-in only |
+| Cezanne, Barcelo (GC 9.3, Vega) | 1002:1638, 1002:15e7 | the other Ryzen 5000 processors | not listed: nearly the same engine, but its own firmware files and register lists to add |
+| Graphics of the Ryzen 7000 and 9000 desktop processors (GC 10.3.6, RDNA 2) | 1002:164e, 1002:13c0 | Ryzen 7 9700X | next: see below |
+| Radeon RX cards | many | | later |
+
+## How it works
+
+1. **What is prepared ahead of time.** NeOS has a fixed set of shaders, so it needs no compiler for the chip. `gpu/amd/build.sh` has Mesa's RADV driver
+   compile them on the developer's computer (RADV can pretend to have a chip) and writes down the commands for one draw with each
+   (`recipe.c`). `pick.py` finds out which words depend on sizes, addresses and constants, and keeps the rest as lists: `renoir.txt`.
+   `start.py` reads the registers and start lists out of Linux's source: `renoir-start.txt`. `pack.py` puts both and the firmware into the
+   asset pack (378 KB before packing). No code of Mesa or Linux is in NeOS.
+2. **Finding memory.** The firmware has set a part of the PC's memory aside for the chip (512 MB on many laptops). The driver uses a piece of it well behind
+   the firmware's picture, and tells the chip it may reach that memory and nothing else. There are no page tables, and nothing the chip does
+   reaches NeOS's own memory.
+3. **Firmware.** The chip's security processor checks AMD's signature on nine pieces of firmware and loads them. The files are in
+   `assets/firmware/amdgpu`, under AMD's own licence (`LICENSE.amdgpu` there, also on the disc).
+4. **Drawing.** Each picture is one buffer of commands on the front end's ring. Before a picture that was just drawn is read, and before one that is being
+   read is drawn into again, the driver has the chip finish (`am_settle`). When the chip is silent for three seconds the processor takes over.
+5. **The screen.** The display part keeps the mode the firmware set. Only the address it reads from changes, between two pictures, so nothing tears.
+   When the driver stops, the firmware's picture is put back.
+
+## How it was checked
+
+| Check | What it shows |
+|---|---|
+| `tests/test_gpu.py OUT amd` | Six screens drawn by the driver against the same six drawn by the processor. Mean difference 0.6 to 3.2 of 255; the largest is the live charts of System resources |
+| `tests/test_amd.py` | A chip with a real laptop's numbers gets not one register write. A chip that takes its firmware and then never answers is given up and NeOS goes on |
+| `tests/amd/record.py VRAM FILE check` | The last picture, drawn again outside NeOS through a pretended Linux, comes out the same |
+
+The **stand-in** (`tests/amd`) is a device for QEMU with the registers the driver touches, the security processor's ring and the front end. It takes the driver's real
+commands and runs the real machine code of the shaders, and complains about addresses outside the chip's memory, unknown state, and wrong order of drawing
+and reading. It was written from public descriptions (AMD's Vega ISA document, Mesa's register database, the encodings LLVM prints).
+
+**What it cannot show**: whether a real chip accepts the start as written, caches, timing, power and clocks, and any place where driver and stand-in share a
+mistake. The addresses of registers come from one list for both. These tests need a QEMU built with the stand-in (`tests/amd/build.sh`) and so are not
+run by GitHub.
+
+## Towards a real chip, in this order
+
+Each step needs the owner's yes.
+
+1. **Under Linux**: `tests/amd/replay.py` hands one recorded NeOS picture to the real chip through Linux's own driver and compares the result. It tries the commands,
+   shaders, tables and textures, and not the start. `--info` only asks Linux about the chip. Worst case: Linux restarts the graphics.
+2. **In NeOS, only looking**: read the registers the driver relies on (memory size and place, display, security processor) and show them. Nothing is written.
+3. **In NeOS, drawing**, with the switch set for this one chip, from the USB stick.
+
+Known gaps: clocks stay where the firmware left them (the power part, SMU, is not spoken to), no sleep and wake, one screen, and no video decoding.
+
+## The others
+
+- **Ryzen 7 9700X (GC 10.3.6)**: the same plan with a new recipe (RADV knows the chip), other firmware files (`gc_10_3_6_*`, same licence), a newer security processor
+  (version 13.0.5) and display (DCN 3.1.5). `gpu/amd.p` has to learn a second set of numbers, and the newer way to hand over vertices (NGG). It only draws when a monitor is
+  plugged into the mainboard's own socket.
+- **Intel** (processors of 2015 to 2020): written, not tried on anything yet: [GPU-INTEL.md](GPU-INTEL.md).
+- **NVIDIA (RTX 5060 Ti)**: the largest job. The card only works with NVIDIA's signed firmware running on it (GSP), started through a chain of signed
+  steps, and everything is asked of that firmware by messages. Linux's new open driver for it (Nova) is itself unfinished. Shaders could come from Mesa's NVK, as here from RADV.

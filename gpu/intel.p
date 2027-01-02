@@ -13,7 +13,8 @@ const I9_ON 0
 ; since they were last made readable (a bit each), 16 pipe whose screen is used, 17 screen's width, 18 height, 19 bytes from line to line,
 ; 20 1: lines lie in tiles, 21 the firmware's picture (the chip's address), 22 the second one or 0, 23 which is shown, 24 width of the finished
 ; picture on the screen, 25 height, 26 left, 27 top, 28 1 Skylake 2 later, 29 binding table's place, 30 the colours are the other way round,
-; 31 why it stopped, 32 what was asked of the screen last, 33 first picture sent, 34 PCI place, 64+t pages of texture t, 96+t its address for the chip
+; 31 why it stopped, 32 what was asked of the screen last, 33 first picture sent, 34 PCI place, 35 textures read since 15 was cleared,
+; 64+t pages of texture t, 96+t its address for the chip
 ;
 ; The chip's own addresses. The processor sees the same memory at I9_CPU + address.
 const I9_CPU 0x7400000000
@@ -592,6 +593,7 @@ fn i9_begin !hw
   i9s(3, 0)
   i9s(4, 0)
   i9s(15, 0)
+  i9s(35, 0)
   i9s(8, 0 - 1)
   i9s(10, 0 - 1)
   a = i9_add(I9_INIT, I9_INIT_N)
@@ -604,6 +606,12 @@ endfn
 
 ; draw into picture k from now on: w x h pixels of it from ox oy on
 fn i9_to k:i64 ox:i64 oy:i64 w:i64 h:i64 !hw
+  if (i9g(35) >> k) & 1 != 0
+    ; what was drawn before may still be reading it
+    z = i9_add(I9_SETTLE, I9_SETTLE_N)
+    i9s(15, 0)
+    i9s(35, 0)
+  end
   i9s(8, k)
   v = i9_var(64)
   i9_put(I9_VIEW, 16, v)
@@ -672,7 +680,12 @@ fn i9_reads n:i64 lin:i64 !hw
     if (i9g(15) >> t) & 1 != 0
       z = i9_add(I9_SETTLE, I9_SETTLE_N)
       i9s(15, 0)
+      i9s(35, 0)
     end
+  end
+  for i 0 n
+    t = g.u64[i]
+    i9s(35, i9g(35) | (1 << t))
   end
   i9s(13, s)
   i9s(29, tb)

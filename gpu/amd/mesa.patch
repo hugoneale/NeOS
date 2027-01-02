@@ -1,0 +1,105 @@
+--- a/src/amd/vulkan/winsys/null/radv_null_bo.c
++++ b/src/amd/vulkan/winsys/null/radv_null_bo.c
+@@ -10,6 +10,9 @@
+ 
+ #include "radv_null_bo.h"
+ #include "util/u_memory.h"
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
+ 
+ static VkResult
+ radv_null_winsys_bo_create(struct radeon_winsys *_ws, uint64_t size, unsigned alignment,
+@@ -29,6 +32,15 @@
+    if (!bo->ptr)
+       goto error_ptr_alloc;
+ 
++   /* NeOS recipe: an address of its own for every buffer, and a list of them */
++   {
++      static uint64_t next;
++      if (!next) { const char *b = getenv("NEOS_BASE"); next = b ? strtoull(b, NULL, 16) : 0xf400000000ull; }
++      memset(bo->ptr, 0, size);
++      bo->base.va = next; bo->base.size = size;
++      next += (size + 0x1ffff) & ~0xffffull;
++      if (getenv("NEOS_DUMP")) { FILE *f = fopen(getenv("NEOS_DUMP"), "a"); fprintf(f, "bo %llx %llx %p\n", (unsigned long long)bo->base.va, (unsigned long long)size, (void *)bo->ptr); fclose(f); }
++   }
+    *out_bo = (struct radeon_winsys_bo *)bo;
+    return VK_SUCCESS;
+ error_ptr_alloc:
+--- a/src/amd/vulkan/winsys/null/radv_null_cs.c
++++ b/src/amd/vulkan/winsys/null/radv_null_cs.c
+@@ -10,6 +10,8 @@
+ 
+ #include "radv_null_cs.h"
+ #include "util/u_memory.h"
++#include <stdio.h>
++#include <stdlib.h>
+ 
+ struct radv_null_cs {
+    struct radeon_cmdbuf base;
+@@ -74,6 +76,10 @@
+ static VkResult
+ radv_null_cs_finalize(struct radeon_cmdbuf *_cs)
+ {
++   if (getenv("NEOS_DUMP")) {
++      FILE *f = fopen(getenv("NEOS_DUMP"), "a");
++      fprintf(f, "cs"); for (unsigned i = 0; i < _cs->cdw; i++) fprintf(f, " %x", _cs->buf[i]); fprintf(f, "\n"); fclose(f);
++   }
+    return VK_SUCCESS;
+ }
+ 
+@@ -85,6 +91,13 @@
+    FREE(cs);
+ }
+ 
++/* NeOS recipe */
++static void neos_add(struct radeon_cmdbuf *cs, struct radeon_winsys_bo *bo) { }
++static VkResult neos_submit(struct radeon_winsys_ctx *ctx, const struct radv_winsys_submit_info *submit, uint32_t wait_count, const struct vk_sync_wait *waits, uint32_t signal_count, const struct vk_sync_signal *signals) { return VK_SUCCESS; }
++static bool neos_idle(struct radeon_winsys_ctx *ctx, enum amd_ip_type t, int r) { return true; }
++static void neos_grow(struct radeon_cmdbuf *cs, size_t n) { cs->max_dw = cs->cdw + n + 4096; cs->buf = realloc(cs->buf, cs->max_dw * 4); }
++static void neos_reset(struct radeon_cmdbuf *cs) { cs->cdw = 0; }
++
+ void
+ radv_null_cs_init_functions(struct radv_null_winsys *ws)
+ {
+@@ -95,4 +108,5 @@
+    ws->base.cs_finalize = radv_null_cs_finalize;
+    ws->base.cs_destroy = radv_null_cs_destroy;
+    ws->base.cs_pad = radv_null_cs_pad;
++   ws->base.cs_add_buffer = neos_add; ws->base.cs_submit = neos_submit; ws->base.ctx_wait_idle = neos_idle; ws->base.cs_reset = neos_reset; ws->base.cs_grow = neos_grow;
+ }
+--- a/src/amd/vulkan/winsys/null/radv_null_winsys.c
++++ b/src/amd/vulkan/winsys/null/radv_null_winsys.c
+@@ -153,7 +153,7 @@
+ 
+    gpu_info->has_image_bvh_intersect_ray = gpu_info->gfx_level >= GFX10_3 || gpu_info->family == CHIP_GFX1013;
+ 
+-   gpu_info->address32_hi = gpu_info->gfx_level >= GFX9 ? 0xffff8000u : 0x0;
++   gpu_info->address32_hi = getenv("NEOS_BASE") ? strtoull(getenv("NEOS_BASE"), NULL, 16) >> 32 : 0xf4;
+ 
+    gpu_info->has_rbplus = gpu_info->family == CHIP_STONEY || gpu_info->gfx_level >= GFX9;
+    gpu_info->rbplus_allowed =
+@@ -169,6 +169,12 @@
+    gpu_info->ip[AMD_IP_GFX].num_queues = 1;
+ 
+    gpu_info->gart_page_size = 4096;
++   if (gpu_info->family == CHIP_RENOIR) {                 /* NeOS recipe: what amdgpu says of a Ryzen 4000/5000 */
++      gpu_info->family_id = 0x8E; gpu_info->chip_external_rev = 0x91; gpu_info->gb_addr_config = 0x24000042;
++      gpu_info->pipe_interleave_bytes = 256; gpu_info->num_tile_pipes = 4; gpu_info->enabled_rb_mask = 3; gpu_info->max_render_backends = 2;
++      gpu_info->vram_size_kb = gpu_info->vram_vis_size_kb = 1 << 20; gpu_info->gart_size_kb = 1 << 22; gpu_info->max_heap_size_kb = 1 << 22; gpu_info->all_vram_visible = true; gpu_info->pc_lines = 1024; gpu_info->pbb_max_alloc_count = 128; gpu_info->has_clear_state = true; gpu_info->cp_dma_use_L2 = true; gpu_info->num_cu = 7; gpu_info->max_good_cu_per_sa = gpu_info->min_good_cu_per_sa = 7; gpu_info->max_sa_per_se = 1; gpu_info->cu_mask[0][0] = 0x7f;
++      gpu_info->num_tcc_blocks = gpu_info->max_tcc_blocks = 4; gpu_info->tcc_cache_line_size = 64;
++   }
+ }
+ 
+ static const char *
+--- a/src/amd/vulkan/radv_physical_device.c
++++ b/src/amd/vulkan/radv_physical_device.c
+@@ -2257,7 +2257,7 @@
+       goto fail_wsi;
+    }
+ 
+-   if (drm_device) {
++   if (drm_device || pdev->info.family_id) {
+       pdev->addrlib = ac_addrlib_create(&pdev->info, &pdev->info.max_alignment);
+       if (!pdev->addrlib) {
+          result = VK_ERROR_INITIALIZATION_FAILED;

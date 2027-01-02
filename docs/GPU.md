@@ -11,10 +11,9 @@ the same shell code and show the same picture.
 | **VirtualBox** with the VMSVGA controller and 3D acceleration on | the card | on a stand-in card made from the rules in VirtualBox's source (`tests/svga`); **not yet in VirtualBox itself** |
 | VMware Workstation or Player with 3D acceleration on | meant to be the card (the same driver) | **not checked** |
 | Any other virtual screen (std VGA, QXL, VBoxVGA, 3D off) | the processor | every test run |
-| **A real PC**, whatever the card (NVIDIA, AMD, Intel) | the processor | there is no driver for real graphics chips |
-
-NVIDIA, AMD and Intel chips each need a driver of their own, with memory management, firmware (signed by the maker, for
-current NVIDIA and AMD chips) and a shader compiler for the chip. None of that is in NeOS.
+| A real PC with a **Ryzen 4000 or 5000 processor's graphics** (Renoir, Lucienne) | the processor; the card once the driver is switched on | the driver draws the desktop on a stand-in for the chip (`tests/amd`), **never on a real one**: [GPU-AMD.md](GPU-AMD.md) |
+| A real PC with an **Intel processor's graphics** of 2015 to 2020 | the processor | a driver is written and switched off, **not tried on anything**: [GPU-INTEL.md](GPU-INTEL.md) |
+| Any other real PC (NVIDIA, newer Intel, other AMD) | the processor | no driver; the plan is in [GPU-AMD.md](GPU-AMD.md) |
 
 Settings for each virtual machine: [RUN-IN-VM.md](RUN-IN-VM.md).
 
@@ -24,10 +23,11 @@ Settings for each virtual machine: [RUN-IN-VM.md](RUN-IN-VM.md).
    a *quad* instead of touching pixels: 16 whole numbers saying what, where and in which colour (`gpu/draw.p`).
 2. **`gpu/exec.p`** turns the list into passes: background, runs of quads, and for every glass panel a small blurred copy
    of what is behind it.
-3. **A driver** sends the passes to the card: `gpu/virgl.p` (virtio-gpu 3D) or `gpu/svga.p` (VMware SVGA3D, which
-   VirtualBox speaks too).
+3. **A driver** sends the passes to the card: `gpu/virgl.p` (virtio-gpu 3D), `gpu/svga.p` (VMware SVGA3D, which
+   VirtualBox speaks too), `gpu/amd.p` or `gpu/intel.p`.
 4. **The shaders** are written once, in Python (`gpu/shaders.py`, language in `gpu/shader_ir.py`). The build turns them into
-   TGSI text for the first driver and DirectX 10 (SM 4.0) tokens for the second.
+   TGSI text for the first driver and DirectX 10 (SM 4.0) tokens for the second. For AMD and Intel chips they are compiled
+   ahead of time with Mesa, and the result is in the repository (`gpu/amd`, `gpu/intel`).
 
 If a card turns a command down, or does not answer for ten seconds, NeOS goes back to the processor and the desktop stays up.
 

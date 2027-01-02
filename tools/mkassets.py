@@ -328,6 +328,10 @@ def main(out_bin, out_p):
     for e in keys: pack += e[2].encode() + b'\n'
     align(); consts += [('A_EMOG', len(pack)), ('KEY_GROUPS', len(mkemoji.GROUPS) + 1)]
     pack += struct.pack('<%dI' % (len(mkemoji.GROUPS) + 1), *[sum(e[1] == g for e in emo) for g in range(len(mkemoji.GROUPS))], len(signs))
+    # for the graphics inside AMD's processors: commands and shaders made ahead of time, and AMD's firmware (gpu/amd/pack.py)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('amdpack', os.path.join(ROOT, 'gpu/amd/pack.py')); amd = importlib.util.module_from_spec(spec); spec.loader.exec_module(amd)
+    align(); blob, names = amd.pack(); consts += [('P_AMD', len(pack))] + names; pack += blob
     while len(pack) % 512: pack.append(0)
     struct.pack_into('<QQ', pack, 8, len(pack), len(FONTS))
     open(out_bin, 'wb').write(pack)

@@ -259,6 +259,9 @@ fn gb_targets t:i64 n:i64 !hw
   if gb_kind() == 3
     i9_target(t)
   end
+  if gb_kind() == 4
+    am_target(t)
+  end
 endfn
 ; how many textures shader sh reads; those behind the second are always the same
 fn gx_reads sh:i64 -> i64
@@ -296,6 +299,9 @@ fn gb_use sh:i64 t0:i64 t1:i64 blend:i64 !hw
   if gb_kind() == 3
     i9_use(sh, blend)
   end
+  if gb_kind() == 4
+    am_use(sh, blend)
+  end
 endfn
 ; send the first n constants
 fn gb_const n:i64 !hw
@@ -308,6 +314,9 @@ fn gb_const n:i64 !hw
   if gb_kind() == 3
     i9_const(n)
   end
+  if gb_kind() == 4
+    am_const(n)
+  end
 endfn
 fn gb_draw first:i64 n:i64 !hw
   if gb_kind() == 1
@@ -318,6 +327,9 @@ fn gb_draw first:i64 n:i64 !hw
   end
   if gb_kind() == 3
     i9_draw(first, n)
+  end
+  if gb_kind() == 4
+    am_draw(first, n)
   end
 endfn
 ; copy the rectangle x y w h from texture s to the same place in d
@@ -339,6 +351,9 @@ fn gb_copy d:i64 s:i64 x:i64 y:i64 w:i64 h:i64 !hw
       if gb_kind() == 3
         i9_copy(d, s, x, y, x1 - x, y1 - y)
       end
+      if gb_kind() == 4
+        am_copy(d, s, x, y, x1 - x, y1 - y)
+      end
     end
   end
 endfn
@@ -353,6 +368,9 @@ fn gb_upload t:i64 ofs:i64 xy:i64 wh:i64 stride:i64 !hw
   if gb_kind() == 3
     i9_upload(t, ofs, xy, wh, stride)
   end
+  if gb_kind() == 4
+    am_upload(t, ofs, xy, wh, stride)
+  end
 endfn
 ; wait until the GPU has read everything it was given; 0 when it does not answer
 fn gb_wait -> i64 !hw
@@ -366,6 +384,9 @@ fn gb_wait -> i64 !hw
   if gb_kind() == 3
     r = i9_wait()
   end
+  if gb_kind() == 4
+    r = am_wait()
+  end
   ret r
 endfn
 fn gb_show !hw
@@ -377,6 +398,9 @@ fn gb_show !hw
   end
   if gb_kind() == 3
     i9_show()
+  end
+  if gb_kind() == 4
+    am_show()
   end
 endfn
 
@@ -665,6 +689,10 @@ fn gpu_start -> i64 !hw
     ok = i9_init()
   end
   if ok == 0
+    gq_set(24, 4)
+    ok = am_init()
+  end
+  if ok == 0
     gq_set(24, 0)
     gx_set(6, 1)
     ret 0
@@ -704,6 +732,9 @@ fn gpu_stop failed:i64 !hw
   end
   if gb_kind() == 3
     i9_stop(failed)
+  end
+  if gb_kind() == 4
+    am_stop(failed)
   end
   gq_set(23, 0)
   gq_set(0, 0)
