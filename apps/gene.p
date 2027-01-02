@@ -289,7 +289,12 @@ fn gn_grow
   ic = N * 30 / 100
   il = gn_read(il, ic, H, card, want, step)
   ink = gn_fit(il, ic, H)
-  ml = gn_read((il * 55 + cl * 45) / 100, ic + 8, H, card, 46 + K * 30 / 100, step)
+  ; quiet words stand in fields too, and on a dark card those are the lighter of the two
+  under = card
+  if step > 0
+    under = gn_fit(cl + 90, cc + 10, H)
+  end
+  ml = gn_read((il * 55 + cl * 45) / 100, ic + 8, H, under, 46 + K * 30 / 100, step)
   lkv_set(LKB_DRAFT, LK_CARD, card)
   lkv_set(LKB_DRAFT, LK_INK, ink)
   lkv_set(LKB_DRAFT, LK_MUTED, gn_fit(ml, ic + 8, H))

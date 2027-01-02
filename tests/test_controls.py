@@ -64,14 +64,14 @@ def at(state, ident, win=0):
     raise SystemExit(f'control {win}:{ident} is not on the screen')
 
 class go:
-    """press controls by their numbers, one after the other: an int is a shell control, (win, id) one of a window.
+    """press controls by their numbers, one after the other: an int is a shell control, (win, id) one of a window, [x, y] a place.
     Worked out when it is first needed (cmds), because finding a control means drawing the screen it is on"""
     def __init__(self, state, *path): self.state, self.path, self.done = state, path, None
     def get(self):
         if self.done is None:
             state = cmds(self.state)
             for p in self.path:
-                state = then(state, *at(state, *((p,) if isinstance(p, int) else p[::-1])))
+                state = then(state, *(p if isinstance(p, list) else at(state, *((p,) if isinstance(p, int) else p[::-1]))))
             self.done = state
         return self.done
 def cmds(state): return state.get() if isinstance(state, go) else state
@@ -104,6 +104,12 @@ STATES = {
 TABLET = ['K 32 1', 'T', 'R', 'K 50 0'] + ['T', 'R'] * 16
 STATES.update({'tablet': go(TABLET, 101), 'tablet: home': go(TABLET, 900), 'tablet: a side': go(TABLET, 251), 'tablet: two': go(TABLET, 251, 101),
                'tablet: keyboard': go(TABLET, 901), 'tablet: search': go(TABLET, 900, 902)})
+# the editor (shell/edit.p): the pencil (UX_LTON), its tools and the card (UX_EY + n); what is pressed on the desktop is chosen
+EDIT, TOOL = go([], 879), 3600
+STATES.update({'edit': EDIT, 'edit: everything': go(EDIT, TOOL + 7), 'edit: everything, violet': go(EDIT, TOOL + 7, TOOL + 28), 'edit: dock': go(EDIT, [950, 1040]), 'edit: dock, dark blue': go(EDIT, [950, 1040], TOOL + 7, TOOL + 26),
+               'edit: a colour of your own': go(EDIT, [950, 1040], TOOL + 7, TOOL + 30), 'edit: window': go(EDIT, [1000, 345]), 'edit: window, green': go(EDIT, [1000, 345], TOOL + 7, TOOL + 27),
+               'edit: windows, charcoal': go(EDIT, [1000, 345], TOOL + 7, TOOL + 18, TOOL + 25), 'edit: bars, red': go(EDIT, [950, 1040], TOOL + 7, TOOL + 18, TOOL + 29),
+               'edit: part': go(EDIT, [1490, 34]), 'edit: menu': go(EDIT, TOOL + 7, MENU + 2), 'edit: larger text': go(EDIT, TOOL + 10, TOOL + 36 + 9 * 4 + 1)})
 # Program Check with a Windows program written here (tests/pemake.py), put into a file byte by byte and opened from the drawer
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
 from pemake import build

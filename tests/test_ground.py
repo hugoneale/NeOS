@@ -114,6 +114,7 @@ def maps(part='0/1'):
     looks = [(0, 0), (0, 1), (2, 0), (3, 0), (3, 1)]
     desk = {(t, d): set() for t, d in looks}
     jobs = [(n, 3, d) for n in STATES for d in (0, 1)] + [(n, t, d) for n in ('app drawer', 'quick settings', 'settings 4', 'files', 'calendar', 'menu 1', 'hive') for t, d in looks if t != 3]
+    only = os.environ.get('MAP_ONLY'); jobs = [j for j in jobs if not only or j[0].startswith(only)]
     jobs = jobs[k::m]; firsts = [('desktop', t, d) for t, d in looks]
     def one(j):
         w, waits, f = shot(*j); return j, w, waits, f, list(read(w, f))
@@ -134,7 +135,7 @@ def maps(part='0/1'):
     for v in sorted(weak)[:40]: print('    weak', *v)
     for (rule, where), n in sorted(crowd.items())[:40]: print('    space', n, rule, where)
     check('map: no words on other words, at the edge of a button or off its middle, no control over another, no uneven gaps', not crowd, f'{len(crowd)} places')
-    check(f'map: {total:,} lines of words on {len(jobs)} pictures read at 4.5 to 1 where they are worst ({covered:,} more were under something else)', not weak and total > 1000, f'{len(weak)} do not')
+    check(f'map: {total:,} lines of words on {len(jobs)} pictures read at 4.5 to 1 where they are worst ({covered:,} more were under something else)', not weak and (only or total > 1000), f'{len(weak)} do not')
 
 if __name__ == '__main__':
     a = sys.argv[1:] or ['glass', 'colour', 'map']
