@@ -94,7 +94,7 @@ Engram memories or brain signals, and nothing outside the four running builds st
 * **New pictures** for the Browser, a small Earth with a ring around it, and for VEGA.
 * **Put right.** The three buttons of a window with tabs that fills the screen answer to the mouse. Files finds room for everything in a
   narrow window. The small icons in Settings and the Browser are their own again: a heart stood where the arrow of a drop-down
-  list belongs. The pointer is an arrow right after signing in. The desktop goes on when a USB stick is pulled out during a copy. When `pc`
+  list belongs. The pointer is an arrow right after signing in. The desktop goes on when a USB stick is pulled out during a copy, and the half copied file is gone at once. When `pc`
   refuses a program, the Terminal says why.
 * **Not in it.** Settings and the apps on Lattice, more SmartDrivers and the full review, which are in 0.18.0; PyTorch and AI shared between
   NeOS computers, which are in 0.19.0. No touch screen and no real controller was tried; a driver for touch screens is planned for 0.23.0.

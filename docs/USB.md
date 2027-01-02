@@ -50,7 +50,8 @@ table (`kernel/blk.p`), so everything that works on a disk works on them. NeOS c
   command is followed by REQUEST SENSE, as many sticks will not go on without it. A transport that went wrong gets the reset the
   standard asks for (the class request, then both endpoints cleared), and a read or write is tried three times.
 * **Read-only.** A card with its switch at "lock" says so (MODE SENSE, or the refusal of a write): writes come back as -30.
-* **Pulled out.** The drive keeps its row. Whoever is in the middle of a read or write waits there, for up to 15 seconds. A drive
+* **Pulled out.** The drive keeps its row. Whoever is in the middle of a read or write waits there, for up to 15 seconds. Nobody waits for a
+  stick whose files are being copied (request 7 of `svc/usb.p`): that read ends within a second, and the half copied file goes. A drive
   that comes back, in any socket, is taken for the same one only when it has the same size and the same first sector; the caller
   then goes on and has only seen a pause. Another stick is another drive, and the old row answers -19 from then on. The same
   holds for a card taken out of its reader.

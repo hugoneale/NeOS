@@ -16,6 +16,8 @@
 ;   3 write(drive, lba, n)    from the buffer; -30 when it cannot be written
 ;   4 flush()                 every drive writes out what it holds in its own memory
 ;   5 stat(k)                 the counters of kernel/usbms.p (ublk_stat)
+;   6 name(drive)             its maker and product, 24 bytes as the device wrote them
+;   7 read(drive, lba, n)     as 2, of a drive nobody waits for: when it is pulled out, the answer is -19 at once
 ;
 ; A drive that is pulled out keeps its place, and a read or write waits here up to 15 seconds for it to come back
 ; (kernel/usbms.p). This process has one thread, so while it waits it does the USB thread's work itself (ublk_pause): keys still
@@ -182,8 +184,9 @@ fn khex v:i64 nd:i64
 endfn
 
 ; ---- requests ----
-; read or write n sectors of drive i through the buffer; what kernel/usbms.p says
-fn ub_rw i:i64 wr:i64 lba:i64 n:i64 -> i64 !hw
+; read or write n sectors of drive i through the buffer; what kernel/usbms.p says. how: 0 read, 1 write, UD_NOWAIT a read that does
+; not wait for a drive that is pulled out
+fn ub_rw i:i64 how:i64 lba:i64 n:i64 -> i64 !hw
   b = static UBB
   if uge i UD_MAX
     ret -19
@@ -205,7 +208,7 @@ fn ub_rw i:i64 wr:i64 lba:i64 n:i64 -> i64 !hw
     ret -22
   end
   iw = shl i 1
-  iw = or iw wr
+  iw = or iw how
   done = 0
   while ult done n
     c = sub n done
@@ -285,6 +288,10 @@ fn ub_serve quick:i64 -> i64 !hw
   end
   if eq op 2
     r = call ub_rw a1 0 a2 a3
+    st64 a 1 r
+  end
+  if eq op 7
+    r = call ub_rw a1 UD_NOWAIT a2 a3
     st64 a 1 r
   end
   if eq op 3
