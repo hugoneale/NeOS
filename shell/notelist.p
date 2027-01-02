@@ -2,7 +2,7 @@
 ; What it holds is put into lines first (nl_build), then Lattice places those there is room for, from line NLC 1 on, which the wheel and the
 ; keys move. Pages in the same sheet: Focus, one source, all sources. What the messages are is shell/notes.p.
 const LS_NOTES 206
-const UX_NL 3600        ; line i: what it is about; + 64 its cross or its first button, + 128 its second button
+const UX_NL 2800        ; line i: what it is about; + 64 its cross or its first button, + 128 its second button
 const UX_NLQ 3800       ; the controls that are there once: 0 Focus, 1 settings, 2 back, 3 older ones, 4 pause, 5 stop, 6 and 7 the tabs of a project;
                         ; 10 to 12 how quiet, 13 until, 14 films and games, 15 people; 20 to 22 how one arrives, 23 sound, 24 words, 25 all
 const UX_NLP 3840       ; people 0 to 7

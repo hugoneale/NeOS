@@ -45,7 +45,7 @@ if subprocess.run(['sh', 'tools/build_sim.sh'], capture_output=True).returncode:
     sys.exit('the simulator did not build')
 data = open('build/assets.bin', 'rb').read()
 DAY = 20815      # Monday 28 December 2026
-BELL, CLEAR, LINE, FOCUS, UNTIL = 320, 362, 3600, 3800, 3813      # the controls: UX_NL and UX_NLQ in shell/notelist.p
+BELL, CLEAR, LINE, FOCUS, UNTIL = 320, 362, 2800, 3800, 3813      # the controls: UX_NL and UX_NLQ in shell/notelist.p
 # E 45 (sim/sim_linux.p): 0 the kind of the newest card (1 a message, 3 after Focus, 4 a choice, 5 a reminder), 3 how Focus stands, 4 held back
 CARD, STANDS, HELD, PAGE, FIRST = 0, 3, 4, 5, 7
 def T(n=3): return ['T'] * n + ['R']
