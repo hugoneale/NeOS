@@ -35,7 +35,7 @@
 |---|---|
 | `tests/test_gpu.py OUT amd` | Six screens drawn by the driver against the same six drawn by the processor. Mean difference 0.8 to 1.7 of 255; the largest is the picture tile, which shows another picture by then |
 | `tests/test_amd.py` | A chip with a real laptop's numbers gets not one register write. A chip that takes its firmware and then never answers is given up and NeOS goes on |
-| `tests/amd/record.py VRAM FILE check` | The last picture, drawn again outside NeOS in 15 steps through a pretended Linux, comes out the same. A pretended chip that stops, and one that draws nothing, are both reported as such |
+| `tests/amd/record.py VRAM FILE check` | The last picture, drawn again outside NeOS in steps through a pretended Linux, comes out the same. Pretended chips that stop, draw nothing or lose one buffer are reported as such |
 
 The **stand-in** (`tests/amd`) is a device for QEMU with the registers the driver touches, the security processor's ring and the front end. It takes the driver's real
 commands and runs the real machine code of the shaders, and complains about addresses outside the chip's memory, unknown state, and wrong order of drawing
@@ -56,14 +56,26 @@ almost every drawing unit busy and the texture unit idle.
 | The pretended chip Mesa was asked about had no list of usable compute units, so the recipe said "shaders may run on: none" (`SPI_SHADER_PGM_RSRC3_*` = `003f0000`) | The list is filled in; `gpu/amd/pick.py` refuses a recipe without it, and so does the stand-in |
 | It also had no firmware version, so Mesa used the old way to set the primitive type (packet `79` with an index). Firmware from ME 26 on wants packet `7a`; the laptop has 167 | Real version numbers; `pick.py` and the stand-in refuse the old form |
 
-The first fits everything seen. It is not proven until the laptop has drawn. One thing is open: the note also holds an old page fault of the unit that fetches shader
-code, in the memory space this test had. Linux does not say when it happened or whose it was, as such spaces are used again by other programs.
+**2 January 2027, the same laptop, second version: it stopped again, at step 5 of 15.** An empty command, a word written to memory, the chip's own "finished" and all
+settings went through in under half a millisecond each. The first rectangle did not finish.
+
+| Found | Now |
+|---|---|
+| `recipe.c` leaves out the zeros at the end of a piece of memory, and the last packet of `PRE` lost its three. It swallowed the command behind it, which sets the upper half of the pixel shader's address (`SPI_SHADER_PGM_HI_PS`). The register kept what the desktop had put there, and the chip fetched shader code from nowhere. This also explains the page fault in the first note | `pick.py` completes the packet and refuses one that is cut off |
+| The stand-in began with zeros in those registers, so it never saw this | It begins every buffer with another program's leftovers. With the old commands it stopped at the laptop's step |
+
+The registers at the first rectangle were then compared one by one with what Mesa sends for the same thing: only addresses, and the last digit of two rounded numbers, differ.
+
+**2 January 2027, the same laptop, third version: all 16 steps finished.** Wallpaper, windows, text and glass came out as on the stand-in (mean difference under 0.3 of 255), a whole
+picture in 3 to 6 ms. But what was drawn into two of the six picture buffers never arrived: the first blur's (`4fb0000`) and the copy for the screen (`83b0000`). Everything that
+reads them found the old content. Leaving those passes out on the stand-in gives the laptop's numbers to the third digit. The cause is **not known yet**; version four of
+`replay.py` tries about 25 variations (other addresses, other memory, without sorting into tiles, without RB+) and lists which memory pages the chip changed.
 
 ## Towards a real chip, in this order
 
 Each step needs the owner's yes.
 
-1. **Under Linux**: `tests/amd/replay.py` hands one recorded NeOS picture to the real chip through Linux's own driver, in 15 steps from an empty command
+1. **Under Linux**: `tests/amd/replay.py` hands one recorded NeOS picture to the real chip through Linux's own driver, in steps from an empty command
    to the whole picture, and compares each. It tries the commands, shaders, tables and textures, and not the start. The report is saved before each step. `--info` only asks Linux about the chip. Worst case: Linux restarts the graphics.
 2. **In NeOS, only looking**: read the registers the driver relies on (memory size and place, display, security processor) and show them. Nothing is written.
 3. **In NeOS, drawing**, with the switch set for this one chip, from the USB stick.

@@ -11,7 +11,7 @@ the same shell code and show the same picture.
 | **VirtualBox** with the VMSVGA controller and 3D acceleration on | the card | on a stand-in card made from the rules in VirtualBox's source (`tests/svga`); **not yet in VirtualBox itself** |
 | VMware Workstation or Player with 3D acceleration on | meant to be the card (the same driver) | **not checked** |
 | Any other virtual screen (std VGA, QXL, VBoxVGA, 3D off) | the processor | every test run |
-| A real PC with a **Ryzen 4000 or 5000 processor's graphics** (Renoir, Lucienne) | the processor; the card once the driver is switched on | the driver draws the desktop on a stand-in for the chip (`tests/amd`), **not yet on a real one**: the first try stopped the chip, the cause is fixed and waits for a second: [GPU-AMD.md](GPU-AMD.md) |
+| A real PC with a **Ryzen 4000 or 5000 processor's graphics** (Renoir, Lucienne) | the processor; the card once the driver is switched on | the driver draws the desktop on a stand-in for the chip (`tests/amd`), **not yet on a real one**: under Linux a real one drew most of a recorded picture right, and lost what went into two buffers: [GPU-AMD.md](GPU-AMD.md) |
 | A real PC with an **Intel processor's graphics** of 2015 to 2020 | the processor | a driver is written and switched off, **not tried on anything**: [GPU-INTEL.md](GPU-INTEL.md) |
 | Any other real PC (NVIDIA, newer Intel, other AMD) | the processor | no driver; the plan is in [GPU-AMD.md](GPU-AMD.md) |
 

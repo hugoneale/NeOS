@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """One picture of the NeOS desktop, drawn in small steps by the real graphics chip of a laptop with a Ryzen 4000 or 5000 processor (Renoir, Lucienne),
-under Linux. Second version: the first (1 January 2027) gave the chip the whole picture at once, and the chip stopped.
+under Linux. Fourth version. In the first two the chip stopped; the third drew all there was, but what went into two of the picture buffers never
+arrived. This one draws the same picture and then tries those two in many ways.
 
 NeOS's own driver has only ever run on a stand-in. This takes the commands, tables, shaders and pictures the driver left in the stand-in's memory
 (the file record.py makes), hands them to the chip through Linux's amdgpu driver, the way every game does, and compares what comes out. It starts
@@ -47,9 +48,9 @@ def watch(fd):
 
 class Chip:
     """memory the chip and this program both see, and a place in Linux's queue"""
-    def __init__(self, fd, head, body):
+    def __init__(self, fd, head, body, kind=''):
         self.fd, self.head, self.body, self.size = fd, head, body, head['size']
-        self.h = struct.unpack_from('<I', fcntl.ioctl(fd, GEM_CREATE, struct.pack('<4Q', self.size, 4096, 2, 4)))[0]                # the PC's memory, as the driver has it too
+        self.h = struct.unpack_from('<I', fcntl.ioctl(fd, GEM_CREATE, struct.pack('<4Q', self.size, 1 << 16, *{'': (2, 4), 'cached': (2, 0), 'own': (4, 1)}[kind])))[0]        # the PC's memory; or the same kept in the processor's cache; or the chip's own
         at = struct.unpack('<Q', fcntl.ioctl(fd, GEM_MMAP, struct.pack('<II', self.h, 0)))[0]
         self.mem = mmap.mmap(fd, self.size, mmap.MAP_SHARED, mmap.PROT_READ | mmap.PROT_WRITE, offset=at)
         fcntl.ioctl(fd, GEM_VA, struct.pack('<4I3Q24x', self.h, 0, 1, 2 | 4 | 8, head['base'], 0, self.size))                      # at the very addresses the commands name
@@ -76,6 +77,19 @@ class Chip:
         except OSError: state = 0
         if state & 1 and not why: why = 'the graphics were restarted'
         return why, ms, state, seen
+    def touched(self, s):
+        """which pages the chip changed, as ranges"""
+        was, r, blank = {}, [], bytes(4096)
+        for o, d in self.body:
+            for i in range(0, len(d), 4096): was[o + i] = d[i:i + 4096]
+        if s.get('fill', -1) >= 0:
+            a, n = s['picture'], s['pitch'] * s['height']; f = bytes([s['fill']]) * 4096
+            for o in range(a, a + n, 4096): k = min(4096, a + n - o); was[o] = f[:k] + was.get(o, blank)[k:]
+        for o in range(0, self.size, 4096):
+            if self.mem[o:o + 4096] != was.get(o, blank):
+                if r and r[-1][1] == o: r[-1][1] = o + 4096
+                else: r.append([o, o + 4096])
+        return r
     def word(self, k): return struct.unpack_from('<I', self.mem, self.head[k])[0]
 
 def png(path, w, h, rgb):
@@ -113,20 +127,32 @@ def main(args, ask=input, cards=None):
         os.close(fd)
     else: say('No Renoir or Lucienne graphics chip with the amdgpu driver here.'); return 1
     if not args or args[0] == '--info': print('Written: neos-report.txt'); return 0
-    head, body, want = load(args[0]); n = len(head['steps']); at = same = drawn = 0; stopped = False
+    head, body, want = load(args[0]); n = len(head['steps']); same = drawn = 0; stopped = False
     if ask('Draw NeOS pictures on this chip now, in %d steps? Save your work first. [y/N] ' % n).strip().lower() not in ('y', 'yes'): print('Nothing was drawn.'); return 0
     try:
-        chip = Chip(fd, head, body); say('ready            ' + watch(fd), False)
+        chips = {'': Chip(fd, head, body)}; say('ready            ' + watch(fd), False)
         for i, s in enumerate(head['steps'], 1):
-            say('step %d of %d: %s' % (i, n, s['name'])); why, ms, state, seen = chip.step(s); marks = [chip.word('progress'), chip.word('done')]
+            say('step %d of %d: %s' % (i, n, s['name'])); kind = s.get('memory', '')
+            if kind not in chips:
+                try: chips[kind] = Chip(os.open(card, os.O_RDWR | os.O_CLOEXEC), head, body, kind)
+                except OSError as e: chips[kind] = None; say('   Linux has no such memory for us: %s' % e)
+            chip = chips[kind]
+            if not chip: continue
+            why, ms, state, seen = chip.step(s); marks = [chip.word('progress'), chip.word('done')]
             if why or marks != s['after']: say('   commands read up to thing %d of %d, "finished" is %x and should be %x' % (marks[0], s['things'], marks[1], s['after'][1]))
             if why:
                 stopped = True; say('   DID NOT FINISH: %s after %.0f ms, state %x' % (why, ms, state)); say('   while it hung: ' + (seen or 'not seen')); break
             say('   finished in %.1f ms' % ms)
             if 'picture' in s:
-                w, h = s['width'], s['height']; drawn += 1; exp = want[at:at + w * h * 3]; at += w * h * 3; got = colours(chip.mem[s['picture']:s['picture'] + s['pitch'] * h], w, h, s['pitch']); mean, most, far = compare(got, exp); ok = mean < 1 and far < 1 and mean * 2 < s['moved']; same += ok
+                w, h = s['width'], s['height']; drawn += 1; exp = want[s['want']:s['want'] + w * h * 3]; got = colours(chip.mem[s['picture']:s['picture'] + s['pitch'] * h], w, h, s['pitch']); mean, most, far = compare(got, exp); ok = mean < 1 and far < 1 and mean * 2 < s['moved']; same += ok
                 say('   %s: mean difference %.3f of 255, at most %d, %.3f%% further than 8 off; untouched it would be %.3f' % ('the same picture' if ok else 'NOT THE SAME', mean, most, far, s['moved']))
-                if not ok or i == n: png(os.path.join(here, 'neos-picture.png' if i == n else 'neos-picture-%d.png' % i), w, h, got)
+                if not ok:
+                    wrong = [k // 3 for k in range(0, len(got), 3) if abs(got[k] - exp[k]) > 8 or abs(got[k + 1] - exp[k + 1]) > 8 or abs(got[k + 2] - exp[k + 2]) > 8] or [0]
+                    say('   wrong: %d pixels, from line %d to %d, column %d to %d' % (len(wrong), wrong[0] // w, wrong[-1] // w, min(k % w for k in wrong), max(k % w for k in wrong)))
+                if not ok or 'things' in s['name'] or s.get('look') and i == n:
+                    hexes = lambda r: ' '.join('%x-%x' % tuple(x) for x in r[:40]); t = chip.touched(s)
+                    if not ok or t != s['pages']: say('   memory changed: %s' % hexes(t)); say('   should be:      %s' % hexes(s['pages']))
+                if not ok and not s.get('look') or i == n: png(os.path.join(here, 'neos-picture.png' if i == n else 'neos-picture-%d.png' % i), w, h, got)
     except Exception as e: stopped = True; say('   the test itself failed: %s: %s' % (type(e).__name__, e))
     say('result           ' + ('THE CHIP STOPPED, see the last step' if stopped else 'THE SAME PICTURE' if same == drawn else 'finished, %d of %d pictures not the same' % (drawn - same, drawn)))
     if stopped:

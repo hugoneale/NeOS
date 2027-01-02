@@ -383,6 +383,7 @@ static void setregs(GPU *g, uint32_t *to, uint32_t at, const uint32_t *b, uint32
 {
     for (uint32_t i = 0; i < n; i++) if (at + i < most) to[at + i] = b[i]; else gerr(g, "%s register %x", w, at + i);
 }
+static void leftovers(GPU *g);
 static void packet(GPU *g, int op, const uint32_t *b, uint32_t n, int ring)
 {
     uint64_t a; uint32_t *m;
@@ -409,10 +410,15 @@ static void packet(GPU *g, int op, const uint32_t *b, uint32_t n, int ring)
     case 0x3f:
         a = b[0] | (uint64_t)b[1] << 32; if (!ring) { gerr(g, "a buffer inside a buffer"); break; }
         m = gmem(g, a, (uint64_t)(b[2] & 0xfffff) * 4, "commands"); if (b[2] & 7) gerr(g, "a buffer of %u words", b[2]);
-        if (m && m != (void *)nowhere) packets(g, m, b[2] & 0xfffff, 0);
+        if (m && m != (void *)nowhere) leftovers(g), packets(g, m, b[2] & 0xfffff, 0);
         break;
     default: gerr(g, "packet %02x", op);
     }
+}
+static void leftovers(GPU *g)        /* what another program set before: these two kinds of registers keep their values, and no command clears them */
+{
+    for (uint32_t i = 0; i < 0x1000; i++) g->sh[i] = (0x5a000000 ^ i * 0x01000193) | 0x80;
+    for (uint32_t i = 0; i < 0x4000; i++) g->uc[i] = (0x5a000000 ^ i * 0x01000193) | 0x80;
 }
 static void packets(GPU *g, const uint32_t *w, uint32_t n, int ring)
 {

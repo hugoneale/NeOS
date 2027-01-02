@@ -38,32 +38,64 @@ def recipe(chip='renoir'):
     l = [x.split() for x in open(HERE + '/../../gpu/amd/%s.txt' % chip) if x[0] != '#']
     return {x[0]: [int(v, 16) for v in x[1:]] for x in l if x[0] != 'const'}, {x[1]: int(x[2]) for x in l if x[0] == 'const'}
 PROGRESS, DONE, COUNT = 0x800, 0x840, 0x880              # behind AMG_MARK: how far the commands were read, the chip's own "finished", and a place it counts pixels in
-def steps(p, out, mark):
+def steps(p, out, mark, parts=False):
     """the picture in small steps, each a whole buffer of commands: when the chip stops, the step says at what. Name, commands, what was drawn last, how many things"""
     R, C = recipe(); note = lambda v: [0xc0033700, 0x100500, mark + PROGRESS & 0xffffffff, mark + PROGRESS >> 32, v]; p = [int(x) for x in p]
     def end(v):
         s = list(R['SETTLE'])
         for k, a in (('AS_EOP', mark + COUNT), ('AS_FENCE', mark + DONE), ('AS_WAIT', mark + DONE)): s[C[k]:C[k] + 2] = [a & 0xffffffff, a >> 32]
         s[C['AS_VALUE']] = s[C['AS_WVALUE']] = v; return s
-    def upto(k, only=None, count=None):
+    def upto(k, only=None, count=None, also=[]):
         """the picture's own commands up to the k-th thing drawn, with a note after each; only: leave out the drawing of all others"""
         w, last = [], 0
         for i, d in enumerate(out[:k]):
             w += p[last:d['at']]; last = d['end']
             if only is None or i == only:
                 if count: w += [0xc0002f00, count]
-                w += p[d['at']:d['end']] + note(i + 1)
+                w += also + p[d['at']:d['end']] + note(i + 1)
         return w
-    full = [1 if not i else 0 for i in range(len(out))]; seen, mix = {out[0]['shader']}, []
+    pad = lambda w: w + [0xffff1000] * (-len(w) % 8)
+    if parts: return upto, end, pad
+    seen, mix = {out[0]['shader']}, []
     for i, d in enumerate(out[1:], 1):
         if d['shader'] not in seen: seen.add(d['shader']); mix.append(i) if d['plain'] else None
     r = [('nothing at all', [0xffff1000] * 16, None, 0), ('one word written to memory', note(0x4e65), None, 0), ('the chip reports that it finished', end(0x4f53), None, 0),
-         ('all settings, nothing drawn', p[:out[0]['at']] + end(1), None, 0), ('one see-through rectangle on white', upto(2, 1, 1) + end(2), out[1], 2), ('the wallpaper alone', upto(1) + end(3), out[0], 1)]
+         ('all settings, nothing drawn', p[:out[0]['at']] + end(1), None, 0), ('one rectangle, cut off before its first pixel', upto(2, 1, 1, [0xc0016900, 0x82, 0]) + end(1), None, 2), ('one see-through rectangle on white', upto(2, 1, 1) + end(2), out[1], 2), ('the wallpaper alone', upto(1) + end(3), out[0], 1)]
     for n, i in enumerate(mix): r.append(('the first %d things' % (i + 1), upto(i + 1) + end(5 + n), out[i], i + 1))
-    r.append(('the whole picture, %d things' % len(out), upto(len(out)) + end(99), out[-1], len(out))); return [(n, w + [0xffff1000] * (-len(w) % 8), o, k) for n, w, o, k in r]
+    r.append(('the whole picture, %d things' % len(out), upto(len(out)) + end(99), out[-1], len(out))); return [(n, pad(w), o, k) for n, w, o, k in r]
+def change(w, regs):
+    """the same commands with some context registers set to something else; regs: number, what becomes of the value"""
+    w = list(w)
+    for i, op, b in packets(w):
+        if op == 0x69:
+            for j in range(len(b) - 2):
+                if b[1] + j in regs: w[i + 2 + j] = regs[b[1] + j](b[2 + j])
+    return w
+CUT = {0x311: lambda v: v & ~0x7ff | 0x40003}                                                          # no sorting into tiles
+PLAIN = {0x202: lambda v: v | 1, 0x1d5: lambda v: 0, 0x1d6: lambda v: 0, 0x1d7: lambda v: 0, 0x1d8: lambda v: 0}      # two pixels at a time, without the shortcuts of "RB+"
+def moved(w, old, new): return change(w, {r: lambda v: (BASE + new) >> 8 if v == (BASE + old) >> 8 else v for r in (0x318, 0x31f, 0x321)})
+def trials(p, out, mark, base):
+    """variations on two things whose pixels did not arrive on the laptop: the fourth (the first blur) and the last (the copy for the screen)"""
+    S = {n: (w, o, k) for n, w, o, k in base}; R, C = recipe(); r = []; last = len(out); full = S['the whole picture, %d things' % last][0]
+    import functools; e = functools.partial(steps, p, out, mark, True); upto, end, pad = e()
+    four, one = upto(4) + end(20), upto(4, 3) + end(21); copy = upto(last, last - 1) + end(22); d4, d9 = out[3], out[-1]
+    wait = lambda k, only=None: upto(k, only, None, end(90)) + end(23)
+    def add(name, w, d, k, like=None, **more): r.append((name, pad(w), d, k, dict(more, like=pad(like or w), look=1)))
+    for n in range(2): add('thing 4 again (%d)' % (n + 1), four, d4, 4)
+    add('thing 4 alone', one, d4, 4)
+    for x in (0x10000, 0x40000, 0x50000, -0x10000): add('thing 4 into %x' % (d4['picture'] + x), moved(four, d4['picture'], d4['picture'] + x), dict(d4, picture=d4['picture'] + x), 4)
+    add('thing 4 into the next buffer', moved(four, d4['picture'], out[4]['picture']), dict(d4, picture=out[4]['picture']), 4)
+    add('thing 4, a full wait right before it', wait(4), d4, 4)
+    for n, c in (('without sorting into tiles', CUT), ('without RB+', PLAIN), ('without the overwrite combiner', {0x109: lambda v: v | 3, 0x31e: lambda v: v | 1}), ('without addresses for compression', {0x31f: lambda v: 0, 0x321: lambda v: 0})): add('thing 4, ' + n, change(four, c), d4, 4, four)
+    add('the last copy alone', copy, d9, last); add('the last copy alone, into the third buffer', moved(copy, d9['picture'], out[2]['picture']), dict(d9, picture=out[2]['picture']), last)
+    add('the last copy alone, without sorting into tiles', change(copy, CUT), d9, last, copy); add('the last copy alone, without RB+', change(copy, PLAIN), d9, last, copy)
+    for n, m in (('cached memory', 'cached'), ('the chip\'s own memory', 'own')): add('thing 4, ' + n, four, d4, 4, memory=m); add('the last copy alone, ' + n, copy, d9, last, memory=m); add('the whole picture, ' + n, full, d9, last, memory=m)
+    for n, c in (('without sorting into tiles', CUT), ('without RB+', PLAIN), ('without both', {**CUT, **PLAIN})): add('the whole picture, ' + n, change(full, c), d9, last, full)
+    add('the whole picture again', full, d9, last); return r
+def ranges(b): return (np.flatnonzero(np.diff(np.concatenate([[0], b, [0]]))).reshape(-1, 2) * 4096).tolist()
 def main(vram, path, check=False):
     V, at, p, out, clear, G = frame(vram); w, h = out[-1]['width'], out[-1]['height']; end = max([x['picture'] + x['pitch'] * x['height'] for x in out] + [at + G['AMG_TEX']])
-    size = (max(end, int(np.flatnonzero(V[at:at + 0x10000000:4096])[-1]) * 4096 + at + 4096) + 0xffff) & ~0xffff; todo = steps(p, out, BASE + at + G['AMG_MARK']); orders = size
+    size = (max(end, int(np.flatnonzero(V[at:at + 0x10000000:4096])[-1]) * 4096 + at + 4096) + 0xffff) & ~0xffff; mk = BASE + at + G['AMG_MARK']; todo = [x + ({},) for x in steps(p, out, mk)]; todo += trials(p, out, mk, [x[:4] for x in todo]); orders = size
     size += sum((len(s[1]) * 4 + 255 & ~255) for s in todo) + 0xffff & ~0xffff; mem = mmap.mmap(-1, size); m = np.frombuffer(mem, 'u1'); m[at:orders] = V[at:orders]
     fw, tmr = at + G['AMG_FW'], at + G['AMG_TEX']; m[fw:tmr] = 0; m[at:at + G['AMG_MARK'] + 4096] = 0                                           # neither firmware nor the security processor's part
     c = np.frombuffer(mem, '<u4', (G['AMG_VERT'] - G['AMG_CODE']) // 4, at + G['AMG_CODE']); n = int(np.flatnonzero(c)[-1]) + 1; c[n:] = 0xbf810000       # behind the shaders "end": one that runs on stops there
@@ -71,18 +103,29 @@ def main(vram, path, check=False):
         if x['width'] == w: m[x['picture']:x['picture'] + x['pitch'] * x['height']] = 0x55
     spec = importlib.util.spec_from_file_location('replay', HERE + '/replay.py'); rp = importlib.util.module_from_spec(spec); spec.loader.exec_module(rp)
     head = dict(base=BASE, size=size, progress=at + G['AMG_MARK'] + PROGRESS, done=at + G['AMG_MARK'] + DONE, steps=[], parts=[]); o = orders
-    for n, x, d, k in todo: m[o:o + len(x) * 4] = np.array(x, '<u4').view('u1'); head['steps'].append(dict(name=n, commands=BASE + o, words=len(x), things=k, **(dict({q: d[q] for q in ('picture', 'width', 'height', 'pitch')}, fill=255 if n.startswith('one see') else -1) if d else {}))); o += len(x) * 4 + 255 & ~255
-    start = m.copy(); used = start.reshape(-1, 65536).any(1); edge = np.flatnonzero(np.diff(np.concatenate([[0], used, [0]]))).reshape(-1, 2) * 65536; head['parts'] = [(int(s), int(e - s)) for s, e in edge]; want = []
-    for s in head['steps']:
+    for n, x, d, k, more in todo: m[o:o + len(x) * 4] = np.array(x, '<u4').view('u1'); head['steps'].append(dict(name=n, commands=BASE + o, words=len(x), things=k, **(dict({q: d[q] for q in ('picture', 'width', 'height', 'pitch')}, fill=255 if n.startswith('one see') else 0xaa if more else -1) if d else {}), **{a: b for a, b in more.items() if a != 'like'})); o += len(x) * 4 + 255 & ~255
+    start = m.copy(); used = start.reshape(-1, 65536).any(1); edge = np.flatnonzero(np.diff(np.concatenate([[0], used, [0]]))).reshape(-1, 2) * 65536; head['parts'] = [(int(s), int(e - s)) for s, e in edge]; want, known = [], {}
+    for s, t in zip(head['steps'], todo):
+        do = dict(head, **s)
+        if t[4] and t[4]['like'] != t[1]: x = np.array(t[4]['like'], '<u4').view('u1'); do.update(commands=BASE + orders, words=len(x) // 4)      # the stand-in knows one way only: what should come out is the same
         m[:] = start; now = lambda: rp.colours(m[s['picture']:s['picture'] + s['pitch'] * s['height']].tobytes(), s['width'], s['height'], s['pitch'])
         if 'picture' in s:
             if s['fill'] >= 0: m[s['picture']:s['picture'] + s['pitch'] * s['height']] = s['fill']
             old = now()
-        assert play(m.ctypes.data, dict(head, **s), clear) == 0, s['name']; s['after'] = [int(np.frombuffer(mem, '<u4', 1, head[k])[0]) for k in ('progress', 'done')]
-        if 'picture' in s: want.append(now()); s['moved'] = round(rp.compare(old, want[-1])[0], 4); assert s['moved'] > 0.01, s       # so that nothing drawn is not taken for the same
+        before = m.copy()
+        if do['commands'] != s['commands']: m[orders:orders + len(x)] = x
+        assert play(m.ctypes.data, do, clear) == 0, s['name']; m[orders:] = start[orders:]; s['pages'] = ranges((m != before).reshape(-1, 4096).any(1)); s['after'] = [int(np.frombuffer(mem, '<u4', 1, head[k])[0]) for k in ('progress', 'done')]
+        if 'picture' in s:
+            new = now(); k = known.setdefault(hash(new), sum(map(len, want))); s['want'] = k
+            if k == sum(map(len, want)): want.append(new)
+            s['moved'] = round(rp.compare(old, new)[0], 4); assert s['moved'] > 0.01, s       # so that nothing drawn is not taken for the same
     j = json.dumps(head).encode(); open(path, 'wb').write(b'NEOSFRM2' + struct.pack('<I', len(j)) + j + zlib.compress(b''.join(start[s:s + n].tobytes() for s, n in head['parts']) + b''.join(want), 9)); print(path, os.path.getsize(path) >> 10, 'KiB,', len(todo), 'steps')
-    return pretend(rp, path, clear) or pretend(rp, path, clear, 5) or pretend(rp, path, clear, 0, 1) if check else 0
-def pretend(rp, path, clear, hang=0, lazy=0):
+    if not check: return 0
+    kids = []                                                     # four pretended chips at once: a good one, one that stops, one that draws nothing, one that loses what goes into the first blur's buffer
+    for a in ((), (5,), (0, 1), (0, 0, out[3]['picture'])):
+        k = os.fork(); kids.append(k) if k else os._exit(pretend(rp, path, clear, *a))
+    return max([os.waitstatus_to_exitcode(os.waitpid(k, 0)[1]) for k in kids])
+def pretend(rp, path, clear, hang=0, lazy=0, lossy=0):
     """Linux as replay.py sees it, as far as it asks; every number it sends is looked at"""
     f = tempfile.TemporaryFile(); st = {}
     def ioctl(fd, op, arg):
@@ -100,8 +143,10 @@ def pretend(rp, path, clear, hang=0, lazy=0):
             assert [x[:2] for x in ch] == [(6, 6), (1, 8)]; bo = u('<4IQ', ctypes.string_at(ch[0][2], 24)); assert bo[2:4] == (1, 8) and u('<I', ctypes.string_at(bo[4], 4))[0] == 7
             _, fl, va, n, ip, _, _ = u('<IIQIIII', ctypes.string_at(ch[1][2], 32)); assert fl == ip == 0 and st['va'][0] <= va and va + n <= sum(st['va']) and n % 32 == 0
             st['n'] = st.get('n', 0) + 1
-            if st['n'] == hang or lazy and st['n'] > 4: return struct.pack('<3Q', 9, 0, 0)
-            m = np.frombuffer(mmap.mmap(f.fileno(), st['size']), 'u1'); assert play(m.ctypes.data, dict(base=st['va'][0], size=st['va'][1], commands=va, words=n // 4), clear) == 0; return struct.pack('<3Q', 9, 0, 0)
+            if st['n'] == hang or lazy and st['n'] > 5: return struct.pack('<3Q', 9, 0, 0)
+            m = np.frombuffer(mmap.mmap(f.fileno(), st['size']), 'u1'); was = m[lossy:lossy + 655360].copy(); bad = play(m.ctypes.data, dict(base=st['va'][0], size=st['va'][1], commands=va, words=n // 4), clear)
+            if lossy: m[lossy:lossy + 655360] = was
+            assert not bad or st['n'] > 16; return struct.pack('<3Q', 9, 0, 0)            # some of the variations use ways the stand-in does not know and grumbles about
         if op == rp.WAIT_CS:
             assert u('<Q', arg[:8])[0] == 9
             if st['n'] == hang: st['w'] = st.get('w', 0) + 1; raise_ = st['w'] > 2; assert st['w'] < 4
@@ -114,8 +159,9 @@ def pretend(rp, path, clear, hang=0, lazy=0):
     try: rp.main([path], ask=lambda s: 'y', cards=[name])
     finally: os.open = real
     text = open(os.path.dirname(rp.__file__) + '/neos-report.txt').read()
-    if lazy: ok = text.count('NOT THE SAME') == text.count('mean difference') > 9 and 'pictures not the same' in text
+    if lossy: ok = 'the first 4 things\n' in text and 'memory changed' in text and text.count('NOT THE SAME') > 9 and 'thing 4 into %x\n   finished' % (lossy + 0x50000) in text
+    elif lazy: ok = text.count('NOT THE SAME') == text.count('mean difference') > 9 and 'pictures not the same' in text
     elif hang: ok = 'step %d of' % hang in text and 'DID NOT FINISH: ETIME' in text and 'step %d of' % (hang + 1) not in text and 'THE CHIP STOPPED' in text
     else: ok = 'THE SAME PICTURE' in text
-    print('PASS' if ok else 'FAIL', 'replay.py on a pretended Linux ' + ('that restarts the chip at step %d says so and stops' % hang if hang else 'whose chip draws nothing says so at every step' if lazy else 'draws every step as recorded')); return not ok
+    print('PASS' if ok else 'FAIL', 'replay.py on a pretended Linux ' + ('that restarts the chip at step %d says so and stops' % hang if hang else 'whose chip draws nothing says so at every step' if lazy else 'whose chip loses one buffer says where' if lossy else 'draws every step as recorded')); return not ok
 if __name__ == '__main__': sys.exit(main(sys.argv[1], sys.argv[2], sys.argv[3:] == ['check']))

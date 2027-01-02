@@ -18,7 +18,9 @@ def packets(w):
         h = w[i]
         if h == 0xffff1000: i += 1; continue
         if h >> 30 != 3: raise SystemExit('no packet: %x' % h)
-        n = (h >> 16 & 0x3fff) + 1; out.append((h >> 8 & 255, h, w[i + 1:i + 1 + n])); i += n + 1
+        n = (h >> 16 & 0x3fff) + 1
+        if i + 1 + n > len(w): raise SystemExit('the last packet is cut off: %x' % h)
+        out.append((h >> 8 & 255, h, w[i + 1:i + 1 + n])); i += n + 1
     return out
 def load(f):
     mem, pipes, cs, marks = {}, [], [], {}
@@ -92,7 +94,13 @@ for p in use[:1]:
         mine = {0x30960: (0x7a, 4), 0x30908: (0x7a, 1)}.get(a, (0x79, 0)); must((op, i) == mine, hex(a), op, i)
 out = lambda n, w: print(n, *['%x' % x for x in w])
 print('# made by gpu/amd/pick.py from what Mesa 25.2.8 does for %s; do not edit' % sys.argv[4])
-pre = mem[bos['init'][0]]; on = {BASE[op] + (b[0] & 0xffff) * 4 + 4 * k: v for op, h, b in packets(pre) if op in BASE for k, v in enumerate(b[1:])}; out('PRE', pre)
+# recipe.c leaves out the zeros at the end of a piece of memory. The last packet needs its own back: without them it swallows the command after it,
+# which was the upper half of the pixel shaders' address, and a real chip fetched them from where another program's had been
+def whole(w):
+    i, w = 0, list(w)
+    while i < len(w): i += 1 if w[i] == 0xffff1000 else (w[i] >> 16 & 0x3fff) + 2
+    return w + [0] * (i - len(w))
+pre = whole(mem[bos['init'][0]]); on = {BASE[op] + (b[0] & 0xffff) * 4 + 4 * k: v for op, h, b in packets(pre) if op in BASE for k, v in enumerate(b[1:])}; out('PRE', pre)
 # the units shaders may run on: with none of them the chip waits for ever (this happened)
 for k in ('SPI_SHADER_PGM_RSRC3_PS', 'SPI_SHADER_PGM_RSRC3_VS'): v = {**on, **share}[names[k]]; must(v & 0x7e == 0x7e and v >> 16 & 63, k, hex(v))
 out('STATE', sets(share))
