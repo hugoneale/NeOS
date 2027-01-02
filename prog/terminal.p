@@ -3,6 +3,13 @@
 ; look, devices and chat are the desktop's own: the line that was typed goes to it, and the lines it answers with come back.
 static TSY 4096
 
+; for testing (`crash line`): a byte that is not in the buffer. P-Type's check stops the program here
+fn term_past i:i64
+  b = static TSY
+  c = b[i * 100]
+  b[0] = c
+endfn
+
 fn app_init win:i64
   term_init(win)
 endfn

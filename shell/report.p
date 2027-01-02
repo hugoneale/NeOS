@@ -25,6 +25,20 @@ fn rpt_ser c:i64 !hw
   outb COM1 c
 endfn
 
+; the report as it stands, to the serial line
+fn rpt_serial !hw
+  s = static UWS
+  tn = ld64 s 0
+  txt = static UWR
+  for i 0 tn
+    c = ld8 txt i
+    if eq c 10
+      call rpt_ser 13
+    end
+    call rpt_ser c
+  end
+endfn
+
 ; start a report: the first lines (a text of apps/strings.txt that ends in "program: ", "service: " and so on), then the name
 fn rpt_begin head:i64 name:buf n:i64
   s = static UWS
@@ -83,16 +97,10 @@ endfn
 ; the text built so far becomes /home/neo/Reports/<name>-<k>.txt: eight for each name, the oldest goes. 1 when it was written
 fn rpt_save name:buf n:i64 -> i64 !hw
   call rp_c 10
+  call rpt_serial
   s = static UWS
   tn = ld64 s 0
   txt = static UWR
-  for i 0 tn
-    c = ld8 txt i
-    if eq c 10
-      call rpt_ser 13
-    end
-    call rpt_ser c
-  end
   k = call atext AT_RP_DIR
   b = static ATB
   h0 = slice b 0 9
@@ -206,6 +214,16 @@ fn rpt_service s:i64 !hw
     call rp_k AT_RP_AT
     x = ld64 c F_RIP
     call rp_hex x
+    ; not for a driver that was loaded as a module: it may be another than the one this system file brings
+    w0 = call sv_get s SV_NAME
+    r = call rpt_own s
+    if ne r 0
+      r = call ln_open 115 w0 0
+    end
+    if ne r 0
+      call ln_report x 1
+      call ln_close
+    end
     call rp_k AT_RP_ADDR
     x = ld64 c UC_CR2
     call rp_hex x
@@ -306,7 +324,12 @@ fn rpt_quack k:buf !hw
   if ugt n 16
     n = 16
   end
-  have = call ksym_load
+  have = 0
+  me = call ln_build
+  v = ld64 k KS_BUILD
+  if eq v me
+    have = call ksym_load
+  end
   if ne have 0
     call rpt_quack_sym rip
   end
@@ -329,6 +352,13 @@ fn rpt_kernel k:buf !hw
   call rp_k AT_RP_K_NAME
   kind = ld64 k KS_KIND
   code = ld64 k KS_CODE
+  ; names and lines are this build's: a kernel that was updated since it stopped is reported by address
+  me = call ln_build
+  v = ld64 k KS_BUILD
+  same = 0
+  if eq v me
+    same = 1
+  end
   call rp_k AT_RP_WHY
   if eq kind 1
     w = call rp_why code
@@ -353,7 +383,14 @@ fn rpt_kernel k:buf !hw
     call rp_k AT_RP_AT
     x = ld64 k KS_RIP
     call rp_hex x
-    call rpt_fn AT_RP_K_FN x
+    if ne same 0
+      call rpt_fn AT_RP_K_FN x
+      r = call ln_open 107 0x6c656e72656b 0
+      if ne r 0
+        call ln_report x 0
+        call ln_close
+      end
+    end
     call rp_k AT_RP_ADDR
     x = ld64 k KS_CR2
     call rp_hex x
@@ -372,7 +409,10 @@ fn rpt_kernel k:buf !hw
     call rp_c 32
     call rp_hex x
   end
-  have = call ksym_load
+  have = 0
+  if ne same 0
+    have = call ksym_load
+  end
   if ne have 0
     call rp_k AT_RP_K_CNAMES
     for i 0 n
@@ -386,6 +426,30 @@ fn rpt_kernel k:buf !hw
         call rpt_fname2 p
       end
     end
+  end
+  have = 0
+  if ne same 0
+    have = call ln_open 107 0x6c656e72656b 0
+  end
+  if ne have 0
+    call rp_k AT_RP_K_CLINES
+    for i 0 n
+      j = add KS_BT i
+      x = ld64 k j
+      ; what is kept is where the call returns to: the call itself is just before
+      x = sub x 1
+      call rp_c 32
+      z = call ln_find x
+      if eq z 2
+        call ln_say_line
+      else
+        call rp_c 63
+      end
+    end
+    call ln_close
+  end
+  if eq same 0
+    call rp_k AT_RP_K_OLDER
   end
   r = call rpt_save name 6
   call rpt_quack k
@@ -467,4 +531,18 @@ fn rpt_tick !hw
       call rpt_service s
     end
   end
+endfn
+
+; runs service s from the image this system file brought (1), or from a module that was taken in later (0)
+fn rpt_own s:i64 -> i64
+  img = call sv_get s SV_IMG
+  if lt img MOD_IMG0
+    ret 1
+  end
+  m = sub img MOD_IMG0
+  b = call md_get m MD_BUILTIN
+  if ne b 0
+    ret 1
+  end
+  ret 0
 endfn

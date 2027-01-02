@@ -130,6 +130,12 @@ fn uw_unpack -> i64 !hw
   if eq x 0
     ret 0
   end
+  ; behind the pack: which source line each place belongs to (shell/lines.p)
+  x = add n 24
+  a = add found 0x100000
+  a = add a x
+  x = sub rest x
+  call ln_behind a x
   w = static UPW
   a = add found 0x100018
   st64 w 0 a
@@ -837,6 +843,20 @@ fn uw_report w:i64 pid:i64 !hw
   call rp_k AT_RP_AT
   x = ld64 c F_RIP
   call rp_hex x
+  ; the function and the line, when the program is one NeOS brought: i is its number in the list
+  z = static UWN
+  st64 z 0 0
+  st64 z 1 0
+  n = call prog_name i z
+  if ule n 16
+    w0 = ld64 z 0
+    w1 = ld64 z 1
+    r = call ln_open 112 w0 w1
+    if ne r 0
+      call ln_report x 1
+      call ln_close
+    end
+  end
   call rp_k AT_RP_ADDR
   x = ld64 c UC_CR2
   call rp_hex x
@@ -848,6 +868,7 @@ fn uw_report w:i64 pid:i64 !hw
   call rp_hex x
   call rp_regs c
   call rp_c 10
+  call rpt_serial
   r = call rp_save i
   ; debug console: 'x', and whether the report was written
   outb 0xe9 120
