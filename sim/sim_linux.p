@@ -1182,7 +1182,7 @@ fn main -> i64 !os
       if eq a 45
         ; E 45 what value: the cards (shell/notepop.p): 0 to 2 the kind of that card, 3 how Focus stands, 4 messages it held back, 5 the page of the
         ; list, 6 the line a controller is on, 7 the first line shown, 8 how many lines, 9 reminders that wait, 10 the source of the
-        ; page, 11 what was chosen for Focus. E 46 source value: how messages from it arrive
+        ; page, 11 what was chosen for Focus, 12 the menu that is open (9 the list). E 46 source value: how messages from it arrive
         v = 0
         if lt bb 3
           v = call nps bb 0
@@ -1213,6 +1213,9 @@ fn main -> i64 !os
         end
         if eq bb 11
           v = call nfo_chosen
+        end
+        if eq bb 12
+          v = call gget G_MENU
         end
       end
       if eq a 46

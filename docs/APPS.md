@@ -116,8 +116,8 @@ in the simulator, `tests/test_os_pictures.py` in the booted system.
 
 **Screenshots.** Print Screen, or Super+Shift+S, keeps the desktop as it was last drawn as a PNG in `/home/neo/Pictures/Screenshots`
 ("Screenshot.png", "Screenshot 2.png" ...). The desktop does this itself (`shell/shot.p`): no program is given a right to read the
-screen. The picture is written a row at a time straight from the frame (`apps/pngz.p`, 240 KB of memory). The bell says for twenty
-seconds that it was saved, or that it could not be, and its line opens the picture. The sign-in and lock screens are never kept.
+screen. The picture is written a row at a time straight from the frame (`apps/pngz.p`, 240 KB of memory). A message with
+a small picture says that it was saved, or that it could not be, and a press on it opens the picture. The sign-in and lock screens are never kept.
 With a graphics card composing the screen there is no frame in memory to read yet, and the bell says it could not be saved.
 
 **A picture as the background.** Setting 40 (`S_WALLPIC`) names a picture file; `wall_set(ino)` and `wall_off()` set and clear it

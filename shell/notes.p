@@ -10,8 +10,8 @@ const UX_MYES 363
 const UX_MNO 364
 const UX_FULL 330
 ; the kept messages, newest first: MSG_N rows of 40 words. 0 icon | purpose << 8 | app << 16 (what a press opens), 1 when (as G_HM), 2 the
-; day (as G_DAY), 3 its number, 4 5 how long its two lines are, 6 seen, 7 its source, 8 flags (NMF_), 9 the project that was open, 10 how
-; long the name of its file is; the first line from byte 80 (96), the second from byte 176 (80), the file's name from byte 256 (64)
+; day (as G_DAY), 3 its number, 4 5 how long its two lines are, 6 seen, 7 its source, 8 flags (NMF_) and from bit 8 how
+; long the name of its file is, 9 the project that was open; the first line from byte 80 (96), the second from byte 176 (80), the file's name from byte 256 (64)
 const MSG_N 48
 const MSG_R 40
 const NM_TCAP 96
@@ -282,9 +282,8 @@ fn msg_add look:i64 src:i64 lens:i64 -> i64
   m.u64[5] = ll
   m.u64[6] = 0
   m.u64[7] = src
-  m.u64[8] = flags
+  m.u64[8] = flags & 255 | (fl << 8)
   m.u64[9] = np_project()
-  m.u64[10] = fl
   t = static NMT
   for i 0 tl
     m[80 + i] = t[i]
@@ -382,7 +381,7 @@ fn msg_open i:i64
   end
   m = static MSGS
   app = (msg(i, 0) >> 16) & 0xffff
-  n = msg(i, 10)
+  n = imin(msg(i, 8) >> 8, NM_FCAP)
   f = 0
   if n != 0
     if msg(i, 7) == NS_SHOT
@@ -766,7 +765,6 @@ fn nk_unpack n:i64 -> i64
     o = i * MSG_R
     m.u64[o + 4] = clamp(m.u64[o + 4], 0, NM_TCAP)
     m.u64[o + 5] = clamp(m.u64[o + 5], 0, NM_LCAP)
-    m.u64[o + 10] = clamp(m.u64[o + 10], 0, NM_FCAP)
     m.u64[o] = m.u64[o] & 0xffffffff
   end
   p = static NFOP

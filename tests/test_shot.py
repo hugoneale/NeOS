@@ -23,9 +23,9 @@ def frames(s, name):
 def Clear():
     """the desktop without its tiles: a clock's hand would be another in every picture"""
     s = Sc(); s.c.append('P 42 1'); return s
-# the bell in the top bar (UX_BELL 320) and its first line (UX_NOTE 310 and on), asked of the simulator: where they are is the desktop's to say
+# the bell in the top bar (UX_BELL 320) and its first line (UX_NL 3600 and on), asked of the simulator: where they are is the desktop's to say
 BELL = mid(where([], 320))
-NOTE = where(Clear().app('calc').t(10).key(209, 0, 4).click(*BELL).t(4).c, 310, 319) or sys.exit('FAIL after Print Screen the bell has no line')
+NOTE = where(Clear().app('calc').t(10).key(209, 0, 4).click(*BELL).t(4).c, 3600, 3663) or sys.exit('FAIL after Print Screen the bell has no line')
 LINE = mid(NOTE)
 
 # Print Screen with the Calculator open; the bell's line opens the picture in the Image Viewer (window 3), which shows the screen
