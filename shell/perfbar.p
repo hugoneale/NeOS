@@ -155,7 +155,7 @@ fn pfr_draw x:i64 cy:i64 w:i64
 endfn
 
 ; ---------------------------------------------------------------- under the red time
-const PFR_W 420
+const PFR_W 450
 fn pfr_x -> i64
   x = pbx(6) - PFR_W
   ret clamp(x, DOCKM, imax(gget(G_W) - PFR_W - DOCKM, DOCKM))

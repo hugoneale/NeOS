@@ -311,7 +311,7 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 | **P-Type Studio** | The five screens of P-Type's own Studio: a map of both compilers, the change on its way with its proof, functions from source to machine code, speed against C by version, every experiment. Arrows, Enter and presses | It shows the P-Type of `apps/studio.txt`; `python3 tools/genstudio.py refresh` asks the P-Type next door again. It changes nothing |
 | **Paint** (`pkg/paint`) | Pencil, brush, eraser, line, box, oval (outline or filled), fill, colour picker; 28 colours, four widths; undo and its undo; zoom 50 to 800 %; opens PNG, JPEG, BMP and NeOS raw; saves PNG into Pictures | Missing: text, selection and moving parts, canvases larger than 640 x 480, more than one step of undo, a colour of your own |
 | **Photos** (`pkg/photos`) | The pictures of the Pictures folder as small pictures, a page at a time; folders in Pictures as albums; one picture large, previous and next; slideshow; delete (asks first); on to Paint; Wallpaper makes the picture the desktop's background, and pressed again gives the theme's back | Missing: by date, search, favourites, editing in place, pictures from other folders |
-| **Task Manager** | Processes (window, pixels painted per frame, state memory, End task), Performance (paint load over time, windows, uptime, file system) | Paint and memory are measured from the apps; CPU and process data arrive with the kernel's process table |
+| **Task Manager** | Overview on cards you arrange, Processes, Performance, Services, Agents, Circuits, History, Recordings and Options; records the performance for up to an hour and reports what was slow and why. See "Task Manager" below | Missing: rights of each process, network for each app (the kernel does not count it), what starts with NeOS |
 | **Notes** | Notes of up to 32,000 characters kept as text files in Documents/Notes; lists to tick (`[ ] ` and `[x] ` lines, Ctrl+L, a click on the box); folders (the folders inside Notes: step through, name a new one, move a note) | Missing: pictures, tables, search across notes |
 | **Calendar** | A month at a time, events on a day, events that come round every day, week, month or year (`2026-12-23+w what`), what is coming up in the next eight weeks, Remind me (the event goes into Reminders too) | Missing: invitations, online calendars, a week and a day view. The reminder sounds whether Reminders is open or not |
 | **Clock** (`pkg/clock`) | World clock (32 cities with their summer time rules, a home city), alarms (once, daily, weekdays, weekends), a timer, a stopwatch with laps | Alarms and the timer ring with the Clock closed too: the Clock keeps the day of a once-only alarm and the end of a running timer in its file, and the desktop reads that file and puts what is due in the bell (`shell/due.p`). An alarm put off with "In 5 minutes" comes back only if the Clock stays open; a timer does not outlive a restart |
@@ -329,6 +329,100 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 | **Recorder** (`pkg/recorder`) | Records the microphone or line in as a WAV file into `Music`, voice (one channel) or music (two); the level while it records; its recordings as a list to play, with Delete that asks first | Up to 16 MiB a recording. Missing: cutting, other formats |
 
 [OFFICE.md](OFFICE.md) says how Writer, Sheets, Slides, PDF Reader and Fonts work and what they share; [MEDIA.md](MEDIA.md) says what Music, Video and Recorder read.
+
+## Task Manager
+
+`apps/taskmgr.p` is the frame: the list of pages at the left (small pictures alone in a narrow window), Options, Agents and Circuits.
+`apps/tmpages.p` draws the other pages and keeps the layout, `apps/tmrec.p` is the recorder's page, its report and the comparison of two.
+`apps/perf.p` asks for the readings and writes numbers as words; `apps/perfsay.p` is one measurement as picture, colour, number and words, for
+the Task Manager, the System Monitor (`res_draw` in `apps/panels.p`) and the desktop's own parts (`shell/perfbar.p`). As a program it is
+`prog/taskmgr.p` with `prog/ptasks.p` for the questions to the desktop.
+
+- **A number is measured or a dash stands there.** Shares are of the whole computer and add up to the processor's number. What belongs to no
+  app is listed under NeOS, the performance monitor's own work too.
+- **Layout.** Which columns, in which order, which cards, where and how large, and the page it opens with are in
+  `Documents/Performance/Task Manager layout.txt`, a line of numbers. Every number is brought into bounds when it is read; a file that makes
+  no sense gives the layout NeOS comes with.
+- **The recorder** runs in the monitor, not in the app: closing the Task Manager does not end it. After 30 minutes a card on the desktop asks
+  whether to go on, and after an hour it stops by itself. The record is in memory until then; a restart loses it.
+- **The report** is `Documents/Performance/Recording <day> <time>.txt`: words that a person or an agent can read, then the numbers that open
+  it again. A moment is listed when pictures came late, the processor was nearly busy, memory was nearly full, a service started again, a
+  program ended with an error, or the person marked it. Each reason says how sure it is: measured, best guess (two things at the same time), not known.
+  It holds names of apps and numbers, never a page address, a file name or what was typed.
+- **On the desktop** (`shell/perfbar.p`): the processor in the top bar and a strip with four numbers, both off until Options switches them on
+  (`S_PERF`), and a red time while a recording runs. The Task Manager has no right over settings; `prf_do` 5 and 6 reach only these switches.
+
+`tests/test_taskmgr.py` runs all of it in seconds with made-up readings (`tests/taskfake.py`, `tests/perffake.p`).
+
+## What the Task Manager reads
+
+The performance monitor has two calls, and an image without one is built with `apps/perf_none.p`, whose answers are empty; then the pages show
+what the desktop knows by itself. `PRF=<file> tools/build_apps.sh` names the file that is built in instead. A program reaches them with
+`d_prf` and `d_prf_do` (right `sy`).
+
+`prf_get(k, a, o)` fills `o` with u64 words, little end first, at most 4032 bytes, and returns bytes (0: nothing). `prf_do(op, a)` acts.
+Shares: tenths of a percent of the whole machine (one full core of 8 is 125). -1: not measured, never shown as 0. Rates: a second.
+
+### k 0, now (32 words)
+
+0 version, 1 | 1 number of this reading | 2 seconds since the start | 3 cores found | 4 cores in use | 5 MHz | 6 busy share
+7 switches | 8 interrupts | 9 system calls | 10 page faults
+11 memory in all, KiB | 12 taken | 13 kernel | 14 desktop | 15 programs | 16 file cache or -1
+17 drive read, bytes | 18 written | 19 busy share of time, tenths of a percent | 20 average answer, microseconds
+21 network down, bytes | 22 up
+23 pictures drawn in the last second | 24 average time, microseconds | 25 of it drawing | 26 putting together | 27 sending
+28 pixels changed, tenths of a percent of the screen | 29 pictures over 16.7 ms in the last minute | 30 slowest in the last minute, microseconds
+31 1 when a graphics card draws
+
+### k 1, cores
+
+A word for each core found: its own busy share in tenths of a percent of that core, -1 not in use.
+
+### k 2, processes
+
+Word 0 rows (at most 31). Then 16 words a row:
+0 kind (TKK_ of apps/tasks.p: 0 system, 1 window inside the desktop, 2 program, 3 agent) | 1 pid, or -1 | 2 generation | 3 window or 0
+4 app, agent, or for kind 0: 0 desktop, 1 network, 2 files, 3 sound, 4 USB, 5 kernel, 6 drive | 5 share | 6 KiB | 7 wake-ups | 8 system calls
+9 bytes asked of files, read and written | 10 second it started | 11 processor time since then, ms | 12 ms its oldest event has waited
+13 drawing time for a picture, microseconds | 14 state (0 minimised or asleep, 1 running, 2 waits for the user, 3 ended) | 15 free
+
+### k 3, series: a = which | range << 8
+
+which: 0 busy, 1 memory taken (tenths of a percent), 2 down, 3 up, 4 read, 5 written, 6 pictures, 7 picture time (microseconds), 16 + n core n
+range: 0 the last 60 seconds, 1 the last 10 minutes, 2 the last hour. 60 words, oldest first; -1 before the first reading.
+
+### k 4, pictures
+
+Word 0 how many (at most 64), then 4 words each, oldest first: drawing, putting together, sending (microseconds), window that drew longest.
+
+### k 5, events: a = the number of the last one known, 0 for all that are kept
+
+Word 0 rows (at most 31), 1 how many were lost. Then 8 words a row, oldest first:
+0 number | 1 second | 2 kind: 1 process began, 2 ended, 3 service restarted, 4 slow picture, 5 window to the front, 6 opened, 7 closed,
+8 agent began, 9 agent ended, 10 marked by the user | 3 and 4 kind and app as words 0 and 4 of a process | 5 value (ms, or exit code)
+6 and 7: for 2, processor ms and highest KiB; for 4, drawing and putting together in microseconds
+
+### k 6, recorder (8 words)
+
+0 state: 0 none, 1 running, 2 finished | 1 readings so far | 2 bytes | 3 events lost | 4 slow moments | 5 its own share | 6 second it began | 7 groups
+
+### k 7, the record from byte a: a stream of u32 words
+
+Header of 16: magic 0x50524631, version 1, groups, readings, second it began, cores, memory KiB, its own share, events lost, rest 0.
+Then pieces, each `tag | words << 8` and its words:
+1 a reading: second since it began, busy, memory KiB, read, written, down, up, pictures, the slowest picture in microseconds, late pictures, switches,
+  interrupts, system calls, faults
+2 a process that was not idle in that reading: kind | app << 8 | pid << 16 | generation << 24, share, KiB, wake-ups, system calls, file bytes, draw microseconds
+3 an event: as k 5, words 1 to 7, second since it began
+A name is not in it: kind and app say it (the Task Manager knows the words).
+
+### `prf_do(op, a)`
+
+1 start, a = groups: 1 processor, 2 memory, 4 files and drive, 8 network, 16 pictures, 32 services, 64 agents, 128 kernel counters. 0 done,
+-12 not enough memory, -16 one is running | 2 stop | 3 mark this moment | 4 drop a finished one
+
+5 and 6 never reach the monitor: the desktop answers them (`ud_prf_do` in `shell/deskcalls.p`). 5: what stands on the desktop, 1 the processor
+in the top bar, 2 the strip. 6: the lines taken out of the System Monitor, a bit each.
 
 ## The plan behind Settings
 

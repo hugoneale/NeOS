@@ -29,7 +29,7 @@ echo "const NEOS_TS 25" > build/tune.p
 echo "const NEOS_SLOW 0" >> build/tune.p
 echo "const NEOS_TICK 5" >> build/tune.p
 python3 "$PL/bin/p" op shell/motion.p -o build/motion.p
-for f in theme glass fluid soda scene part lava liquid live ux icons desk due find smart tiles notes perfbar ctx lattice latmove latedit ground latui change carry draw2 flow pour welcome cursor snap switch tabs tabrow tabhand tabside clips emoji; do python3 "$PL/bin/p" op shell/$f.p -o build/$f.p; done
+for f in theme glass fluid soda scene part lava liquid live ux icons desk due find smart tiles notes ctx lattice latmove latedit ground latui change carry draw2 flow pour welcome cursor snap switch tabs tabrow tabhand tabside clips emoji; do python3 "$PL/bin/p" op shell/$f.p -o build/$f.p; done
 python3 "$PL/bin/p" op gpu/draw.p -o build/gpu_draw.p
 python3 "$PL/bin/p" op install/pic.p -o build/instpic.p
 python3 "$PL/bin/p" op install/gpt.p -o build/instgpt.p

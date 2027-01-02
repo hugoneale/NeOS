@@ -69,6 +69,9 @@ fn fk_word n:i64 -> i64
   if k == 9
     ret 8100
   end
+  if k == 10
+    ret 0
+  end
   ret fk_wave(i + k, 100, 900)
 endfn
 fn fk_row r:i64 kw:i64 cpu:i64 kib:i64 o:buf
