@@ -11,7 +11,8 @@ const LA_INIT 0xe0
 const LA_CUR 0xe4
 const LA_DIV 0xf8
 static LAC 64
-; LAC words: 0 present, 1 counts per 10 ms, 2 ticks per second wanted, 3 measured without the old PC timer
+; LAC words: 0 present, 1 counts per 10 ms, 2 ticks per second wanted, 3 measured without the old PC timer,
+;   4 what every CPU's timer counts down from
 
 fn lapic_present -> i64 !hw
   x = cpuid 1 3
@@ -125,9 +126,33 @@ fn lapic_start hz:i64 !hw
   st32 l LA_TIMER 0x20040
   st32 l LA_DIV 3
   st32 l LA_INIT cnt
+  st64 c 4 cnt
+endfn
+
+; boot/clock.p has corrected how long a millisecond is: the tick follows. Each CPU's own timer takes it over at its next tick
+fn tick_rate old:i64 new:i64 !hw
+  c = static LAC
+  v = ld64 c 1
+  v = mul v new
+  v = udiv v old
+  st64 c 1 v
+  v = ld64 c 4
+  v = mul v new
+  v = udiv v old
+  if eq v 0
+    v = 1
+  end
+  st64 c 4 v
 endfn
 
 fn lapic_tick fa:i64 !hw
+  c = static LAC
+  want = ld64 c 4
+  l = mmio LAPIC
+  have = ld32 l LA_INIT
+  if ne have want
+    st32 l LA_INIT want
+  end
   ; a guest in a box whose time is up goes back to its host first (kernel/box.p)
   call box_tick fa
   call sched_tick fa

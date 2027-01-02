@@ -1263,13 +1263,26 @@ fn xfade_present !hw
     call xfade_fw a
     ret
   end
-  m = mul SW SH
-  m = shr m 1
-  for i 0 m
-    o = ld64 old i
-    n = ld64 fb i
-    v = call blend2 o n a
-    st64 lfb i v
+  w = call scr_w
+  h = call scr_h
+  for y 0 h
+    row = mul y w
+    g = call cur_gap y
+    b = and g 0xffffffff
+    e = shr g 32
+    ; left of the pointer's place, then right of it
+    x = 0
+    for side 0 2
+      for i x e
+        k = add row i
+        o = ld32 old k
+        n = ld32 fb k
+        v = call blend2 o n a
+        st32 lfb k v
+      end
+      x = b
+      e = w
+    end
   end
 endfn
 
@@ -2575,7 +2588,9 @@ fn neboot_main -> i64 !hw
     end
     dif = 1
     if eq f 1
-      ph = and tk 1
+      ; a caret is there for half a second and away for half a second
+      ph = shr tk 1
+      ph = and ph 1
       call draw_dyn scr ph
       if eq scr SC_BED
         hm = call rtc_hm

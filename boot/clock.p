@@ -4,13 +4,15 @@
 ; No single clock is there on every PC: newer laptops switch the old timer chip off, and the processor does not always say its
 ; rate. So each clock that answers is asked (the timer chip, the ACPI timer, the processor itself), and a figure counts when two of
 ; them agree within 3 %. Otherwise the battery clock, which every PC has, is watched for one second and decides. While the desktop
-; runs, tsc_check compares the figure with the battery clock again and corrects it. docs/KERNEL.md, "Time".
+; runs, tsc_check compares the figure with the battery clock again and corrects it: under a hypervisor every clock can run unevenly while the system starts, and two can agree on
+; something wrong. docs/KERNEL.md, "Time".
 ;
 ; TSCK words: 0 1 once measured, 1 cycles in a millisecond, 2 and 3 the cycle and the millisecond it counts from,
 ;   4 where the figure is from (1 timer chip, 2 ACPI timer, 3 the processor, 4 battery clock, 0 a guess), 5 the timer chip answered,
 ;   6 corrections made; the check: 7 the last cycle seen, 8 the second last seen (plus 1), 9 the cycle that second began at, 10 how
 ;   long before it the clock was last looked at, 11 seconds passed, 12 what the last check found when it was wrong, 13 the cycle
 ;   the next look is due at
+;   14 1 once the battery clock has confirmed the figure
 static TSCK 128
 const PMT_HZ 3579545
 const PIT_HZ 1193182
@@ -320,9 +322,10 @@ fn tsc_rebase cy:i64 t:i64 ms:i64 !hw
   call irq_restore f
 endfn
 
-; once a round of the desktop: is a second still a second? Eight seconds of the battery clock are measured, over and over. Two
+; once a round of the desktop: is a second still a second? Eight seconds of the battery clock are measured, over and over, and until
+; the figure was confirmed once, as few of them as two: a wrong start is put right about five seconds after the first picture. Two
 ; measurements in a row that agree with each other and not with the figure replace it. One that began or ended with the desktop busy
-; for more than a quarter of a second says nothing, and neither does one in which somebody set the clock
+; for more than a thirty-second part of it says nothing, and neither does one in which somebody set the clock
 fn tsc_check !hw
   c = static TSCK
   ms = call tsc_ms
@@ -386,26 +389,43 @@ fn tsc_check !hw
   end
   n = add n 1
   st64 c 11 n
-  if lt n 8
+  sure = ld64 c 14
+  least = 2
+  if ne sure 0
+    least = 8
+  end
+  if lt n least
     ret
   end
   r = sub t t0
+  lim = shr r 5
   g0 = ld64 c 10
+  rough = 0
+  if ugt gap lim
+    rough = 1
+  end
+  if ugt g0 lim
+    rough = 1
+  end
+  ; too rough over so few seconds: a longer stretch may still do
+  if ne rough 0
+    if lt n 8
+      ret
+    end
+  end
   st64 c 9 t
   st64 c 10 gap
   st64 c 11 0
-  lim = shr r 5
-  if ugt gap lim
+  if ne rough 0
     ret
   end
-  if ugt g0 lim
-    ret
-  end
-  r = udiv r 8000
+  n = mul n 1000
+  r = udiv r n
   r = call tsc_sane r
   ok = call tsc_near cy r 6
   if ne ok 0
     st64 c 12 0
+    st64 c 14 1
     ret
   end
   old = ld64 c 12
@@ -424,4 +444,6 @@ fn tsc_check !hw
   n = ld64 c 6
   n = add n 1
   st64 c 6 n
+  ; the scheduler's tick was set with the old figure
+  call tick_rate cy r
 endfn

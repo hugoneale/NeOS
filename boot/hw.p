@@ -143,11 +143,32 @@ fn present fb:buf !hw
     call fw_rect fb 0 0 SW SH
     ret
   end
+  w = call scr_w
+  h = call scr_h
+  for y 0 h
+    call lfb_row fb y 0 w
+  end
+endfn
+
+; the pixels x0 to x1 of line y of the frame to the screen, but for the pointer's place (boot/cursor.p, cur_gap)
+fn lfb_row fb:buf y:i64 x0:i64 x1:i64 !hw
   lfb = mmio LFB
-  m = mul SW SH
-  for i 0 m
-    c = ld32 fb i
-    st32 lfb i c
+  w = call scr_w
+  row = mul y w
+  g = call cur_gap y
+  a = shr g 32
+  b = and g 0xffffffff
+  e = call imin x1 a
+  for i x0 e
+    k = add row i
+    c = ld32 fb k
+    st32 lfb k c
+  end
+  s = call imax x0 b
+  for i s x1
+    k = add row i
+    c = ld32 fb k
+    st32 lfb k c
   end
 endfn
 
@@ -161,15 +182,45 @@ fn present_diff fb:buf shadow:buf -> i64 !hw
   end
   r = 0
   lfb = mmio LFB
-  m = mul SW SH
-  m = shr m 1
-  for i 0 m
-    v = ld64 fb i
-    o = ld64 shadow i
-    if ne v o
-      st64 shadow i v
-      st64 lfb i v
-      r = 1
+  w = call scr_w
+  h = call scr_h
+  hw = shr w 1
+  for y 0 h
+    row = mul y hw
+    g = call cur_gap y
+    a = shr g 32
+    b = and g 0xffffffff
+    ; pairs of pixels the pointer's place touches
+    pa = shr a 1
+    pb = add b 1
+    pb = shr pb 1
+    for i 0 hw
+      k = add row i
+      v = ld64 fb k
+      o = ld64 shadow k
+      if ne v o
+        st64 shadow k v
+        r = 1
+        d = sub i pa
+        n = sub pb pa
+        if ult d n
+          ; one of the two may still lie beside it
+          x = shl i 1
+          q = shl k 1
+          if ult x a
+            c = and v 0xffffffff
+            st32 lfb q c
+          end
+          x = add x 1
+          if uge x b
+            q = add q 1
+            c = shr v 32
+            st32 lfb q c
+          end
+        else
+          st64 lfb k v
+        end
+      end
     end
   end
   ret r
@@ -879,17 +930,10 @@ fn present_rect x:i64 y:i64 w:i64 h:i64 !hw
     call fw_rect fb x y w h
     ret
   end
-  lfb = mmio LFB
-  sw = call scr_w
+  x1 = add x w
   for j 0 h
     yy = add y j
-    row = mul yy sw
-    row = add row x
-    for i 0 w
-      k = add row i
-      c = ld32 fb k
-      st32 lfb k c
-    end
+    call lfb_row fb yy x x1
   end
 endfn
 

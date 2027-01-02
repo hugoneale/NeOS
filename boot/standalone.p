@@ -73,3 +73,8 @@ endfn
 fn pmt_port -> i64 !hw
   ret 0
 endfn
+
+; and there is no scheduler whose tick would have to follow
+fn tick_rate old:i64 new:i64 !hw
+  ret
+endfn

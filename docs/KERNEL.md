@@ -61,9 +61,9 @@ polling ports.
 Every animation, caret and film runs by one figure: the cycles the processor's counter makes in a millisecond (`ms_cycles`, `tsc_ms`
 in `boot/clock.p`). The scheduler's tick is set with it too. At the start each clock the PC has is asked: the old timer chip, the
 ACPI timer (`kernel/pmt.p` finds its port), and the processor, which on AMD says nothing. The figure counts when two agree within
-3 %; otherwise the battery clock is watched for a second and decides. While the desktop runs, `tsc_check` measures eight seconds of
-the battery clock over and over, and after two measurements that agree with each other and not with the figure (6 %) corrects it
-without a jump on the screen. The start-up log says what was found: `processor clock, MHz: 2100, known from the ACPI timer`.
+3 %; otherwise the battery clock is watched for a second and decides. While the desktop runs, `tsc_check` measures against the battery
+clock over and over, every two seconds until it has confirmed the figure and every eight after that, and after two measurements that agree with each other and not with the figure (6 %) corrects it
+without a jump on the screen, the scheduler's tick included. The start-up log says what was found: `processor clock, MHz: 2100, known from the ACPI timer`.
 Until 0.17 a PC without the timer chip ran everything about as many times too fast as its clock has GHz. `tests/test_clock.py`.
 
 ## K2: memory
