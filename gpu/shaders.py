@@ -263,6 +263,12 @@ def show():
     s.out(0, s.vec(c, 1.0))
     return s
 
+def copy():
+    """one picture into another, for the drivers of real chips (gpu/intel.p). Constant 1 xy: 1 / size of the piece shown"""
+    s = fs(1)
+    s.out(0, s.vec(s.tex(0, s.p * s.const(1).xy).xyz, 1.0))
+    return s
+
 SHADERS = [('vs', vs()), ('quad', quad()), ('glass', glass()), ('down', down()), ('blurh', blur(0)), ('blurv', blur(1)), ('blurr', blur(1, True)),
            ('wave', wave()), ('ripple', ripple()), ('show', show()), ('trace', logo.trace()), ('flow', logo.flow()), ('lamp', logo.lamp()),
-           ('sway', logo.sway())]
+           ('sway', logo.sway()), ('copy', copy())]
