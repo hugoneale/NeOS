@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Text and pictures between programs in the booted NeOS (docs/APPS.md, "Copy and paste"): a picture dragged from Photos into a document
-of Writer, text chosen with the mouse there and pasted into Notes with the middle button. Run: tests/test_os_drag.py [--built]   (QEMU)"""
+of Writer, text chosen with the mouse there and pasted into Notes with the middle button, the document saved and opened again. Run: tests/test_os_drag.py [--built]   (QEMU)"""
 import os, subprocess, sys, time
 import numpy as np
 from PIL import Image
@@ -61,6 +61,12 @@ try:
     box = (slice(190, 225), slice(290 * W // 1920, 500 * W // 1920))
     ink = lambda im: (im[box].sum(axis=2) < 300).sum()
     check(ink(after) > ink(before) + 40, 'the middle button pastes into Notes what is chosen in Writer (%d, then %d dark pixels)' % (ink(before), ink(after)))
+    # the picture comes back, goes into a file, and out of it again
+    to(W * 3 / 4, H * 0.7); button(True); button(False); q.key('ctrl', 'y'); time.sleep(3); look(q, 7)
+    q.key('ctrl', 's'); time.sleep(2); q.typ('party'); q.press('ret', settle=5)
+    q.key('ctrl', 'n'); time.sleep(3); y0, c0 = bars(look(q, 8))
+    q.key('ctrl', 'o'); time.sleep(3); q.press('down', settle=1); look(q, 9); q.press('ret', settle=6); y, c = bars(look(q, 10))
+    check(y0 + c0 < 20 and y > 800 and c > 800, 'saved, closed and opened again it is still there (%d, then %d yellow pixels)' % (y0, y))
 finally:
     q.close()
 print('%d failed' % len(fails)); sys.exit(bool(fails))
