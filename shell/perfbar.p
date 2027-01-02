@@ -41,7 +41,7 @@ endfn
 fn pfr_time
   s = rc_get(1)
   tx_open()
-  tx_n(s / 60)
+  tx_2(s / 60)
   tx_c(':')
   tx_2(s % 60)
 endfn

@@ -2120,6 +2120,7 @@ TM_E7| was closed
 TM_E8| began to work for you
 TM_E9| finished its job
 TM_E10|You marked this moment
+TM_ERUN| slow pictures, the slowest took 
 TM_LATEBY|, most of it for 
 TM_ECRASH| ended with an error
 TM_QUIET|Nothing out of the ordinary
@@ -2251,6 +2252,7 @@ RC_DNONE|Nothing to do. No pictures came late for long.
 RC_DMARK|If it happens again, press Mark this moment while it is slow.
 RC_DCLOSE|If it happens again, close 
 RC_DCLOSE2| before a call or a game.
+RC_DDESK|If it happens again, close windows you do not need or turn off see-through windows in Settings.
 RC_DMEM|Close what you do not use when memory is nearly full.
 RC_DSVC|The service runs again. There is nothing to do.
 RC_DGOOD|All in all the computer was smooth: fewer than 1 picture in 100 came late.

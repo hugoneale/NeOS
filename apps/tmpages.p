@@ -2008,7 +2008,32 @@ fn pv_list x:i64 y:i64 w:i64 h:i64 fl:i64
   n = pvt_n()
   yy = y
   seen = 0
-  for i 0 n
+  nx = 0
+  while nx < n
+    i = nx
+    nx += 1
+    run = 1
+    if pvt_get(i, 2) == PE_LATE
+      ; slow pictures one after another are one line, with the slowest of them
+      while nx < n
+        if pvt_get(nx, 2) != PE_LATE
+          if few == 0
+            break
+          end
+          if pv_hue(nx) != PU_SLATE
+            break
+          end
+          ; not shown here, so it does not part them either
+          nx += 1
+          cont
+        end
+        if pvt_get(nx, 5) > pvt_get(i, 5)
+          i = nx
+        end
+        run += 1
+        nx += 1
+      end
+    end
     show = 1
     if few != 0
       if pv_hue(i) == PU_SLATE
@@ -2023,7 +2048,17 @@ fn pv_list x:i64 y:i64 w:i64 h:i64 fl:i64
           tx_at(F_SMALL, x, yy + 2, fit(60, th_muted()))
           rrect(x + 58, yy + 8, 8, 8, pk(4, pu_bar(pv_hue(i)), 256))
           tx_open()
-          pv_words(i)
+          if run > 1
+            tx_n(run)
+            tx_k(AT_TM_ERUN)
+            tx_ms(pvt_get(i, 5) * 1000)
+            if pvt_get(i, 3) + pvt_get(i, 4) != 0
+              tx_k(AT_TM_LATEBY)
+              tx_who(pvt_get(i, 3), pvt_get(i, 4))
+            end
+          else
+            pv_words(i)
+          end
           tx_at(F_SMALL, x + 78, yy + 2, fit(w - 78, th_ink()))
           yy += 30
         end

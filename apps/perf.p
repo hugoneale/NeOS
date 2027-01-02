@@ -675,14 +675,32 @@ fn pf_minute -> i64
   end
   ret h / 100 * 60 + h % 100
 endfn
-; the minute of the day the second sec since the start was in
+; the minute of the day the second sec since the start was in. The clock only tells minutes, so the second the start was at is worked
+; out from when a minute begins (PFZ: 1 when known, that second of the day), and a line in the history keeps its time
+static PFZ 16
 fn pf_clock sec:i64 -> i64
+  z = static PFZ
   m = pf_minute()
   if m < 0
     ret 0 - 1
   end
-  ago = imax(pf_now(NW_SEC) - sec, 0) / 60
-  ret (m + 14400 - ago % 1440) % 1440
+  c = m * 60 - pf_now(NW_SEC)
+  d = (c - z.i64[1]) % 86400
+  if d > 43200
+    d = d - 86400
+  end
+  if d < 0 - 43200
+    d = d + 86400
+  end
+  if z.i64[0] == 0 or d > 0 or d < 0 - 61
+    z.i64[0] = 1
+    z.i64[1] = c
+  end
+  s = (z.i64[1] + sec) % 86400
+  if s < 0
+    s = s + 86400
+  end
+  ret s / 60
 endfn
 fn tx_hm m:i64
   if m < 0

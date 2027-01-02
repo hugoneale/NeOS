@@ -182,7 +182,10 @@ endfn
 fn scr_rests -> i64
   if pf_now(NW_PICS) >= 0
     if pf_now(NW_PICS) <= 15
-      ret 1
+      ; few because each takes long is not rest
+      if pf_now(NW_PAVG) < 33000
+        ret 1
+      end
     end
   end
   ret 0

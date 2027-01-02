@@ -987,6 +987,10 @@ fn rp_do i:i64 -> i64
       tx_k(AT_RC_DMARK)
       ret 1
     end
+    if mmt(slow, MM_WHO) - 1 == TKK_SYS | PS_DESK << 8
+      tx_k(AT_RC_DDESK)
+      ret 1
+    end
     tx_k(AT_RC_DCLOSE)
     tx_whom(mmt(slow, MM_WHO) - 1)
     tx_k(AT_RC_DCLOSE2)
@@ -1984,7 +1988,15 @@ fn rp_strips win:i64 x:i64 y:i64 w:i64 h:i64
   end
   for i 0 5
     tx_open()
-    tx_when(rpx(RR_N) * i / 4)
+    s = rpx(RR_N) * i / 4
+    if rpx(RR_N) < 300
+      ; a short one counts from its start: all its minutes would read the same
+      tx_n(s / 60)
+      tx_c(':')
+      tx_2(s % 60)
+    else
+      tx_when(s)
+    end
     a = tx_wide(F_TINY)
     tx_at(F_TINY, sx + sw * i / 4 - a * i / 4, by + 6, fit(80, th_muted()))
   end
