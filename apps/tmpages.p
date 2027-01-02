@@ -33,7 +33,7 @@ static OPV 1024
 ; the order the rows are shown in: a row, or 1000 + a group
 static PRO 640
 static PRON 8
-static TMF 64         ; what is typed in the search field
+static TMFO 64         ; what is typed in the search field
 
 const OP_VER 0
 const OP_COLS 1       ; the columns shown, a bit each
@@ -331,7 +331,7 @@ fn pr_hit win:i64 i:i64 -> i64
     ret 1
   end
   m = static PFM
-  f = static TMF
+  f = static TMFO
   l = pr_get(i, PR_NL)
   for a 0 32
     if a + n <= l
@@ -891,7 +891,7 @@ fn pg_procs win:i64 x:i64 y:i64 w:i64 h:i64
     ty = y + 82
   end
   ; the tools
-  f = static TMF
+  f = static TMFO
   fl = as_get(win, K_FIND)
   s = slice f 0 fl
   fx = bx
@@ -1170,7 +1170,7 @@ fn pr_keyed win:i64 c:i64 mods:i64
     as_set(win, K_FOC, 0)
     ret
   end
-  f = static TMF
+  f = static TMFO
   n = ln_edit(f, as_get(win, K_FIND), 24, c)
   if n != as_get(win, K_FIND)
     as_set(win, K_FOC, 1)

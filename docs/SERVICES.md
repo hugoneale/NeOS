@@ -34,6 +34,7 @@ from a USB stick while the service is ended under it); for sound `tests/test_sou
 | `kernel/usbcli.p` | the kernel's table of USB drives and its requests to the service; finds each drive again after a restart |
 | `kernel/input.p` | the keyboard and pointer rings, which the USB service fills through system call 38 |
 | `svc/sound.p` | the sound service: the drivers and mixer of [AUDIO.md](AUDIO.md), polled there |
+| `svc/touch.p` | the touch service: trackpads and touch screens on a laptop's I2C bus, see [TOUCH.md](TOUCH.md) |
 | `svc/cues.p` | NeOS's fifteen sounds in the sound service: the bank the desktop hands over, unpacked and played by number |
 | `kernel/sndcli.p` | sound as the desktop sees it: volume, mute, the chime, a sound by number, how loud it is; each a request that waits half a second at most |
 | `kernel/blkdrv.p` | the same drivers called directly, where they still run in one program with the block layer: the kernel of the tests and the installer |
@@ -53,7 +54,7 @@ answers to (`/run/net`, `/run/disk`, `/run/files`; the files service gets no dev
 | 34 | `dma(pages)` | pages next to each other below 4 GiB, zeroed, for the device to read and write. Only for a process that holds a device |
 | 35 | `dev_pa(address)` | where a byte of that memory really is, to tell the device |
 | 36 | `nap(ticks)` | sleep until the time has passed or a message has come |
-| 39 | `smart(how, 64 words)` | what the driver has learned about its device, kept by the kernel so that it is still there after a restart of the service ([SMART.md](SMART.md)) |
+| 39 | `smart(how, 64 words)` | what the driver has learned about its device, kept by the kernel so that it is still there after a restart of the service, and the desktop writes it to the drive: 0 read, 1 store, 2 is it on the drive, 3 what the drive had ([SMART.md](SMART.md)) |
 
 A program without a grant gets -13 from every one of them (`user/nodev.p`). A second process with the same grant can see the
 adapter and cannot take it (`user/devbusy.p`).

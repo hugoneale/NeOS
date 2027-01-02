@@ -2,6 +2,14 @@
 ; or the number of the first check that did not hold.
 static HF 8
 static HK 512
+static HZ 512
+
+fn wipe
+  k = static HK
+  for i 0 64
+    st64 k i 0
+  end
+endfn
 
 fn chk id:i64 ok:i64
   f = static HF
@@ -225,6 +233,100 @@ fn main -> i64
   x = call sm_knob 5 0
   r = call sm_load k
   call is 58 r 0
+  ; the level a return to the written ones left behind is not lost: it is the next trial once the rest is over
+  call wipe
+  r = call start
+  call keep
+  r = call rounds 4 1 1000
+  r = call rounds 2 1 800
+  l = call sm_level 0
+  call is 59 l 1
+  r = call start
+  call keep
+  r = call start
+  call keep
+  r = call start
+  call keep
+  call is 60 r 3
+  l = call sm_level 0
+  call is 61 l 0
+  v = call sm_g SM_W_OFK
+  call is 62 v 1
+  r = call rounds 68 1 1000
+  l = call sm_level 0
+  call is 63 l 1
+  r = call rounds 2 1 800
+  l = call sm_level 0
+  call is 64 l 1
+  v = call sm_g SM_W_EV
+  call is 65 v SM_E_KEPT
+  ; nothing begins while a trial could not be written down, and it goes on afterwards
+  call sm_hold 1
+  n = call sm_g SM_W_TRIALS
+  r = call rounds 20 1 800
+  v = call sm_g SM_W_TRIALS
+  call is 66 v n
+  call sm_hold 0
+  r = call rounds 4 1 800
+  v = call sm_g SM_W_STATE
+  call is 67 v SM_TRYING
+  ; a trial that never reached the device is called off and its level not blamed
+  call sm_cancel
+  call keep
+  l = call sm_level 0
+  call is 68 l 1
+  x = call sm_offer 0 2
+  call is 69 x 0
+  ; switched off in the middle of a trial: back, and nothing more is tried. A suggestion waits
+  r = call rounds 4 1 800
+  l = call sm_level 0
+  call is 70 l 2
+  r = call sm_learn 0
+  call keep
+  call is 71 r 3
+  l = call sm_level 0
+  call is 72 l 1
+  n = call sm_g SM_W_TRIALS
+  r = call rounds 20 1 800
+  v = call sm_g SM_W_TRIALS
+  call is 73 v n
+  r = call sm_learn 0
+  call is 74 r 0
+  ; it is still off after a restart, and what was learned is still in use
+  r = call start
+  call keep
+  v = call sm_g SM_W_OFF
+  call is 75 v 1
+  l = call sm_level 0
+  call is 76 l 1
+  ; found on the drive after the start: taken over when it is this device's, and not when it is damaged
+  k = static HK
+  call sm_begin 0x1234
+  x = call sm_knob 4 0
+  z = static HZ
+  r = call sm_load z
+  call is 77 r 0
+  r = call sm_adopt k
+  call is 78 r 1
+  l = call sm_level 0
+  call is 79 l 1
+  v = ld64 k SM_W_TRIALS
+  v = xor v 1
+  st64 k SM_W_TRIALS v
+  r = call sm_adopt k
+  call is 80 r -1
+  l = call sm_level 0
+  call is 81 l 1
+  ; forgotten: the written level, no refusal left, and off stays off
+  call sm_refuse 0 3
+  r = call sm_forget
+  call is 82 r 3
+  l = call sm_level 0
+  call is 83 l 0
+  x = call sm_may 0 3
+  call is 84 x 1
+  v = call sm_g SM_W_OFF
+  call is 85 v 1
   f = static HF
   r = ld64 f 0
   ret r

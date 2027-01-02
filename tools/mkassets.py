@@ -21,7 +21,8 @@ EXTRA = '•·↑↓—…▶✓○●→»×÷−←'
 FONTS = [  # name, file, px
     ('F_BODY', INTER % 'Regular', 16), ('F_SMALL', INTER % 'Regular', 15), ('F_ROWT', INTER % 'Medium', 20),
     ('F_TITLE', OUTFIT % '500', 78), ('F_SUB', OUTFIT % '500', 24), ('F_SUB2', OUTFIT % '400', 21),
-    ('F_MONO', MONO % 'Regular', 15), ('F_MONO2', MONO % 'Regular', 18), ('F_H2', INTER % 'Medium', 28),
+    ('F_MONO', MONO % 'Regular', 15), ('F_MONO2', MONO % 'Regular', 18), ('F_TERM13', MONO % 'Regular', 40 / 3), ('F_TERM18', MONO % 'Regular', 55 / 3), ('F_TERM22', MONO % 'Regular', 65 / 3),   # the Terminal's: letters 8, 11 and 13 whole pixels wide
+    ('F_H2', INTER % 'Medium', 28),
     ('F_BTN', INTER % 'Medium', 16), ('F_CLOCK', INTER % 'Light', 132), ('F_CLOCKX', INTER % 'Light', 260), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', INTER % 'Medium', 13),
     ('F_H1', '/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf', 36),
 ]
@@ -329,6 +330,10 @@ def main(out_bin, out_p):
     for e in keys: pack += e[2].encode() + b'\n'
     align(); consts += [('A_EMOG', len(pack)), ('KEY_GROUPS', len(mkemoji.GROUPS) + 1)]
     pack += struct.pack('<%dI' % (len(mkemoji.GROUPS) + 1), *[sum(e[1] == g for e in emo) for g in range(len(mkemoji.GROUPS))], len(signs))
+    # for the graphics inside AMD's processors: commands and shaders made ahead of time, and AMD's firmware (gpu/amd/pack.py)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('amdpack', os.path.join(ROOT, 'gpu/amd/pack.py')); amd = importlib.util.module_from_spec(spec); spec.loader.exec_module(amd)
+    align(); blob, names = amd.pack(); consts += [('P_AMD', len(pack))] + names; pack += blob
     while len(pack) % 512: pack.append(0)
     struct.pack_into('<QQ', pack, 8, len(pack), len(FONTS))
     open(out_bin, 'wb').write(pack)

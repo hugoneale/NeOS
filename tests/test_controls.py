@@ -56,6 +56,9 @@ def presses(state, places):
 def app(name): return Sc().app(name).t(10).c + ['T', 'R'] * 10      # the dock has drawn in to its width
 def then(before, x, y): return before + ['R', f'M {x} {y}', 'T', f'D {x} {y}', 'T', f'U {x} {y}'] + ['T'] * 14 + ['T', 'R'] * 10      # a panel has slid all the way in
 
+def hit(n): return ['R', f'h {n}', 'T', 'g 2', 'T', 'g 3'] + ['T', 'R'] * 8      # a press on a control of the window in front, by its number
+TERM = app('term') + ['T', 'R'] * 4
+
 def at(state, ident, win=0):
     """the middle of control `ident` of window `win` (-1: any window), as it is drawn after `state`"""
     for k, x, y, w, h in reversed(hits(state)):
@@ -95,7 +98,7 @@ STATES = {
     'files': app('files'), 'editor': app('edit'), 'calculator': app('calc'), 'task manager': app('task'),
     'task manager: processes': then(app('task'), 260, 224), 'task manager: performance': then(app('task'), 260, 266), 'task manager: recordings': then(app('task'), 260, 476),
     'task manager: options': then(app('task'), 232, 913),
-    'terminal': app('term'), 'images': app('images'),
+    'terminal': app('term'), 'terminal: split': TERM + hit(11), 'terminal: styles': TERM + hit(3196), 'terminal: colours': TERM + hit(3196) + hit(34) + hit(50), 'images': app('images'),
     'notes': Sc().app('notes').t(10).typ('Shopping').key(13).typ('Milk, eggs and bread').t(4).c,
     'audio mixer': app('audio'), 'disk utility': app('disk'),
     'calendar': Sc().app('calen').t(10).typ('Dentist at ten').key(13).typ('Call').t(4).c,
@@ -111,10 +114,10 @@ sys.path.insert(0, os.path.join(ROOT, 'tests'))
 from pemake import build
 PROG = Sc().app('term').t(8).typ('echo x > setup.exe', 1).key(13, 0, 3)
 PROG.c += [f'W {NEW} 256'] + [f'W {NEW} {x}' for x in build(64, sub=2, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess']), ('WININET.dll', ['InternetOpenUrlA'])], code_flags=0xe0000020)]
-STATES['program check'] = PROG.click(890, 126).t(12).app('setup.exe').t(30).key(27, 0, 12).c       # the Terminal is closed first
+STATES['program check'] = PROG.click(1110, 126).t(12).app('setup.exe').t(30).key(27, 0, 12).c       # the Terminal is closed first
 TOOL = Sc().app('term').t(8).typ('echo x > tool.exe', 1).key(13, 0, 3)
 TOOL.c += [f'W {NEW} 256'] + [f'W {NEW} {x}' for x in build(64, sub=3, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess'])])]
-STATES['program check: allow'] = TOOL.click(890, 126).t(12).app('tool.exe').t(30).key(27, 0, 12).click(578, 306).t(6).c      # what the user lets it have
+STATES['program check: allow'] = TOOL.click(1110, 126).t(12).app('tool.exe').t(30).key(27, 0, 12).click(578, 306).t(6).c      # what the user lets it have
 STATES['program check: none'] = app('program check')
 # Settings: every category, and the pages where something works (their numbers: build/setmap.p). A setting that waits is no control
 def setting(place, *more): return app('sett') + [f'o {place}'] + list(more) + ['T', 'R'] * 3
@@ -128,12 +131,18 @@ for w, page, b in (('password', 'SIGNIN', 84), ('drive password', 'DRIVEKEY', 85
     STATES['settings: ' + w] = go(setting(SET['SP_' + page]), (2, b))
 STATES['settings: search'] = Sc().app('sett').t(10).typ('dark').t(6).c
 
+# a screenshot: choosing, its card, drawing on it, and kept on top (shell/snip.p)
+SHOT = app('calc') + ['K 209 0', 'T', 'R']
+def taken(*presses):
+    s = SHOT + ['M 200 200', 'T', 'R', 'D 200 200', 'T', 'M 300 300', 'T', 'M 700 500', 'T', 'R', 'U 700 500'] + ['T', 'R'] * 10
+    return go(s, *presses)
+STATES.update({'screenshot': SHOT, 'screenshot: card': taken(), 'screenshot: mark up': taken(3631), 'screenshot: on top': taken(3632)})
 # leaving the machine shows nothing in the simulator: the host acts on it (tests/test_os.py restarts for real)
 HOST_ACTS = set()
 MIN_W, MIN_H = 32, 32     # the floor in docs/ROADMAP.md
 
 # states where a control that rightly changes nothing at first (the page that is open, clear on an empty calculator) has work to do
-SECOND = {
+SECOND = {'terminal: styles': [TERM + hit(3196) + hit(34)], 
     'personalise': [go(STATES['personalise'], (2, 12)), go(STATES['personalise'], (2, 21))],  # another theme chosen
     'resources: edit layout': [STATES['system resources']], 'system resources': [STATES['resources: edit layout']],
     'drawer: system': [STATES['app drawer']], 'drawer: a to z': [STATES['drawer: system']], 'app drawer': [STATES['drawer: system']],
@@ -148,6 +157,8 @@ SECOND = {
     'task manager': [then(app('task'), 260, 224), then(app('task'), 260, 266)],     # another page
 }
 SECOND['program check'] = [go(STATES['program check'], (3, 11))]                            # the second tab open
+SECOND['screenshot'] = [go(SHOT, 3601)]                                                     # Freehand chosen
+SECOND['screenshot: mark up'] = [taken(3631, 3612, 3621)]                                   # another tool, another colour
 for w in STATES:
     if w[:8] == 'settings': SECOND[w] = [STATES['settings 0' if w != 'settings 0' else 'settings 13']]
 def other(w, *cells): SECOND['settings: ' + w].append(setting(SET['SP_' + w.upper()], *cells))
@@ -162,6 +173,10 @@ NO_CHANGE = {('vega', 1), ('hive', 1), ('hive: agent', 1), ('devices: one', 31),
 def top(rows, px, py):
     return [k for k, x, y, w, h in rows if x <= px < x + w and y <= py < y + h][-1]
 
+def dim(ident):
+    """a cover that says why, or a number the walk leaves alone; the screenshot tool's own are pressed (UX_SNB to UX_SNF, shell/snip.p)"""
+    return ident >= 1024 and not 3600 <= ident < 3660
+
 def walk(name):
     state, bad, small, n, todo = cmds(STATES[name]), [], [], 0, []
     rows = hits(state)
@@ -169,18 +184,18 @@ def walk(name):
         if name != 'desktop' and (k, x, y, w, h) in BASE:
             continue                                  # the bars are pressed once, from the bare desktop
         ident = k & 4095
-        if ident == 999 or ident >= 1024:
+        if ident == 999 or dim(ident):
             continue                                  # panel backgrounds, and dimmed controls that say why
         if name[:8] == 'settings' and name != 'settings 0' and k >> 12 == 2 and ident < 17:
             continue                                  # the list at the left is pressed once, from the categories
         n += 1
         text_row = (name, ident >= 100) == ('notes', True) or name in ('editor', 'studio: functions') and ident >= 200     # a line of the text field, not a button
-        if name == 'terminal' and ident == 1:
-            continue                                  # the terminal's own page
+        if name[:8] == 'terminal' and ident in (1, 2):
+            continue                                  # a terminal's own page, and the ground of the page of styles
         if (w < MIN_W or h < MIN_H) and not text_row:
             small.append((k >> 12, ident, w, h))
         cx, cy = x + w // 2, y + h // 2
-        if (name, ident) in NO_CHANGE or top(rows, cx, cy) & 4095 >= 1024:
+        if (name, ident) in NO_CHANGE or dim(top(rows, cx, cy) & 4095):
             continue                                  # a dimmed cover lies over it
         todo.append(((k, x, y, w, h), (cx, cy)))
     dead = []

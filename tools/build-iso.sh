@@ -26,6 +26,7 @@ python3 tools/mkgrub.py build/inst
 mkdir -p build/iso/install
 python3 tools/mb2wrap.py build/installer.bin build/iso/install/installer.bin
 cp build/inst/grub-mbr.bin build/inst/grub-core.bin build/inst/neos.bin.sig build/inst/bootx64.efi build/inst/neos.bin build/inst/secureboot.cer build/inst/neos.env build/assets.pak build/bedrock.img build/iso/install/
+mkdir -p build/iso/licences && cp assets/firmware/amdgpu/LICENSE.amdgpu gpu/amd/NOTICE build/iso/licences/      # AMD's firmware is in the asset pack
 # the firmware's own choice can be as small as 800 x 600, so the sizes are asked for one after the other, 1920 x 1080 first.
 # They come after multiboot2, which sets gfxpayload itself: to the one size in the kernel's header, or else what the firmware has
 cat > build/iso/boot/grub/grub.cfg <<'EOF'

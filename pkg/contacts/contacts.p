@@ -1020,3 +1020,25 @@ fn ctc_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
   end
 endfn
+
+; what is there again when it is opened the next time (apps/keep.p): who was chosen, and the search
+fn ctc_kept win:i64
+  if kp_ver(1) == 0
+    ret
+  end
+  kp_cell(win, CTC_SEL, 0, CTC_MAX)
+  kp_cell(win, CTC_TOP, 0, CTC_MAX)
+  kp_cell(win, CTC_FAVO, 0, 1)
+  b = static CTC_Q
+  at = win * 40
+  s = slice b at 40
+  n = kp_bytes(s, as_get(win, CTC_QN))
+  as_set(win, CTC_QN, n)
+  if kp_back() != 0
+    as_set(win, CTC_QC, n)
+    n = ctc_build(win)
+    if as_get(win, CTC_SEL) > ctc_g(0)
+      as_set(win, CTC_SEL, 0)
+    end
+  end
+endfn

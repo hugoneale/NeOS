@@ -459,6 +459,64 @@ fn kin_pointer !hw
   end
 endfn
 
+; the key codes of the desktop (shell/fkeys.p) for the scan codes that come after e0, 0 for any other
+fn media_key sc:i64 -> i64
+  if eq sc 0x20
+    ret 225
+  end
+  if eq sc 0x2e
+    ret 226
+  end
+  if eq sc 0x30
+    ret 227
+  end
+  if eq sc 0x22
+    ret 228
+  end
+  if eq sc 0x19
+    ret 229
+  end
+  if eq sc 0x10
+    ret 230
+  end
+  if eq sc 0x24
+    ret 231
+  end
+  if eq sc 76
+    ret 232
+  end
+  if eq sc 84
+    ret 233
+  end
+  ret 0
+endfn
+
+; the same for the F keys that have no older code of their own
+fn f_key sc:i64 -> i64
+  if eq sc 0x3b
+    ret 218
+  end
+  if eq sc 0x3f
+    ret 219
+  end
+  if eq sc 0x41
+    ret 220
+  end
+  if eq sc 0x43
+    ret 221
+  end
+  if eq sc 0x44
+    ret 222
+  end
+  if eq sc 0x57
+    ret 223
+  end
+  if eq sc 0x58
+    ret 224
+  end
+  ret 0
+endfn
+
 fn kbd_poll !hw -> i64
   kin = static KIN
   ki = ld64 kin 0
@@ -598,6 +656,11 @@ fn kbd_poll !hw -> i64
     if eq sc 0x4f
       ret 214
     end
+    ; the keys with pictures: silence, quieter, louder, play, next, before, stop (shell/fkeys.p)
+    mk = call media_key sc
+    if ne mk 0
+      ret mk
+    end
     ; Print Screen: the desktop keeps a picture of the screen (shell/shot.p)
     if eq sc 0x37
       ret 209
@@ -649,6 +712,11 @@ fn kbd_poll !hw -> i64
   end
   if eq sc 0x3e
     ret 207
+  end
+  ; F1, F5, F7, F9 to F12 (shell/fkeys.p)
+  mk = call f_key sc
+  if ne mk 0
+    ret mk
   end
   if eq sc 0x33
     su = ld64 k 3

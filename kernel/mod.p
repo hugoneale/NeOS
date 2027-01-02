@@ -261,6 +261,11 @@ fn mod_wanted m:i64 -> i64
   full = call md_get m MD_CLASS
   cls = shr full 16
   low = and full 0xffff
+  if eq cls 256
+    ; trackpads and touch screens on I2C: the ACPI tables say so, not the PCI bus (kernel/i2cdev.p)
+    n = call ih_count
+    ret n
+  end
   n = call pci_count
   for i 0 n
     if eq low 0

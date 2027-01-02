@@ -1,6 +1,6 @@
 ; pkg/writer: a document with styles. This file: the document itself and the steps that can be undone.
 ; The text is one byte a letter (Windows-1252), a line end (10) closes every paragraph, the last one too. Beside every byte
-; stand 32 bits that say how it looks:
+; stand 32 bits that say how it looks (a picture is letter 1, see wri1_pic.p):
 ;   0-3 family  4-11 size in points  12 bold  13 italic  14 underlined  15 struck through  16-19 colour (WRI_PAL)
 ; and on a line end also how its paragraph is set:
 ;   24-25 left, centred, right, both edges  26-27 no list, bullets, numbers  28-29 line spacing 1, 1.15, 1.5, 2  30-31 indent
@@ -279,10 +279,12 @@ fn wri_pend -> i64
   c = wri_g(WRI_CUR)
   if c > 0
     if wri_ch(c - 1) != 10
-      ret wri_at(c - 1) & WRI_CHAR
+      if wri_ch(c - 1) != WRI_PIC
+        ret wri_at(c - 1) & WRI_CHAR
+      end
     end
   end
-  ret wri_at(c) & WRI_CHAR
+  ret wri_lk(c) & WRI_CHAR
 endfn
 
 ; type s over what is chosen
@@ -373,7 +375,9 @@ fn wri_look mask:i64 val:i64
   wri_note(0, lo, hi - lo, hi - lo)
   wri_s(WRI_RTOP, 0)
   for i lo hi
-    a.u32[i] = (a.u32[i] & (0xffffffff ^ mask)) | val
+    if wri_ch(i) != WRI_PIC
+      a.u32[i] = (a.u32[i] & (0xffffffff ^ mask)) | val
+    end
   end
   wri_s(WRI_STALE, 1)
   wri_s(WRI_UNSAVED, 1)
@@ -410,6 +414,7 @@ endfn
 
 ; an empty document in the plain look
 fn wri_clear
+  wri_pic_clear()
   t = static WRI_T
   a = static WRI_A
   u = static WRI_USE
@@ -429,5 +434,6 @@ fn wri_clear
   wri_s(WRI_STALE, 1)
   wri_s(WRI_UNSAVED, 0)
   wri_s(WRI_INO, 0)
+  wri_s(WRI_FROM, 0)
   wri_s(WRI_NAMEN, 0)
 endfn

@@ -108,7 +108,8 @@ fn nc_get i:i64 -> i64 !hw
 endfn
 
 ; what the network's driver has learned (svc/smartnet.p): what 0 word a of its record, 1 suggest level b for knob a, 2 the level
-; of knob a in use, 3 how many levels knob a has. -100 when the service does not answer
+; of knob a in use, 3 how many levels knob a has, 4 learning on (1) or off (0), 5 forget, 6 take over what the drive had, 7 how
+; often the adapter was started again after a level. -100 when the service does not answer
 fn nc_smart what:i64 a:i64 b:i64 -> i64 !hw
   call nc_take
   r = call nc_rpc 22 what a b 0 0

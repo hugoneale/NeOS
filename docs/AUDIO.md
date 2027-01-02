@@ -82,7 +82,7 @@ one stream for each link, 16 bits, one or two channels, 4000 to 192000 frames a 
 9 + frames         not answered: the word 9 and up to 248 bytes of sound. Send what state() said fits; the rest is dropped
 ```
 
-**Little delay**, for games: while a stream with `set(4, 1)` is open the ring holds 32 ms instead of 140 ms, and the first frames after
+**Little delay**, for games: while a stream with `set(4, 1)` is open the ring holds 32 ms instead of 140 ms (both more where the driver learned that it is too little, [SMART.md](SMART.md)), and the first frames after
 silence are not held back. The program has to bring its frames a tick or two before they are due. `tests/test_pcm.py` holds that such a
 stream arrives whole and is never more than 62 ms ahead of what is heard. The ring is one for all: other programs' sound runs on the
 short one too meanwhile, so a sound service that is late would be heard there as well.
@@ -115,5 +115,7 @@ QEMU: `-audiodev pa,id=a0 -device intel-hda -device hda-output,audiodev=a0` or `
 
 - One output stream to the card, stereo 16-bit (programs' streams are mixed into it); one input, no choice between inputs and no gain control yet, no HDMI/DisplayPort codecs, no jack detection (the first output pin that is
   not marked unconnected is used; headphone pins get the headphone enable bit).
+- With several HD Audio controllers (a laptop's first one is often the screen's HDMI) the first with a speaker or a socket is taken; one that has only
+  a screen's cable is used when there is no other. At most four are looked at, once, at the start.
 - The ring position comes from LPIB (HDA) or CIV/PICB (AC'97), which real chips report with some jitter; the 140 ms lead covers it.
-- Not tried on real hardware yet.
+- On real hardware: heard on one laptop, an HP Pavilion 15-eh1 (AMD's controller, HD Audio). Nothing else has been tried.

@@ -43,6 +43,7 @@ pkg/clock/tips.txt      what each control does, shown after two seconds: 118|Sta
 | `gen` | a command that makes such files before anything is built, run from the top of the repository (optional) |
 | `prog` | sources that go into its program only, after `prog/sdk.p`, where the last definition of a name wins: what a program does another way than the desktop, such as `media/playprog.p`, which reaches the sound service (optional) |
 | `room` | memory of the desktop that its program needs a share of, as `NAME bytes` pairs. An app that reads picture files says `room VD 8388608 AMEM 33554432`: `VD` holds the file, `AMEM` is the JPEG decoder's work memory. Inside the desktop the app uses the desktop's own (optional) |
+| `later` | names of large statics that have no memory when the program starts. The program asks with `late_room(a slice of one)` just before it uses that part, and hears 0 when the computer has none left (`prog/later.p`, `tools/laterprog.py`; Writer's pictures) (optional) |
 
 Its handlers are found by their names, `<prefix>_` and:
 
@@ -57,7 +58,15 @@ open  win ino           show this file or folder (optional)
 unsaved win -> i64      1 while it holds work that is not saved (optional)
 may_close win -> i64    0 keeps the window open: say why in the window (optional)
 leave win               the window is closing: the last moment to save (optional)
+kept  win               names what is there again when the app is opened the next time and after a restart (optional)
 ```
+
+**What comes back.** `kept` is one list for both ways: each `kp_` function (`apps/keep.p`) writes when the window is to be kept and reads in
+the new one. Begin with `if kp_ver(1) == 0` and `ret`, and raise the number when the list changes. `kp_cells(win, a, n)` are cells of the window, `kp_cell(win, k, lo, hi)`
+one that must lie between two numbers, `n = kp_bytes(b, n)` text, `kp_sparse(b, n)` a large table that is mostly empty, `f = kp_file(f)` a file (its number changes
+at a restart, its path does not). What is done only when it is back stands after `if kp_back() == 0` and `ret`. The list must be the
+same length both ways, so a condition may hang only on what was listed before it. `kp_none()` says there is nothing to keep. Never list a
+password or a key.
 
 **One name space.** In the simulator all apps are one program, so an app keeps to its prefix: functions `clk_…`, constants and statics
 `CLK_…`, strings `CLK_…` (used as `AT_CLK_…`). The generator refuses a name outside the prefix, a prefix or a number that is taken, and
@@ -114,11 +123,10 @@ A picture file is averaged down to 640 x 480. A program that reads picture files
 (8192 bytes a row). `pkg/paint` and `pkg/photos` are the worked examples; `tests/test_paint.py` and `tests/test_photos.py` drive them
 in the simulator, `tests/test_os_pictures.py` in the booted system.
 
-**Screenshots.** Print Screen, or Super+Shift+S, keeps the desktop as it was last drawn as a PNG in `/home/neo/Pictures/Screenshots`
-("Screenshot.png", "Screenshot 2.png" ...). The desktop does this itself (`shell/shot.p`): no program is given a right to read the
-screen. The picture is written a row at a time straight from the frame (`apps/pngz.p`, 240 KB of memory). The bell says for twenty
-seconds that it was saved, or that it could not be, and its line opens the picture. The sign-in and lock screens are never kept.
-With a graphics card composing the screen there is no frame in memory to read yet, and the bell says it could not be saved.
+**Screenshots** are the desktop's own (`shell/snip.p`, `docs/WINDOWS.md`): no program is given a right to read the screen. They go to the
+Paste History only. Save on the card that follows puts a PNG in `/home/neo/Pictures/Screenshots` ("Screenshot.png",
+"Screenshot 2.png" ..., `shell/shot.p`); the bell then says for twenty seconds that it was saved, or that it could not be, and its line
+opens the picture.
 
 **A picture as the background.** Setting 40 (`S_WALLPIC`) names a picture file; `wall_set(ino)` and `wall_off()` set and clear it
 (a program needs the right to read files, and the file must lie in what it was given). The desktop (`shell/wallpic.p`) shows the
@@ -127,7 +135,7 @@ passes over the file so that the full 1920 x 1080 is kept, smaller ones are enla
 memory the theme paints its own background in, so it costs no memory of its own, and only on the desktop: sign-in and lock keep
 the theme. Setting 41 keeps what the file's path adds up to, because files get new numbers at every start.
 A file that is gone or damaged leaves the theme's background. `tests/test_wallpic.py` compares it with Pillow,
-`tests/test_shot.py` drives both in the simulator.
+`tests/test_shot.py` drives it and saving a screenshot in the simulator.
 
 **The held pointer.** `drag_area(id, x, y, w, h)` in the draw handler makes a place that follows the pointer while the button is held.
 The click handler then gets `hit & 4095 == id` and `hit >> 12`: 1 where the button went down, 2 for each move, 3 where it came up.
@@ -199,6 +207,32 @@ path (`shell/bigfile.p`). `vfs_big(i)` says whether a file is one of these. What
 
 `tests/test_bigfiles.py` writes a 6 MB file into `/home/neo/Music` from an app, reads it back, restarts, copies it until the folder
 holds 42 MB, then moves, renames and removes, checking the drive with the independent reference each time.
+
+## Copy and paste
+
+The clipboard holds one thing in up to two forms (`apps/sdk.p`; a program has the same calls). Every app that reads text finds text there.
+
+| What | First form | Second form | How an app puts it there |
+|---|---|---|---|
+| Text | the text | Rich Text with its style, up to 16 KB | `clip_set(text)`, then `clip_form(0, rtf, colour and app)` |
+| A picture | none | a PNG or JPEG file in the desktop's store (`shell/clippic.p`), up to 16 MB in all | `pic_copy` (`apps/viewer.p`), or `clip_pic_open`, `clip_pic_put`, `clip_pic_end` |
+| Files | their names | each folder and the names in it | `files_hold` (`apps/files.p`) |
+
+`clip_kind()` says which it is: 0 text, 1 a picture, 2 files. `clip_rich()` brings the second form into `CLIPR`; `pic_clip()` works the picture out.
+
+| App | Copies | Takes |
+|---|---|---|
+| Writer | text with its style, a picture | the same, and picture files; after styled text a small choice: keep its style (Ctrl+K), match this document (Ctrl+M), plain text (Ctrl+T) |
+| Photos, Image Viewer, Paint | the picture | Photos and Paint: a picture |
+| Files | files | files; a picture becomes `Picture.png` |
+| every line of text | text | text; of files their names |
+
+**Dragging to another window** is the same with the mouse: an app that has text or a picture under the held pointer copies it and calls `carry_clip(win)`. Where
+it is let go the desktop presses, so that the caret is there, and sends Ctrl+V. Text can go over every line of text (the pointer is the text one). An app that
+takes pictures says where with `carry_area(..., 8)`; with 24 it takes everything and its click handler hears where the pointer is on the way (phase 4, and 5 when
+it has left). Inside one window nothing is moved this way. `tests/test_drag.py` checks it.
+
+**Lines of text** that are chosen with the held button: `drag_rows(id, n, x, y, w, h)` beside the `hit` of each line (Notes and the Text Editor).
 
 ## Carrying files with the mouse
 
@@ -305,7 +339,7 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 | **Files** | Places sidebar, sorted listing, back/up, new folder/file, rename, copy/paste, cut and paste to move, delete, undo, several files at once (Ctrl or Shift with a click, Shift with an arrow, Ctrl+A), Zip, keyboard, open in Editor or Images, drive usage; a search through names and what is inside files; carrying files with the mouse; long copies, moves and deletes show their progress in a window (all below) | Tabs and several windows (`docs/TABS.md`). Missing: thumbnails of pictures |
 | **Settings** | Home and 14 places in the list at the left, 101 pages, 600 settings: everything NeOS is meant to have. What works today is live, what another app or panel does opens there, and the rest is greyed out and says what it waits for. Search from any letter; "Show what is still coming" on Home hides what waits. See below | Real effects: brightness, screen size, night light, theme, light or dark, colour, corners, sound glow, reduce motion, high contrast, clock format, auto-lock, erase rule, both passwords, recovery key, the online AI service |
 | **Text Editor** | Documents up to 256 KiB, line numbers, mouse and arrow caret, selection, clipboard, undo (up to 32 steps in 1 MiB), Ctrl+S, Ctrl+F find, Ctrl+H replace one or all, Ctrl+G go to a line, Wrap (long lines fold at a space; without it they slide sideways with the caret), Home, New, Save as | Tabs for several documents (`docs/TABS.md`). Missing: syntax colours, End and Page keys (the keyboard does not pass them on yet) |
-| **Terminal** | neosh with ls, cd, cat, echo > and >>, mkdir, touch, rm -r, cp, mv, tree, ps, kill, agent, open, edit, view, calc, history, lock, restart, poweroff; history, Tab completion; the wheel, Page Up and Page Down go back through the last 120 lines; `help`, `help <command>` and `help all`; tiles with Super+T | Missing: pipes, scripts, environment, real processes (needs the kernel's ring 3) |
+| **Terminal** | neosh with ls, cd, cat, echo > and >>, mkdir, touch, rm -r, cp, mv, tree, ps, kill, agent, open, edit, view, calc, history, lock, restart, poweroff; history, Tab completion; the wheel, Page Up and Page Down go back through the last 120 lines; `help`, `help <command>` and `help all`; tiles with Super+T; tabs, two side by side, a classic view and styles (see below) | Missing: pipes, scripts, environment, real processes (needs the kernel's ring 3) |
 | **Calculator** | Four modes (Ctrl+1 to Ctrl+4). Standard: fixed point with 4 decimals, checked overflow and divide by zero, percent, negate, history. Scientific: sin, cos, tan and their inverses in degrees or radians, ln, log, e^x, 10^x, powers, roots, factorial, remainder, brackets four deep. Programmer: whole 64-bit numbers in hex, decimal, octal and binary; and, or, xor, not, shifts. Converter: 70 units of length, mass, temperature, area, volume, speed, time, data, energy and pressure | Missing: graphs, currency (it needs rates from the network), more than 4 decimals outside the converter. No floating point is used: the series run in whole numbers scaled by 10^9 |
 | **Image Viewer** | PNG, JPEG (baseline and progressive, turned the way the camera says), 24-bit `.bmp` and `.nim`; larger pictures are averaged down to 640 x 480; fit and 25 to 800 % zoom, previous and next in the folder; quarter turns (Turn left, Turn right, keys L and R), Crop to a box pulled on the picture (C), a slideshow of the folder every three seconds (Space), and Save a copy (Ctrl+S), which writes what is shown as a PNG beside the file (`tests/test_viewer.py`) | Missing: full resolution when zoomed; a copy has the 640 x 480 the Viewer works at |
 | **P-Type Studio** | The five screens of P-Type's own Studio: a map of both compilers, the change on its way with its proof, functions from source to machine code, speed against C by version, every experiment. Arrows, Enter and presses | It shows the P-Type of `apps/studio.txt`; `python3 tools/genstudio.py refresh` asks the P-Type next door again. It changes nothing |
@@ -316,10 +350,11 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 | **Calendar** | A month at a time, events on a day, events that come round every day, week, month or year (`2026-12-23+w what`), what is coming up in the next eight weeks, Remind me (the event goes into Reminders too) | Missing: invitations, online calendars, a week and a day view. The reminder sounds whether Reminders is open or not |
 | **Clock** (`pkg/clock`) | World clock (32 cities with their summer time rules, a home city), alarms (once, daily, weekdays, weekends), a timer, a stopwatch with laps | Alarms and the timer ring with the Clock closed too: the Clock keeps the day of a once-only alarm and the end of a running timer in its file, and the desktop reads that file and puts what is due in the bell (`shell/due.p`). An alarm put off with "In 5 minutes" comes back only if the Clock stays open; a timer does not outlive a restart |
 | **Sticky Notes** (`pkg/stickies`) | A board of up to 24 notes in six colours, kept in Documents/Sticky notes.txt | The notes live in the app's window, not on the desktop itself |
+| **Theme Maker** (`pkg/thememaker`) | Six main colours for the whole of NeOS, how windows and their buttons look, themes as files to keep, send and open ([LOOK.md](LOOK.md), "Themes") | Colours only: pictures, sounds and pointers come later |
 | **Reminders** (`pkg/reminders`) | Lists of your own, a day, a time, a priority and a way to come round again for each; Today, Scheduled, All and Done; a banner and the system's sound when one is due | With its window closed the desktop says so instead: the chime, and a note in the bell that opens Reminders (`shell/due.p`) |
 | **Contacts** (`pkg/contacts`) | Up to 150 people with phone, email, organisation, address, birthday and a note; search, favourites; kept as vCard 3.0 in Documents/Contacts.vcf | Parts of an imported card that the app does not show are not kept when it writes the file again |
 | **Dictionary** (`pkg/dictionary`) | 1,500 common English words with their meanings from WordNet 3.0, found as you type; words of your own in Documents/My words.txt | A full dictionary needs a data file on the drive that programs can read: data inside a program costs about three times its size |
-| **Writer** | Styled documents on A4 or Letter pages: 12 typefaces and the user's own, size, bold, italic, underline, strike, 16 colours, four alignments, lists, spacing, indents, undo and redo, find, zoom; saved as Rich Text, which Word, WordPad and Pages open | Missing: pictures, tables, headers, spelling, printing |
+| **Writer** | Styled documents on A4 or Letter pages: 12 typefaces and the user's own, size, bold, italic, underline, strike, 16 colours, four alignments, lists, pictures, spacing, indents, undo and redo, find, zoom; saved as Rich Text, which Word, WordPad and Pages open | Missing: tables, headers, spelling, printing |
 | **Sheets** | 26 columns by 400 rows, formulas with 24 functions, number, money and percent formats, fill, sort, column widths, undo and redo, bar, line and pie charts; saved as CSV | Missing: formats in the file, several sheets, .xlsx |
 | **Slides** | Up to 60 slides in four layouts and six themes, points one step in, notes for the speaker, undo and redo, a show that fills the window; saved as Markdown | Missing: pictures, transitions, .pptx |
 | **PDF Reader** | Opens, zooms, searches every page, and signs: a typed name is drawn where the user clicks and saved in a copy, with the original untouched inside it | Pictures are shown as grey boxes; letters are drawn in NeOS's own typefaces; files with a password and files over 4 MB are refused |
@@ -423,6 +458,37 @@ Not measured is 0 in the record; the groups in its head say what was asked for. 
 
 5 and 6 never reach the monitor: the desktop answers them (`ud_prf_do` in `shell/deskcalls.p`). 5: what stands on the desktop, 1 the processor
 in the top bar, 2 the strip. 6: the lines taken out of the System Monitor, a bit each.
+
+## The Terminal
+
+Its window holds tabs (`docs/TABS.md`), and each of them one terminal or two side by side.
+
+| Do | Result |
+|---|---|
+| The button with two halves, or Ctrl+Shift+D | A second terminal at the right, in the same folder. The line between them is dragged; the cross above a half closes it |
+| Alt+Left, Alt+Right, or a press | The half that has the keys. Its name is darker and only it has a caret |
+| The palette button, or *Styles* in the View menu | The page of styles |
+
+The page of styles changes every Terminal at once, as you look at it: the new view or the classic one, the size of the letters, how much the
+ground lets through, the cursor (each view has its own) and the colours. The first style follows the theme. A style that is picked stays
+when the theme changes. *Change colours* makes a copy to work on; it says when a colour cannot be read on the ground; *Save as my style*
+keeps it, up to four.
+
+All of it is in `Interface/terminal.txt` in the home folder, in plain lines that can be written by hand, copied and carried to another
+computer:
+
+| Line | Value |
+|---|---|
+| `style` | 0 the theme's, 1 to 7 built in, 8 to 11 your own |
+| `classic` | 0 or 1 |
+| `text_size` | 0 to 3: 13, 15, 18, 22 pixels |
+| `see_through` | 0 to 40, in percent |
+| `cursor`, `cursor_classic` | 0 a line, 1 a block, 2 an underline |
+| `own1_background` and so on to `own4_...`, `draft_...` | `0xRRGGBB`. After the style's name: `background`, `text`, `quiet`, `folders`, `commands`, `errors`, `accent`, `bar`, `field` |
+
+A line that means nothing is passed over, and a colour that is missing is one that can be read on the background. `apps/termlook.p` reads
+and writes the file, `apps/termwin.p` is the window with its halves and its page, `apps/terminal.p` one terminal. A command that takes
+long (`pc`, `import`, `export`) goes on in a tab that is not shown, and its tab gets a point when it is done.
 
 ## The plan behind Settings
 

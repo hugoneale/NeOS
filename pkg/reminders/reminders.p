@@ -1209,3 +1209,26 @@ fn rmd_draw win:i64 x:i64 y:i64 w:i64 h:i64
   rmd_side(win, x, y, h)
   rmd_main(win, x + 236, y, w - 260, h)
 endfn
+
+; what is there again when it is opened the next time (apps/keep.p): the view, and a reminder that is being typed
+fn rmd_kept win:i64
+  if kp_ver(1) == 0
+    ret
+  end
+  kp_cell(win, RMD_VIEW, 0, 3 + RMD_NL)
+  b = static RMD_F
+  at = win * 96
+  s = slice b at 96
+  v = as_get(win, RMD_FN)
+  if as_get(win, RMD_MODE) != 0
+    v = 0
+  end
+  n = kp_bytes(s, v)
+  if kp_back() != 0
+    as_set(win, RMD_FN, n)
+    as_set(win, RMD_FC, n)
+    if as_get(win, RMD_VIEW) >= 4 + rmd_g(1)
+      as_set(win, RMD_VIEW, 2)
+    end
+  end
+endfn

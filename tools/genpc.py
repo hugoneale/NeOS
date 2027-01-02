@@ -94,6 +94,8 @@ room = re.search(r'^static SRC (\d+)$', src, re.M).group(1)                 # as
 READALL = READALL.replace('SRCROOM', room)
 src = fn(fn(src, 'readall', READALL), 'writeout', WRITEOUT)
 if re.search(r'^fn mapflush\b', src, re.M): src = fn(src, 'mapflush', MAPFLUSH)
+# and no room is kept for the lines of `map N lines`, which nobody could read there either
+src = re.sub(r'^static LNS \d+$', 'static LNS 16', src, flags=re.M)
 assert src.count('  syscall 60 1\n') == 1, 'pc.p ends somewhere else than expected'
 src = src.replace('  syscall 60 1\n', '  syscall 0 1\n')                 # exit(1) is call 0 in NeOS
 src = src.replace('  syscall 1 2 w\n', '  syscall 1 1 w\n')               # and a program has one output

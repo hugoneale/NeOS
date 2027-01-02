@@ -143,9 +143,10 @@ try:
         q.key('ctrl', 's'); time.sleep(25)
         before = shot(q, 'pictures-6')
         check(q.count(prog_mark('viewer')) == 1 and 'stopped' not in q.dbg()[-400:], 'Save a copy leaves the Viewer running')
-        # Print Screen: the desktop keeps the screen as a PNG, and the Viewer's Next finds nothing new in Pictures itself
-        q.key('print')
-        time.sleep(60)
+        # Print Screen, Enter, Save: the desktop keeps the screen as a PNG, and the Viewer's Next finds nothing new in Pictures itself
+        q.key('print'); time.sleep(8); q.press('ret', settle=8)
+        # Save on the card in the corner (shell/snipcard.p): a picture of 1920 x 1080 is 200 high there, and the button stands under it
+        at(q, 1813, 1028); button(q, True); button(q, False); time.sleep(60)
         at(q, 1500, 700); button(q, True); button(q, False); time.sleep(2)
         cmd(q, 'view Pictures/Screenshots/Screenshot.png', 10)
         # what the Viewer shows is the screen as it was, made smaller: 1920 x 1080 fits into its frame as 768 x 432. It is read row by row over

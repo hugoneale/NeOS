@@ -79,6 +79,10 @@ fn vio_init bdf:i64 -> i64 !hw
   st64 io 14 txp
   st64 io 3 q0
   st64 io 4 q1
+  ; a device that is started again begins its rings again
+  st64 io 6 0
+  st64 io 7 0
+  st64 io 8 0
   ; MAC from the device configuration space
   mac = 0
   for i 0 6

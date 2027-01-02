@@ -49,6 +49,34 @@ for c in ['echo hi > t.txt', 'calc (12.5+7.5)*3/4', 'nosuchcommand', 'history', 
 s.check(12, NEW, 2).check(11, 2 * 128 + 4, 8)      # 2-byte file; 8 commands in the history
 run('terminal: files, calc, errors, history', s)
 
+# the window of a terminal (apps/termwin.p): cell 40 two parts, 41 the one with the keys, 43 the page of styles; the right part's own cells are
+# 64 further on. The file of styles is a new inode after its folder, Interface
+def hit(s, n): s.c += ['R', f'h {n}', 'T', 'g 2', 'T', 'g 3'] + ['T', 'R'] * 6; return s
+W2 = 2 * 128
+s = Sc().app('term').t(8).typ('echo a', 1).key(13, 0, 2).key(100, 12, 6).check(11, W2 + 40, 1).check(11, W2 + 41, 1)
+s.typ('cd Documents', 1).key(13, 0, 2).typ('echo one > r.txt', 1).key(13, 0, 2).check(11, W2 + 64, 4).check(11, W2, 3).check(12, NEW, 3)
+s.key(203, 1, 2).key(203, 2, 2)
+run('terminal: a split window has two terminals, each in a folder of its own', s)
+s = Sc().app('term').t(8)
+for c in ['clear', 'ls']: s.typ(c, 1).key(13, 0, 2)
+s.check(11, W2 + 2, 2).key(100, 12, 6); s.c += ['T', 'R'] * 3; s.check(11, W2 + 2, 3)
+run('terminal: split, a listing that was wider than its half is broken into two lines', s)
+def styles(**kw):
+    """what the file of styles says, as long as no style of one's own is made"""
+    v = dict(style=0, classic=0, text_size=1, see_through=0, cursor=0, cursor_classic=1); v.update(kw)
+    return len(''.join('%s = %d\n' % k for k in v.items()))
+s = Sc().app('term').t(8); hit(s, 3196); s.check(11, W2 + 43, 1)
+hit(s, 21); hit(s, 30 + 6); s.t(20).check(12, NEW + 1, styles(classic=1, style=6)).key(27, 0, 3).check(11, W2 + 43, 0)
+run('terminal: classic view and a style are chosen on the page of styles and kept in a file', s)
+# a file written by hand is read: the ground has the colour of the style, and a line that says nothing changes nothing
+s = Sc().app('term').t(8)
+for c in ['mkdir Interface', 'echo a > Interface/terminal.txt', 'echo nonsense >> Interface/terminal.txt', 'echo classic = 1 >> Interface/terminal.txt',
+          'echo style = 99 >> Interface/terminal.txt', 'echo style = 8 >> Interface/terminal.txt', 'echo own1_background = 0x123456 >> Interface/terminal.txt']: s.typ(c, 1).key(13, 0, 2)
+s.t(20); s.c += ['T', 'R'] * 4; s.shot()
+p = subprocess.run(['build/neos-sim'], input=open('build/assets.bin', 'rb').read() + ('\n'.join(shot.login() + s.c) + '\n').encode(), capture_output=True)
+w, h = map(int, p.stdout.split(b'\n', 3)[1].split()); px = p.stdout[-3 * w * h:]; n = sum(abs(px[i] - 0x12) < 5 and abs(px[i + 1] - 0x34) < 5 and abs(px[i + 2] - 0x56) < 5 for i in range(0, len(px), 3))
+print(('PASS ' if p.returncode == 0 and n > 200000 else 'FAIL ') + "terminal: a file of styles written by hand gives the window its colour (%d points)" % n); fails += n <= 200000
+
 # cell 2 of a terminal: how many lines it holds, cell 3: how many lines it is scrolled back
 s = Sc().app('term').t(8)
 for c in ['clear', 'help pwd']: s.typ(c, 1).key(13, 0, 2)

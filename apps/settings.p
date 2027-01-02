@@ -139,6 +139,13 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 20
     ss_put(S_BRIGHT, imax(slider_val(as_get(win, 100), as_get(win, 101), x), 20))
   end
+  ; let the network's driver learn, and have it forget (shell/smartdrv.p)
+  if hit == 120
+    ss_put(S_LEARN, ss_get(S_LEARN) ^ 1)
+  end
+  if hit == 121
+    ss_put(S_LEARN, ss_get(S_LEARN) + 2)
+  end
   if hit == 21
     set_flip(S_NIGHT)
   end
@@ -221,10 +228,17 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 56
     set_flip(S_VEGA)
   end
-  if hit - 110 u< 8
+  if hit - 122 u< 3
+    ; what comes back after something was closed (shell/session.p)
+    ss_put(S_PERSIST, hit - 122)
+  end
+  if hit - 120 u< 2
+    ss_put(S_TABSIDE, (hit & 1) * 0x155)
+  end
+  if hit - 110 u< 10
     ; where the tabs of one app stand: its windows follow at once (shell/tabside.p)
     k = (hit - 110) / 2 * 2
-    ss_put(S_TABSIDE, (ss_get(S_TABSIDE) & (0xff ^ (3 << k))) | (hit & 1) << k)
+    ss_put(S_TABSIDE, (ss_get(S_TABSIDE) & (0x3ff ^ (3 << k))) | (hit & 1) << k)
   end
   if hit >= 65
     if hit <= 69

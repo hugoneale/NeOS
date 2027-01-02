@@ -706,7 +706,8 @@ fn dr_web
   end
   d.u64[0] = n
   gset(G_START, 0)
-  launch(A_BROWSER)
+  w = launch(A_BROWSER)
+  se_aside(w)
 endfn
 ; candidates of the four kinds, eight each, and how many of each there are in all
 static DSC 512

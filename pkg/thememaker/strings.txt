@@ -1,0 +1,73 @@
+THM_S0|Colours
+THM_S1|Windows
+THM_S2|My themes
+THM_C0|Main
+THM_C1|Buttons
+THM_C2|Bars
+THM_C3|Windows
+THM_C4|Words
+THM_C5|Background
+THM_D0|Recolours all of NeOS at once
+THM_D1|The filled button, such as Open or Save
+THM_D2|The top bar and the dock
+THM_D3|Windows, menus and panels
+THM_D4|Everything you read
+THM_D5|What is behind your windows
+THM_AUTO|Follows Main
+THM_HUE|Colour
+THM_SAT|Strength
+THM_VAL|Brightness
+THM_HEX|Exact colour
+THM_READY|Ready colours
+THM_RESET|Follow Main again
+THM_FRONT|The window you are in
+THM_FRONTD|How strongly its title bar takes the main colour
+THM_BTNS|Minimise, Maximise and Close
+THM_CORNER|Round corners
+THM_SOLID|Solid windows
+THM_B0|NeOS
+THM_B1|Thin
+THM_B2|Rounds
+THM_B3|Dots
+THM_B4|Beads
+THM_B5|Gloss
+THM_B6|Glass
+THM_B7|Flat
+THM_B8|Bevel
+THM_B9|Words
+THM_B10|Arrows
+THM_SAVEH|Save what you see now
+THM_SAVE|Save
+THM_NAMEH|Name of the theme
+THM_LISTH|Your themes
+THM_LISTD|Kept in Themes in your home folder, so Backup keeps them too.
+THM_NONE|No themes yet. Give this look a name and save it.
+THM_USE|Use
+THM_EXPORT|Export
+THM_DELETE|Delete
+THM_IN1|In Downloads
+THM_IN2|On the Desktop
+THM_UNDO|Undo
+THM_NORMAL|Normal NeOS look
+THM_KEEP|Keep this look
+THM_LIVE|You see it everywhere now. Keep it, or it goes back when you leave.
+THM_KEPT|Kept. Undo still takes it back.
+THM_BACK|It is back as it was.
+THM_NOUNDO|There is nothing to undo.
+THM_DIM|That would make words hard to read, so nothing was changed.
+THM_BAD|This is not a theme NeOS can read. Nothing was changed.
+THM_SAVED|Saved in Themes.
+THM_NONAME|Give it a name first.
+THM_FULL|There is no room to save it.
+THM_OUT|Copied to the Desktop. It opens on any PC with NeOS.
+THM_ASK|Delete this theme?
+THM_YES|Delete
+THM_NO|Keep it
+THM_GONE|The theme is deleted.
+THM_ON|On now: 
+THM_PDIR|/home/neo/Themes
+THM_PHOME|/home/neo
+THM_NDIR|Themes
+THM_PDOWN|/home/neo/Downloads
+THM_PDESK|/home/neo/Desktop
+THM_EXT|.theme

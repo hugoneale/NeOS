@@ -789,3 +789,38 @@ fn mus_key win:i64 c:i64 mods:i64
     as_set(win, MUS_SHUF, 1 - as_get(win, MUS_SHUF))
   end
 endfn
+
+; what is there again when it is opened the next time (apps/keep.p): the folder, the song and how the list is played. It does not play by itself
+fn mus_kept win:i64
+  if kp_ver(1) == 0
+    ret
+  end
+  l = static MUS_LIST
+  d = kp_file(as_get(win, MUS_DIR))
+  ino = 0
+  k = as_get(win, MUS_SEL)
+  if as_get(win, MUS_CUR) >= 0
+    k = as_get(win, MUS_CUR)
+  end
+  if k < as_get(win, MUS_N)
+    ino = l.u64[k]
+  end
+  ino = kp_file(ino)
+  kp_cell(win, MUS_VOL, 0, 100)
+  kp_cell(win, MUS_REP, 0, 2)
+  kp_cell(win, MUS_SHUF, 0, 1)
+  if kp_back() == 0
+    ret
+  end
+  if d == 0
+    ret
+  end
+  as_set(win, MUS_DIR, d)
+  mus_scan(win)
+  n = as_get(win, MUS_N)
+  for i 0 n
+    if l.u64[i] == ino
+      as_set(win, MUS_SEL, i)
+    end
+  end
+endfn

@@ -171,6 +171,13 @@ const SYS_SNAP 46
 const SYS_SNAPAT 47
 const SYS_SNAPN 48
 const SYS_SNAPBACK 49
+; what the network's driver has learned (shell/smartdrv.p): bits 0 to 3: 0 nobody says, 1 it learns, 2 it is trying something, 3 learning is
+; off, 4 nothing to learn with this adapter; 4 to 7 the level in use, then a byte each: tried, kept, undone. The Terminal sets
+; SYS_LEARNGO to 1 to switch learning on, 2 off, 3 to have everything forgotten
+const SYS_LEARN 51
+const SYS_LEARNGO 52
+; the same for the sound driver (svc/smartsnd.p); its level is how much sound it keeps ready
+const SYS_LEARNSND 53
 static SYSF 512
 ; per process (16): tenths of a percent, KiB; written once a second
 static SYSP 512

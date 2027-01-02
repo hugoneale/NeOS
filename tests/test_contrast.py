@@ -160,5 +160,14 @@ with ThreadPoolExecutor(os.cpu_count()) as pool:
         fails += bad
         print('%s %s, open apps and places: lowest %.1f:1%s' % ('FAIL' if bad else 'PASS', theme[0] + (' dark' if theme[1] else ' light'), min(got.values()),
               ''.join(', %s %.1f' % x for x in low.items()) + (', a mark under a closed app' if closed > 0.2 else '')))
+# the Terminal's own styles (apps/termlook.p): every colour of writing on its ground, on a command's bar and on the line being typed
+import re
+def rgb(v): return np.array([[[v >> 16, v >> 8 & 255, v & 255]]], dtype=np.float64)
+for n, line in re.findall(r'if s == (\d)\n    ret tms_of9\(k, (.*)\)', open('apps/termlook.p').read()):
+    v = [int(x, 16) for x in line.split(', ')]; c = [x for w in v[:4] for x in (w >> 24, w & 0xffffff)] + [v[4]]
+    l = [float(lum(rgb(x)).ravel()[0]) for x in c]
+    low = min((max(l[a], l[b]) + 0.05) / (min(l[a], l[b]) + 0.05) for a in range(1, 6) for b in (0, 7, 8))
+    fails += low < FLOOR
+    print('%s style %s of the Terminal: lowest %.1f:1' % ('FAIL' if low < FLOOR else 'PASS', n, low))
 print('contrast: all passed' if not fails else f'contrast: {fails} screens failed')
 sys.exit(1 if fails else 0)

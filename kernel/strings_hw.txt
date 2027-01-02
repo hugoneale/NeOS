@@ -24,3 +24,10 @@ HW_TIMER|timer measured without the old PC timer
 HW_KEY|Press a key to go on. NeOS goes on by itself in 30 seconds.
 HW_KEYOK|key received: the keyboard works
 HW_NOKEY|no key came
+HW_AM|    AMD graphics, only read, nothing changed: 
+HW_AMMEM|    memory  
+HW_AMSCR|    screen  
+HW_AMSEC|    security
+HW_AMENG|    engine  
+HW_AMYES|    NeOS's own driver could draw on this screen: 
+HW_AMNO|    NeOS's own driver could not use it, reason 

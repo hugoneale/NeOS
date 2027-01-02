@@ -1116,6 +1116,8 @@ fn bh_hit h:i64
     bn = static BSN
     bn.u64[1] = 0
     sh_save(1)
+    ; and the tabs and windows that could have come back
+    tk_forget()
   end
   if h == 544
     sk_forget()

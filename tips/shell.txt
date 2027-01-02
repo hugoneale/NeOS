@@ -71,6 +71,10 @@ UX_TABF+1|Search tabs|Leaves only the tabs with the letters you type.
 UX_TABF+2|Brings back the tab you closed last. (Ctrl+Shift+T)
 UX_TABF+3|All tabs|Lists every tab of this window, with a search.
 UX_TGB-UX_TGB+7|Gives the group this colour.
+UX_TGI-UX_TGI+15|Gives the group this picture. Press it again to take it away.
+UX_TABV|Tabs at the side|Puts the tabs of this app in a column at the left, or back on top.
+UX_TABO|Split the window|Puts a second Terminal beside this one, or closes it again. (Ctrl+Shift+D)
+UX_TABO+1|Terminal style|Classic or new, the colours, the size of the text and the cursor.
 UX_TGB+8|Opens an empty tab in this group.
 UX_TGB+9|Takes the tabs out of the group. They stay open.
 UX_TGB+10|Gives the group a window of its own.
@@ -130,11 +134,17 @@ UX_DK+9|Makes a new, empty desktop.
 UX_PV-UX_PV+15|Brings this window to the front.
 UX_PV+40|Brings all the windows of this group back together.
 UX_X-UX_X+119|Close|Closes this window. For a desktop: its windows move to the one before it.
-; ---- the clipboard history (Super+V, shell/clips.p)
-UX_CL-UX_CL+5|Puts this text where you are typing.
-UX_CLP-UX_CLP+5|Pin|Keeps this text, also after a restart. Press again to let it go.
-UX_CLD-UX_CLD+5|Delete|Takes this text out of the history.
+; ---- the Paste History (Super+V, shell/clips.p)
+UX_CL-UX_CL+7|Puts this where you are typing. With Shift and Enter it goes in as plain text.
+UX_CLP-UX_CLP+7|Pin|Keeps this, also after a restart. Press again to let it go. (Ctrl+P)
+UX_CLD-UX_CLD+7|Delete|Takes this out of the history. (Del)
 UX_CLALL|Takes everything out of the history except what you pinned.
+UX_CLQ|Finds what you copied by the words in it. Just type.
+UX_CLG|All|Lists everything you copied lately. (Tab goes to the next kind)
+UX_CLG+1|Text|Lists only text and links.
+UX_CLG+2|Pictures|Lists only pictures and screenshots.
+UX_CLG+3|Files|Lists only files.
+UX_CLG+4|Links|Lists only addresses of web pages.
 UX_CLE|Emoji|Opens the emoji keyboard. (Super and full stop)
 ; ---- the emoji keyboard (Super and full stop, shell/emoji.p)
 UX_EM-UX_EM+53|Types this where you are typing.
@@ -149,7 +159,7 @@ UX_EMG+7|Objects
 UX_EMG+8|Symbols
 UX_EMG+9|Letters and signs|Pound, euro, letters with accents and other signs.
 UX_EMQ|Finds emoji and letters by their name. Just type.
-UX_EMC|Clipboard history|Opens what you copied lately. (Super+V)
+UX_EMC|Paste History|Opens what you copied lately. (Super+V)
 ; ---- signing in, and setting NeOS up for the first time
 == login
 UX_OK|Signs you in with the password you typed.
@@ -182,3 +192,45 @@ UX_LT+14|Attached dock|The dock fills the lower edge of the screen from side to 
 UX_LT+15|Dock always shown|The dock stays, and windows keep clear of it.
 UX_LT+16|Dock hides itself|The dock goes away. Hold the pointer against the lower edge to bring it back.
 UX_LT+17|No dock|The dock stays away until you open Start or press Super+B.
+; ---- the screenshot: the bar (shell/snip.p)
+UX_SNB|Takes the window you press, or the area you drag. (Print Screen)
+UX_SNB+1|Takes the shape you draw. What is outside it turns white.
+UX_SNB+2|Takes everything on the screen. (Enter, or Shift+Print Screen at any time)
+UX_SNB+3|Takes the same place as the last time.
+UX_SNB+4|Waits before the picture is taken, so you can open a menu first. Press again for 3, 5 or 10 seconds.
+UX_SNB+5|Chooses if the mouse pointer is in the picture.
+UX_SNB+6|Copies the number of the colour you press, such as #C43D4E.
+UX_SNB+7|Close|Goes back without a screenshot. (Esc)
+; ---- its card (shell/snipcard.p)
+UX_SNC|Your screenshot|Opens it to draw on it.
+UX_SNC+1|Lets you draw, write, cover details and crop before you share it.
+UX_SNC+2|Keeps the picture in front of your windows while you work.
+UX_SNC+3|Puts a copy in Pictures, in the folder Screenshots.
+UX_SNC+4|Delete|Takes this screenshot out of the Paste History.
+UX_SNF+1|Mark up|Opens it to draw on it.
+UX_SNF+5|Mark up|Opens it to draw on it.
+UX_SNF+9|Mark up|Opens it to draw on it.
+UX_SNF+2|Copy|Copies this picture again.
+UX_SNF+6|Copy|Copies this picture again.
+UX_SNF+10|Copy|Copies this picture again.
+UX_SNF+3|Close|Takes this picture off your screen. It stays in the Paste History.
+UX_SNF+7|Close|Takes this picture off your screen. It stays in the Paste History.
+UX_SNF+11|Close|Takes this picture off your screen. It stays in the Paste History.
+; ---- drawing on it (shell/snipmark.p)
+UX_MKT|Draws a line as you move.
+UX_MKT+1|Colours the paper and leaves the words readable.
+UX_MKT+2|Draws an arrow. Drag from where it starts to what it points at.
+UX_MKT+3|Draws a frame around something.
+UX_MKT+4|Press where the words should begin, then type. Enter ends them.
+UX_MKT+5|Puts down 1, then 2, then 3, for steps in order.
+UX_MKT+6|Hides private details under solid colour. Nobody can get them back from the copy.
+UX_MKT+7|Keeps only the part you drag.
+UX_MKC|Red|The colour of what you draw next.
+UX_MKC+1|Yellow|The colour of what you draw next.
+UX_MKC+2|Green|The colour of what you draw next.
+UX_MKC+3|Blue|The colour of what you draw next.
+UX_MKC+4|Dark|The colour of what you draw next.
+UX_MKU|Undo|Takes away what you drew last. (Ctrl+Z)
+UX_MKU+1|Redo|Brings back what you took away. (Ctrl+Y)
+UX_MKU+2|Copies the picture with your drawing. The first one stays in the Paste History.
+UX_MKU+3|Close|Goes back without a copy. Your drawing is kept until the next screenshot.

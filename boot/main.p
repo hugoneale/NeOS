@@ -2622,6 +2622,16 @@ fn neboot_main -> i64 !hw
         call sset S_XOK 1
         call gfx_size SW SH
         ok = call gpu_frame
+        ; the screen is to stand still for a screenshot: there is a frame in memory only when the card gives it (shell/snip.p)
+        g = call scg_grab
+        if ne g 0
+          if ne ok 0
+            ok = call gpu_read
+          end
+          if ne ok 0
+            call scg_frozen
+          end
+        end
         if eq ok 0
           call gpu_leave 1
           call sset S_FULL 1

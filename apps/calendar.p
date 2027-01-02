@@ -741,3 +741,27 @@ fn cal_right win:i64 hit:i64
   ctx_hit(AT_CX_NEXTM, 0, 3, 0)
   ctx_show(win)
 endfn
+
+; what is there again when it is opened the next time (apps/keep.p): the day, unless it was today, and an event that is being typed
+fn cal_kept win:i64
+  if kp_ver(1) == 0
+    ret
+  end
+  d = as_get(win, L_DAY)
+  v = d
+  if d == cal_today()
+    v = 0 - 1
+  end
+  v = kp_in(v, 0 - 1, 1000000)
+  if kp_back() != 0
+    if v >= 0
+      as_set(win, L_DAY, v)
+    end
+  end
+  b = static CLF
+  at = win * 64
+  s = slice b at 64
+  as_set(win, L_LEN, kp_bytes(s, as_get(win, L_LEN)))
+  kp_cell(win, L_REP, 0, 4)
+  kp_cell(win, L_REM, 0, 1)
+endfn

@@ -268,7 +268,8 @@ endfn
 ; 11 its rights, 12 its folder, 13 a file to open + 1 (told once), 14 how many windows there can be, 15 counts the changes to the
 ; user's files;
 ; 16.. the 64 settings, 80.. the 32 values of the look, 112.. the 32 system numbers, 144 counts the changes to the clipboard,
-; 145 its window stands at a side of the screen (a panel), 146 its app, 147 where the pointer is in it (x << 32 | y, + 1; 0 elsewhere)
+; 145 its window stands at a side of the screen (a panel), 146 its app, 147 where the pointer is in it (x << 32 | y, + 1; 0 elsewhere),
+; 148.. the values 32 to 43 of the look
 const ENV_BYTES 1280
 fn ud_env pid:i64 b:buf -> i64
   w = uw_of(pid)
@@ -295,6 +296,9 @@ fn ud_env pid:i64 b:buf -> i64
       end
     end
     f = ua_get(w, UA_FILE)
+    if se_busy(w) != 0
+      f = 0
+    end
     if f != 0
       ua_set(w, UA_FILE, 0)
       if f - 1 < VMAXINO
@@ -329,6 +333,14 @@ fn ud_env pid:i64 b:buf -> i64
       v = lk(i)
     end
     b.u64[80 + i] = v
+    ; and 32 to 43 of them from 148 on
+    if i < 12
+      v = 0 - 1
+      if 32 + i < LK_N
+        v = lk(32 + i)
+      end
+      b.u64[148 + i] = v
+    end
   end
   for i 0 32
     b.u64[112 + i] = sys_get(i)
@@ -410,6 +422,63 @@ fn ud_clip_get off:i64 o:buf -> i64
   ret n
 endfn
 
+; the second form of what was just copied (clip_form in apps/sdk.p), a piece at a time. how: what it is | the look at its start << 8
+fn ud_clip_form how:i64 off:i64 s:buf -> i64
+  c = static CLIPN
+  n = len(s)
+  if off + n > 16384
+    ret 0
+  end
+  ; a picture comes another way
+  if how & 255 == 1
+    ret 0
+  end
+  d = static CLIPR
+  for i 0 n
+    d[off + i] = s[i]
+  end
+  c.u64[1] = (how & 255) % 3
+  c.u64[2] = off + n
+  c.u64[3] = (how >> 8) & 0x1ffffffff
+  cc = static UDCC
+  cc.u64[0] = cc.u64[0] + 1
+  ret 1
+endfn
+fn ud_clip_what -> i64
+  c = static CLIPN
+  ret c.u64[1] | c.u64[2] << 8 | c.u64[3] << 24
+endfn
+fn ud_clip_form_get off:i64 o:buf -> i64
+  n = clip_rlen()
+  d = static CLIPR
+  i = 0
+  while off + i < n
+    if i >= len(o)
+      break
+    end
+    o[i] = d[off + i]
+    i += 1
+  end
+  ret n
+endfn
+; a picture from a program, as a file's bytes: only one is on its way at a time, and it comes from who has the keys
+fn ud_clip_pic_open w:i64 h:i64 -> i64
+  ret clip_pic_open(w, h)
+endfn
+fn ud_clip_pic_put s:buf
+  if cpg(2) == 2
+    clip_pic_put(s)
+  end
+endfn
+fn ud_clip_small off:i64 s:buf
+  if cpg(2) == 2
+    clip_pic_small(off, s)
+  end
+endfn
+fn ud_clip_pic_into ino:i64 -> i64
+  ret clip_pic_save(clip_pic_no(), ino)
+endfn
+
 ; ---------------------------------------------------------------- settings and the system
 ; the recorder, and 5, 6: what of the performance stands on the desktop (shell/perfbar.p). That way the Task Manager needs no right over settings
 fn ud_prf_do op:i64 a:i64 -> i64
@@ -479,16 +548,24 @@ fn ud_sys_set pid:i64 k:i64 v:i64
       end
     end
   end
-  ; a driver taken out (1) or loaded (2): the network's, plus 16 the sound card's, plus 32 USB's
+  ; a driver taken out (1) or loaded (2): the network's, plus 16 the sound card's, plus 32 USB's, plus 48 the trackpad's
   if k == SYS_MODCMD
     m = v & 15
     if m >= 1
       if m <= 2
-        if v >> 4 <= 2
+        if v >> 4 <= 3
           if v >= 0
             sys_set(k, v)
           end
         end
+      end
+    end
+  end
+  ; what drivers learn: on, off, forget (shell/smartdrv.p)
+  if k == SYS_LEARNGO
+    if v >= 1
+      if v <= 3
+        sys_set(k, v)
       end
     end
   end

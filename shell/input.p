@@ -4,7 +4,7 @@
 ;       200 left, 201 right, 202 up, 203 down, 204 F4, 208 Home, 209 Print Screen, 253 Super let go after Super+comma,
 ;       254 Alt let go after Alt+Tab, 210 Page Up, 211 Page Down, 214 End, 216 the menu key or Shift+F10. Events 5 and 6 are the right button down and up,
 ;       7 the wheel (how many turns, up counts up). A window hears of the wheel as key 212 (up) or 213 (down), the turns in
-;       bits 8 and up of mods.
+;       bits 8 and up of mods. 205 F2, 206 F3, 207 F4, 217 F6, 218 to 233 the other F keys and the ones for sound and light (shell/fkeys.p).
 const K_SUPER 255
 
 ; a quick 64-bit mix of the typed password: how accounts were stored before Argon2id
@@ -489,16 +489,6 @@ fn key_super c:i64 mods:i64 -> i64
     call tv_toggle
     ret 1
   end
-  if eq mods 9
-    if eq c 115
-      call shot_take
-      ret 1
-    end
-    if eq c 83
-      call shot_take
-      ret 1
-    end
-  end
   if eq mods 5
     ; Super+Ctrl: virtual desktops
     if eq c 100
@@ -514,6 +504,9 @@ fn key_super c:i64 mods:i64 -> i64
       ret 1
     end
     if eq c 204
+      c = 207
+    end
+    if eq c 207
       n = call wm_screen_now
       call scr_close n
       ret 1
@@ -644,11 +637,11 @@ fn key_desk c:i64 mods:i64
     ret
   end
   if eq mods 2
-    if ge c 204
-      if le c 207
-        if ne f 0
-          call wm_close f
-        end
+    ; F4: 207 from the keyboard, 204 from the simulator
+    k4 = call either c 204 207
+    if ne k4 0
+      if ne f 0
+        call wm_close f
       end
     end
     if eq c 32
@@ -775,9 +768,25 @@ endfn
 
 fn shell_key c:i64 mods:i64
   call ln_mods mods
+  ; Ctrl+Alt+Home: the look NeOS comes with, whatever a theme did (apps/themes.p)
+  if eq c 208
+    if eq mods 6
+      st = call gget G_STAGE
+      if eq st ST_DESK
+        r = call tm_normal
+        r = call lk_keep
+        ret
+      end
+    end
+  end
   call tip_keyed
   call gset G_CMODS 0
   st = call cy_key c
+  if ne st 0
+    ret
+  end
+  ; volume, play, brightness, and F1 to F12 (shell/fkeys.p)
+  st = call fk_key c mods
   if ne st 0
     ret
   end
@@ -795,11 +804,6 @@ fn shell_key c:i64 mods:i64
   st = call gget G_STAGE
   if eq c 253
     call ov_set 13 0
-    ret
-  end
-  ; Print Screen, or Super+Shift+S: a picture of the screen into Pictures/Screenshots (shell/shot.p)
-  if eq c 209
-    call shot_take
     ret
   end
   ; a game fills the screen: it gets the keys, but not the desktop's own (apps/game.p)
@@ -1351,7 +1355,10 @@ fn shell_middle x:i64 y:i64
     s = 1
   end
   if eq s 0
-    call ts_middle x y
+    k = call cy_middle x y
+    if eq k 0
+      call ts_middle x y
+    end
   end
 endfn
 
@@ -1815,6 +1822,11 @@ fn shell_event kind:i64 a:i64 b:i64
   call gset G_LASTIN t
   call rs_touch kind
   call vega_note_event
+  ; Print Screen, and everything while the screen stands still for it (shell/snip.p)
+  gw = call scg_event kind a b
+  if ne gw 0
+    ret
+  end
   if ne kind 4
     gw = call gf_win
     if ne gw 0
@@ -1859,6 +1871,7 @@ fn shell_tick
   call mo_step
   call start_anim
   call login_anim
+  call fk_tick
   call fl_poll
   call apps_tick
   call desk_tick
@@ -1866,7 +1879,10 @@ fn shell_tick
   call wm_clients
   call wm_reap
   call ts_tick
+  call se_tick
+  call cy_tick
   call tab_tick
+  call scg_tick
   call vega_tick
   call vega_reflex_tick
   call agst_tick

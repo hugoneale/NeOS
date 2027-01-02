@@ -20,7 +20,9 @@
 ;  39 smart(how, 64 words)  what the driver has learned about its device (kernel/smart.p), kept here so that it is still there when
 ;                           the process has been started again: how 0 reads it (1 when there was one), 1 writes it. One record for
 ;                           each class of device, and only for the process that holds a device of that class. The kernel does not
-;                           read it: a driver checks its own record
+;                           read it: a driver checks its own record. 2 asks whether what was written last has reached the drive
+;                           (1 yes, or this kernel keeps none there; 0 not yet; 2 no drive is open). 3 reads the record the drive
+;                           had when it was opened (1 when there was one)
 ;
 ; Ports: `in` and `out` fault in ring 3. The fault handler (udev_port) looks at the instruction and does it for the process when the
 ; port is one it was given, so driver code reads the same inside the kernel and outside it.
@@ -44,6 +46,28 @@ const SYS_SMART 39
 static SMST 4096
 static SMSC 64
 static SMSX 512
+; The drive's side (shell/smartdrv.p writes and reads the file). SMSG: 0 how it is kept: 0 in memory only, 1 on a drive that is not open
+; yet, 2 on the drive; 1 a count that goes up with every record a driver writes, 2 that count when the file was last written.
+; SMSD: the records as the drive had them, with their classes in SMSE
+static SMSG 32
+static SMSD 4096
+static SMSE 64
+
+fn smst_mode m:i64
+  g = static SMSG
+  st64 g 0 m
+endfn
+
+fn smst_gen -> i64
+  g = static SMSG
+  v = ld64 g 1
+  ret v
+endfn
+
+fn smst_kept n:i64
+  g = static SMSG
+  st64 g 2 n
+endfn
 
 ; the record of a class of device: its place, or -1; `make` takes a free place for it
 fn smst_slot cls:i64 make:i64 -> i64
@@ -86,6 +110,46 @@ endfn
 fn smst_call pid:i64 cls:i64 how:i64 va:i64 -> i64 !hw
   x = static SMSX
   b = static SMST
+  if eq how 2
+    g = static SMSG
+    m = ld64 g 0
+    if eq m 0
+      ret 1
+    end
+    if eq m 1
+      ret 2
+    end
+    n = ld64 g 1
+    k = ld64 g 2
+    if eq n k
+      ret 1
+    end
+    ret 0
+  end
+  if eq how 3
+    c = static SMSE
+    d = static SMSD
+    w = add cls 1
+    for i 0 8
+      v = ld64 c i
+      if eq v w
+        k = shl i 6
+        for j 0 64
+          kk = add k j
+          v = ld64 d kk
+          st64 x j v
+        end
+        r = call ucopy_out pid va x 512
+        if lt r 0
+          ret r
+        end
+        ; once: a driver started again later has what it made of this in the kernel's record
+        st64 c i 0
+        ret 1
+      end
+    end
+    ret 0
+  end
   if eq how 0
     i = call smst_slot cls 0
     if lt i 0
@@ -118,6 +182,10 @@ fn smst_call pid:i64 cls:i64 how:i64 va:i64 -> i64 !hw
       v = ld64 x j
       st64 b kk v
     end
+    g = static SMSG
+    n = ld64 g 1
+    n = add n 1
+    st64 g 1 n
     ret 0
   end
   ret E_INVAL
@@ -144,6 +212,8 @@ const UD_INPUT 6
 const UD_BDF 8
 const UD_P0 16
 const UD_DEVS 4
+; what UD_BDF holds for a device on an I2C bus: this much more than its row (kernel/i2crow.p)
+const UD_I2C 0x20001
 const UD_PORTS 4
 static UDV 16384
 static UDT 64
@@ -176,6 +246,10 @@ fn udev_end pid:i64 !hw
   for d 0 UD_DEVS
     k = add UD_BDF d
     b = call ud_get pid k
+    if uge b UD_I2C
+      ; not a PCI device of its own: nothing to switch off
+      b = 0
+    end
     if ne b 0
       b = sub b 1
       c = call pci_r16 b 4
@@ -415,6 +489,85 @@ fn ud_dma_at pid:i64 pages:i64 -> i64 !hw
   ret pa
 endfn
 
+; the same calls for the service that was granted class 256: trackpads and touch screens on I2C (svc/touch.p). Its devices are the rows
+; of kernel/i2crow.p, `bdf` is a row's number, and base register 0 the one page of registers of the bus controller the device is on. It
+; gets no memory the hardware could write to, no configuration space, and can move the pointer but press no key
+fn ud_i2c pid:i64 nr:i64 a1:i64 a2:i64 -> i64 !hw
+  n = call ih_count
+  if eq nr SYS_INPUT
+    b = call ud_get pid UD_BDF
+    if eq b 0
+      ret E_ACCES
+    end
+    k = sub a1 1
+    if ugt k 1
+      ret E_INVAL
+    end
+    call ud_set pid UD_INPUT 1
+    r = call input_from a1 a2
+    ret r
+  end
+  if eq nr SYS_DEVGET
+    if eq a1 -1
+      ret n
+    end
+  end
+  if uge a1 n
+    ret E_NOENT
+  end
+  if eq nr SYS_DEVGET
+    if ugt a2 IH_BDF
+      ret E_INVAL
+    end
+    r = call ih_get a1 a2
+    ret r
+  end
+  want = add a1 UD_I2C
+  slot = add a1 UD_BDF
+  if eq nr SYS_DEVCLAIM
+    for q 1 MAXPROC
+      if ne q pid
+        o = call ud_get q slot
+        if eq o want
+          ret E_BUSY
+        end
+      end
+    end
+    call ud_set pid slot want
+    ret 0
+  end
+  if eq nr SYS_DEVBAR
+    o = call ud_get pid slot
+    if ne o want
+      ret E_ACCES
+    end
+    if ne a2 0
+      ret E_INVAL
+    end
+    base = call ih_get a1 IH_BASE
+    ram = call is_ram base 4096
+    if ne ram 0
+      ret E_ACCES
+    end
+    va = mul a1 6
+    bit = shl 1 va
+    va = shl va 24
+    va = add va U_DEV_BASE
+    have = call ud_get pid UD_BARS
+    x = and have bit
+    if eq x 0
+      root = call pget pid P_PML4
+      fl = or PTE_NX 0x1e
+      fl = or fl PTE_DEV
+      call as_map root va base fl
+      have = or have bit
+      call ud_set pid UD_BARS have
+    end
+    ret va
+  end
+  ret E_ACCES
+endfn
+
 fn udev_call pid:i64 nr:i64 f:buf -> i64 !hw
   a1 = ld64 f 8
   a2 = ld64 f 9
@@ -456,6 +609,10 @@ fn udev_call pid:i64 nr:i64 f:buf -> i64 !hw
     ret E_ACCES
   end
   cls = sub cls 1
+  if eq cls 256
+    r = call ud_i2c pid nr a1 a2
+    ret r
+  end
   if eq nr SYS_DEVGET
     cnt = call pci_count
     if eq cnt 0

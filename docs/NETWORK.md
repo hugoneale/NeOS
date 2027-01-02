@@ -58,30 +58,43 @@ to a closed port refused with RST, and (virtio run) TCP server accept through a 
 ## Realtek RTL8125: written for a chip no emulator has
 
 `kernel/rtl8125.p` drives the wired chip of the first real PC (10ec:8125 revision 05, an RTL8125B; 10ec:8162 is the same chip
-under another number). Realtek does not publish the chip's documentation, so the start follows what Linux's `r8169` does for it
-(v6.6), register by register: out of the firmware's management mode, reset, the address, Realtek's PHY settings, the chip
-settings, the rings, then sender and receiver on, all speeds offered up to 2.5 Gbit. Polled, one frame sent at a time, like the
-other adapters, and like them it is one source for the kernel's own tests and for the network service (`svc/SVCS`): in the NeOS
-image it runs outside the kernel, and a fault in it restarts the service, not the PC. Left out: interrupts, link power saving (ASPM, switched off), jumbo frames, checksum and VLAN offload, the PHY
-firmware patch `rtl8125b-2.fw` (Linux runs without it too), pause frames, the RTL8125A's own PCI Express and PHY tuning.
+under another number). Realtek does not publish the chip's documentation, so the order of the start and the values of the settings
+come from OpenBSD's driver (`if_rge.c` 1.53 and `if_rgereg.h` 1.24 by Kevin Lo, ISC licence): out of the firmware's management
+mode, reset, the address, Realtek's settings for the cable side, the chip settings, the rings, then sender and receiver on, all
+speeds offered up to 2.5 Gbit. Polled, one frame sent at a time, like the other adapters, and like them it is one source for the
+kernel's own tests and for the network service (`svc/SVCS`): in the NeOS image it runs outside the kernel, and a fault in it
+restarts the service, not the PC. Left out: interrupts, link power saving (ASPM, switched off), jumbo frames, checksum and VLAN
+offload, and every other chip of the family (an RTL8125A is refused with step 6).
+
+**Licence.** Up to 0.17.0 this driver followed Linux's `r8169`, which is under the GPL. Since 0.18.0 it is written again from
+OpenBSD's driver, whose ISC licence goes together with the MIT licence. ISC asks for one thing: **its copyright and permission
+notice has to stay** in the source file, and with a disc that is handed on. It is a rewrite from another source, not a clean-room
+one: the same author had read Linux's driver before. The older version stays in the history of the repository.
+
+**The one known difference from OpenBSD** is Realtek's microcode: two patches (for the chip's small processor and for the cable
+side) in files with a licence of their own. NeOS does not carry them. OpenBSD does not start the chip without them; Linux does
+without the cable side's patch and says so in its log.
 
 **What is tested, and what is not.** QEMU has no RTL8125 and no RTL8168. `tests/qemu-rtl8125/rtl8125.c` is a stand-in for
 QEMU 8.2 written for this driver (`tests/qemu-rtl8125/build.sh <qemu source>` builds a QEMU with it). It is strict: nothing
-goes out or comes in until the driver has left the management mode, opened the receive gate, switched to the old transmit
-descriptor layout and unlocked the configuration registers before writing them, and it counts what a driver got wrong. With
+goes out or comes in until the driver has left the management mode, powered the cable side, opened the receive gate, chosen the
+32-byte descriptors in both directions and unlocked the configuration registers before writing them, and it counts what a driver
+got wrong. It is under the MIT licence. With
 `NEOS_QEMU_8125=<that qemu>`:
 
 - `tests/test_net.py rtl8125`: everything the other adapters pass (DHCP, ARP, ping, IPv6, UDP, DNS, 4 KiB over TCP), the chip
-  behind a PCI bridge, no complaint from the stand-in. Taking either of two start steps out of the driver makes it fail.
+  behind a PCI bridge, no complaint from the stand-in. Taking any of four start steps out of the driver makes it fail (tried by hand: each
+  descriptor layout, the receive gate, the firmware's mode), and so does a short message to UDP port 319 without the padding the
+  chip needs.
 - `tests/test_services.py rtl8125`: the same as a service outside the kernel, with the service crashed and ended twice and the
   driver starting the chip again each time.
 - `tests/test_realpc.py`: the whole system on the PC-like machine leases an address through it, and the start-up log shows the
   driver's own line (version, address, link, the address the router gave).
 
-The stand-in was written from the same register list as the driver. It proves the driver does what was meant: the registers,
+The stand-in was written from the same source as the driver. It proves the driver does what was meant: the registers,
 their order, the rings, the frames. **It cannot prove the real chip agrees with that list.** Not known until it runs on the PC:
 whether BAR 2 is where the registers are on this board, whether the chip leaves the firmware's mode and resets as expected,
-whether the link comes up without the PHY firmware patch, and whether frames flow. The start-up log's line is made for that
+whether the link comes up without Realtek's microcode, and whether frames flow. The start-up log's line is made for that
 first run: it names the step when the start fails.
 
 ## TLS 1.3 client (T1-T3), all in P-Type: `sha.p curve25519.p aead.p ed25519.p rng.p tls.p x509.p`

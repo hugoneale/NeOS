@@ -20,7 +20,7 @@ fn app_size a:i64 -> i64
     ret (840 << 16) | 600
   end
   if a == A_TERM
-    ret (760 << 16) | 460
+    ret (980 << 16) | 620
   end
   if a == A_CALC
     ret (760 << 16) | 640
@@ -87,6 +87,7 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
   end
   if a == A_TERM
     term_draw(win, x, y, w, h)
+    tabs_tell(win)
     ret 1
   end
   if a == A_CALC
@@ -149,6 +150,7 @@ endfn
 fn apps_hit win:i64 hit:i64 x:i64 y:i64
   a = wget(win, W_APP)
   cw_set(win)
+  se_touch(win)
   if ua_click(win, hit, x, y) != 0
     ret
   end
@@ -205,12 +207,21 @@ endfn
 ; and the apps in folders have such areas
 fn apps_drag win:i64 hit:i64 x:i64 y:i64
   cw_set(win)
+  se_touch(win)
   if ua_click(win, hit, x, y) != 0
     ret
   end
   tabs_own(win, wget(win, W_APP))
   if wget(win, W_APP) == A_IMG
     view_click(win, hit, x, y)
+    ret
+  end
+  if wget(win, W_APP) == A_NOTE
+    nt_held(win, hit, x, y)
+    ret
+  end
+  if wget(win, W_APP) == A_EDIT
+    edit_click(win, hit, x, y)
     ret
   end
   if wget(win, W_APP) == A_TERM
@@ -232,10 +243,13 @@ fn apps_carry win:i64 id:i64
   end
   if wget(win, W_APP) == A_FILES
     files_drag(win, id)
+    ret
   end
+  r = pkg_carry(win, id, wget(win, W_APP))
 endfn
 fn apps_drop win:i64 id:i64 mods:i64
   cw_set(win)
+  se_touch(win)
   if ua_drop(win, id, mods) != 0
     ret
   end
@@ -314,6 +328,7 @@ fn apps_key win:i64 c:i64 mods:i64
   a = wget(win, W_APP)
   cw_set(win)
   ln_mods(mods)
+  se_touch(win)
   if ua_key(win, c, mods) != 0
     ret
   end
@@ -328,7 +343,7 @@ fn apps_key win:i64 c:i64 mods:i64
     edit_key(win, c, mods)
   end
   if a == A_TERM
-    nsh_key(win, c, mods)
+    term_keys(win, c, mods)
   end
   if a == A_CALC
     calc_key(win, c, mods)
@@ -384,7 +399,7 @@ fn apps_tick
         edit_tick(win)
       end
       if a == A_TERM
-        term_tick(win)
+        term_ticks(win)
       end
       if a == A_TASK
         task_tick(win)
@@ -553,10 +568,16 @@ fn apps_may_close win:i64 -> i64
   ret 1
 endfn
 
-; a window with unsaved work, or 0
+; a window with unsaved work that would be gone after a restart, or 0
 fn apps_unsaved -> i64
   for win 1 WMAXW
-    if wget(win, W_USED) != 0
+    k = wget(win, W_USED)
+    if k != 0
+      if se_safe(win) != 0
+        k = 0
+      end
+    end
+    if k != 0
       if ua_get(win, UA_ST) == US_RUN
         if ua_get(win, UA_DIRTY) != 0
           ret win
@@ -579,6 +600,7 @@ endfn
 ; a window is closing
 fn apps_closed win:i64
   fop_closed(win)
+  se_gone(win)
   ts_closed(win)
   tabs_left(win)
   ua_closed(win)
@@ -596,7 +618,9 @@ fn app_open_file a:i64 ino:i64
   if id == 0
     ; opening an app to show a file is one step of the user's work, the file's (apps/traces.p)
     tr_hush(1)
+    sev_set(12, 1)
     id = wm_open(a)
+    sev_set(12, 0)
     tr_hush(0)
   else
     wm_restore(id)
@@ -605,11 +629,13 @@ fn app_open_file a:i64 ino:i64
     ret
   end
   wm_raise(id)
+  se_aside(id)
   apps_load(id, a, ino)
   tr_step(1, a, ino)
 endfn
 
 fn apps_load win:i64 a:i64 ino:i64
+  se_touch(win)
   ; a program is told with the next state it fetches
   if ua_get(win, UA_ST) != US_NONE
     ua_set(win, UA_FILE, ino + 1)
@@ -737,6 +763,12 @@ endfn
 fn tk_took win:i64 t:i64
   ts_took(win, t)
 endfn
+fn tk_ask win:i64 s:i64 -> i64
+  ret se_last(win, s)
+endfn
+fn tk_paper win:i64 v:i64
+  ts_paper(win, v)
+endfn
 fn tk_vert win:i64 m:i64 -> i64
   ret ts_vert(win, m)
 endfn
@@ -786,6 +818,14 @@ fn apps_tab win:i64 op:i64 s:i64 t:i64
     tabs_ev(win, op, s, t)
     ret
   end
+  if a == A_TERM
+    term_tab(win, op, s, t)
+    ret
+  end
+  if se_keeps(a) != 0
+    kp_ev(win, op, s, t)
+    ret
+  end
   ; an app that is not here: there is nothing in its tabs
   if op == 5
     ts_took(win, t)
@@ -802,6 +842,59 @@ fn apps_tab win:i64 op:i64 s:i64 t:i64
   if op == 6
     ts_given(win, t, 0)
   end
+  if op == 10
+    ts_given(win, t, 0)
+  end
+endfn
+; an app without tabs names what it keeps (apps/keep.p)
+fn kp_app win:i64
+  a = wget(win, W_APP)
+  if a == A_CALC
+    calc_kept(win)
+    ret
+  end
+  if a == A_NOTE
+    nt_kept(win)
+    ret
+  end
+  if a == A_CAL
+    cal_kept(win)
+    ret
+  end
+  if a == A_IMG
+    view_kept(win)
+    ret
+  end
+  if pkg_kept(win, a) == 0
+    kp_none()
+  end
+endfn
+; what of it is kept, and where files are named in it (apps/tabs.p)
+fn ap_keep win:i64 b:buf -> i64
+  a = wget(win, W_APP)
+  if a == A_EDIT
+    ret edit_keep(win, b)
+  end
+  if a == A_FILES
+    ret files_keep(win, b)
+  end
+  if a == A_TERM
+    ret term_keep(win, b)
+  end
+  ret len(b)
+endfn
+fn ap_file win:i64 b:buf k:i64 -> i64
+  a = wget(win, W_APP)
+  if a == A_EDIT
+    ret edit_file(b, k)
+  end
+  if a == A_FILES
+    ret files_file(b, k)
+  end
+  if a == A_TERM
+    ret term_file(b, k)
+  end
+  ret 0 - 1
 endfn
 fn ap_pack win:i64 o:buf -> i64
   a = wget(win, W_APP)
@@ -813,6 +906,9 @@ fn ap_pack win:i64 o:buf -> i64
   end
   if a == A_SET
     ret set_pack(win, o)
+  end
+  if a == A_TERM
+    ret term_pack(win, o)
   end
   ret 0
 endfn
@@ -827,6 +923,9 @@ fn ap_unpack win:i64 s:buf
   if a == A_SET
     set_unpack(win, s)
   end
+  if a == A_TERM
+    term_unpack(win, s)
+  end
 endfn
 fn ap_fresh win:i64
   a = wget(win, W_APP)
@@ -839,6 +938,9 @@ fn ap_fresh win:i64
   if a == A_SET
     set_fresh(win)
   end
+  if a == A_TERM
+    term_fresh(win)
+  end
 endfn
 fn ap_tell win:i64 o:buf -> i64
   a = wget(win, W_APP)
@@ -850,6 +952,9 @@ fn ap_tell win:i64 o:buf -> i64
   end
   if a == A_SET
     ret set_tabname(win, o)
+  end
+  if a == A_TERM
+    ret term_tabname(win, o)
   end
   ret 0
 endfn

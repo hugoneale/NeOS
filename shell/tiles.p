@@ -1279,8 +1279,8 @@ fn tile_plain g:i64 x:i64 y:i64 s:i64 col:i64
   ic_l(9, 6, 19, 4)
 endfn
 fn tl_mus size:i64 x:i64 y:i64 w:i64 h:i64
-  dark = 0x3a0f1a
-  low = 0x25070f
+  dark = lc_tint(0x3a0f1a)
+  low = lc_tint(0x25070f)
   if ss_get(S_DARK) != 0
     dark = lc_tint(0x2b2826)
     low = lc_tint(0x1d1b1a)
@@ -1332,8 +1332,8 @@ fn tl_mus size:i64 x:i64 y:i64 w:i64 h:i64
   end
   if size == TL_L
     tl_cover(x, y, w, h - 150, 96)
-    rrect(x, y + h - 168, w, 18, pk(0, 0x2e0b14, 256))
-    rrect(x, y + h - 150, w, 134, pk(0, 0x2e0b14, 256))
+    rrect(x, y + h - 168, w, 18, pk(0, lc_tint(0x2e0b14), 256))
+    rrect(x, y + h - 150, w, 134, pk(0, lc_tint(0x2e0b14), 256))
     ty = y + h - 146
   end
   if size == TL_M
@@ -1341,10 +1341,10 @@ fn tl_mus size:i64 x:i64 y:i64 w:i64 h:i64
   end
   if id == 0
     tl_k(F_BTN, tx, ty, AT_TL_SILENT, fit(tw, 0xffffff))
-    tl_k(F_SMALL, tx, ty + 24, AT_TL_SILENT2, fit(tw, 0xe6c3ca))
+    tl_k(F_SMALL, tx, ty + 24, AT_TL_SILENT2, fit(tw, lc_tint(0xe6c3ca)))
   else
     dtf(F_BTN, tx, ty, title, fit(tw, 0xffffff))
-    dtf(F_SMALL, tx, ty + 24, by, fit(tw, 0xe6c3ca))
+    dtf(F_SMALL, tx, ty + 24, by, fit(tw, lc_tint(0xe6c3ca)))
   end
   by1 = y + h - 56
   if size == TL_M
@@ -2028,7 +2028,9 @@ fn tl_clk size:i64 x:i64 y:i64 w:i64 h:i64
     c = lc_tint(0x3a3230)
     tl_card(x, y, w, h, mix(c, 0xffffff, 14), c)
   else
-    tl_tinted(x, y, w, h, PU_ROSE)
+    ; its paper follows the look (apps/alive.p)
+    c = pu_tint(PU_ROSE)
+    tl_card(x, y, w, h, lc_tint(mix(c, 0xffffff, 60)), lc_tint(mix(c, pu_bar(PU_ROSE), 24)))
   end
   r = h * 41 / 100
   if size == TL_L

@@ -78,6 +78,9 @@ fn vt_bit a:i64 -> i64
   if a == A_BROWSER
     ret 6
   end
+  if a == A_TERM
+    ret 8
+  end
   ret 0
 endfn
 ; a new window of app a has its tabs where they were put last
@@ -503,7 +506,7 @@ fn vt_tab w:i64 s:i64 x:i64 y:i64 up:i64
   end
   f = tt(w, s, TT_FLAG)
   hot = tw(w, TW_HOT)
-  bg = tc_row()
+  bg = tc_side()
   ink = mix(th_ink(), th_muted(), 150)
   lit = 0
   if hot == HT_TAB + s
@@ -582,6 +585,10 @@ fn vt_tab w:i64 s:i64 x:i64 y:i64 up:i64
     room -= 22
     ic(11, e - close * 22 + 4, cy - 7, 14, th_acc_text())
   end
+  if f & (TF_DONE | TF_BAD) != 0
+    room -= 18
+    rrect(x + 38 + room + 5, cy - 4, 8, 8, pk(4, tbr_dot(f), 256))
+  end
   if f & TF_DIRTY != 0
     if hot != HT_X + s
       if close == 0
@@ -652,6 +659,10 @@ fn vt_group w:i64 g:i64 x:i64 y:i64
     end
     ; its first letter, or how many are folded away
     rrect(x + 14, y + 4, 30, 20, pk(6, pu_tint(col), 256))
+    if tgr(w, g, 12) != 0
+      ic(tg_pic(tgr(w, g, 12)), x + 21, y + 6, 16, pu_ink(col))
+      ret
+    end
     if n != 0
       n = 1
       while n < tgr(w, g, 3)
@@ -671,13 +682,25 @@ fn vt_group w:i64 g:i64 x:i64 y:i64
     rrect(x + 18, y + 2, TV_W - 28, 34, pk(9, th_ink(), 16))
   end
   v = 24
+  pic = 0
+  if tgr(w, g, 12) != 0
+    pic = 20
+  end
   if n != 0
     s = slice t at n
-    v = imin(tbuf_w(F_SMALL, s) + 18, 150)
-    rrect(x + 21, y + 7, v, 23, pk(7, pu_tint(col), 256))
-    r = dtf(F_SMALL, x + 30, y + 9, s, fit(v - 14, pu_ink(col)))
+    v = imin(tbuf_w(F_SMALL, s) + 18 + pic, 150)
   else
-    rrect(x + 21, y + 7, v, 23, pk(7, pu_tint(col), 256))
+    v = 24 + pic / 2
+  end
+  rrect(x + 21, y + 7, v, 23, pk(7, pu_tint(col), 256))
+  if pic != 0
+    ic(tg_pic(tgr(w, g, 12)), x + 29, y + 10, 16, pu_ink(col))
+  end
+  if n != 0
+    s = slice t at n
+    r = dtf(F_SMALL, x + 30 + pic, y + 9, s, fit(v - 14 - pic, pu_ink(col)))
+  end
+  if n + pic == 0
     rrect(x + 29, y + 14, 8, 8, pk(4, pu_ink(col), 256))
   end
   b = static TVM
@@ -740,7 +763,7 @@ fn vt_head w:i64 x:i64 y:i64
       vt_btn(w, HT_FOLD, x + 13, y + TITLEH + 4, 76)
     else
       ; no room to open it
-      ic(76, x + 21, y + TITLEH + 12, 16, mix(tc_row(), th_muted(), 110))
+      ic(76, x + 21, y + TITLEH + 12, 16, mix(tc_side(), th_muted(), 110))
     end
     vt_btn(w, HT_PLUS, x + 13, y + TITLEH + 40, 83)
     rrect(x + 14, y + TITLEH + 78, 30, 1, pk(0, th_ink(), 40))
@@ -751,14 +774,14 @@ endfn
 fn vt_ends w:i64 x:i64 y:i64 ww:i64 h:i64
   m = vt(w)
   side = ts_side(w)
-  c = tc_row()
+  c = tc_side()
   act = tw(w, TW_ACT)
   ; the head and the foot lie over a list that is rolled
   top = vt_top(m)
   rrect(x + 1, y + TITLEH, side - 1, top - TITLEH - 2, pk(0, c, 256))
   fy = y + h - TV_FOOT
   rrect(x + 1, fy, side - 1, TV_FOOT - 18, pk(0, c, 256))
-  rrect(x + 1, fy + 4, side - 1, TV_FOOT - 5, pk(13, c, 256))
+  rrect(x + 1, fy + 4, side - 1, TV_FOOT - 5, pk(imax(th_wr() - 1, 0), c, 256))
   rrect(x + side - 20, y + h - 21, 20, 20, pk(0, c, 256))
   if tw(w, TW_PLUST) - tbr_start(w) > tbr_room(w) * 256
     rrect(x + 12, fy, side - 24, 1, pk(0, th_ink(), 34))
@@ -767,9 +790,10 @@ fn vt_ends w:i64 x:i64 y:i64 ww:i64 h:i64
   if act >= 0
     if tt(w, act, TT_USED) != 0
       vt_pic(w, act, x + 8 + wt_left(w), y + 13, th_ink())
-      tbr_name(w, act, x + 36 + wt_left(w), y + 11, ww - 36 - wt_left(w) - wt_right(w) - 20, th_ink() | c << 24)
+      tbr_name(w, act, x + 36 + wt_left(w), y + 11, ww - 36 - wt_left(w) - wt_right(w) - ts_vbtn(w) - ts_own(w) - 20, wl_read(th_ink(), tc_row()) | tc_row() << 24)
     end
   end
+  ts_owndraw(w, x + ww, y)
   vt_head(w, x, y)
   ; the tab closed last can come back
   col = th_muted()
@@ -824,10 +848,12 @@ fn vt_draw w:i64 x:i64 y:i64 ww:i64 h:i64
   m = vt(w)
   side = ts_side(w)
   c = tc_row()
-  rrect(x + 1, y + 1, ww - 2, 40, pk(13, c, 256))
+  wl_set(0, c + 1)
+  rrect(x + 1, y + 1, ww - 2, 40, pk(imax(th_wr() - 1, 0), c, 256))
   rrect(x + 1, y + 20, ww - 2, TITLEH - 20, pk(0, c, 256))
+  c = tc_side()
   rrect(x + 1, y + TITLEH, side - 1, h - TITLEH - 20, pk(0, c, 256))
-  rrect(x + 1, y + h - 40, side - 1, 39, pk(13, c, 256))
+  rrect(x + 1, y + h - 40, side - 1, 39, pk(imax(th_wr() - 1, 0), c, 256))
   rrect(x + side - 20, y + h - 21, 20, 20, pk(0, c, 256))
   n = tw(w, TW_CNT)
   act = tw(w, TW_ACT)
@@ -869,6 +895,18 @@ fn vt_draw w:i64 x:i64 y:i64 ww:i64 h:i64
 endfn
 ; the buttons only the column has
 fn vt_press w:i64 k:i64
+  if k - HT_OWN u< 2
+    ts_send(w, 7 + k - HT_OWN, 0, 0)
+    ret
+  end
+  if k == HT_VERT
+    m = 1
+    if tw(w, TW_VERT) != 0
+      m = 0
+    end
+    r = ts_vert(w, m)
+    ret
+  end
   if k == HT_LIST
     ts_bopen(w, VT_ALL)
     td_set(TD_FLEN, 0)

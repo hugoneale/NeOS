@@ -254,6 +254,21 @@ fn tb_tell
   tk_say(0, tb(TB_CUR), f, o)
 endfn
 
+; which of the fields with something typed into them (the rows of WFX) are for a password, a bit each, for each tab that is put aside
+static TBP 256
+fn tb_secret -> i64
+  r = 0
+  k = wmin(wg(G_FVN), 64)
+  for i 0 k
+    n = wv_get(i, 0)
+    if nd(n, N_TAG) == TG_INPUT
+      if na_word(n, HA_TYPE) == KW_PASSWORD
+        r = r | 1 << i
+      end
+    end
+  end
+  ret r
+endfn
 ; the tab that is shown is put aside
 fn tb_leave
   s = tb(TB_CUR)
@@ -261,6 +276,8 @@ fn tb_leave
     ret
   end
   tb_set(TB_CUR, 0 - 1)
+  sec = static TBP
+  sec.u64[s] = tb_secret()
   pw_free()
   bg_set(B_XLOAD, 0)
   bg_set(B_PEND, 0)
@@ -365,7 +382,9 @@ fn tb_enter s:i64
     br_send()
     ret
   end
+  y = wmax(bg(B_SY), bg(B_BACKY))
   br_again(0)
+  bg_set(B_BACKY, y)
 endfn
 
 fn tb_show s:i64
@@ -454,6 +473,7 @@ endfn
 const TZ_MARK 0x3142415442574e
 const TZ_MAX 3145728
 const TZ_PAGE 1572864
+const TZ_SMALL 131072
 static TZB 3145728
 ; 0 where it is written or read, 1 1: there was no room, 2 its end
 static TZW 24
@@ -529,7 +549,8 @@ fn tz_get a:buf i:i64 e:i64
   end
   w.u64[0] = o
 endfn
-; tab s, which is put aside, into TZB: its bytes, 0 when it has no room. page 0: without the page, which is asked for again
+; tab s, which is put aside, into TZB: its bytes, 0 when it has no room. page 0: without the page, which is asked for again; 1 with it and
+; the cookies of its jar; 2 with the page when it is a small one, and no cookies
 fn tz_make s:i64 page:i64 -> i64
   z = static TZB
   w = static TZW
@@ -544,7 +565,7 @@ fn tz_make s:i64 page:i64 -> i64
   end
   c = static CJ
   nc = 0
-  if page != 0
+  if page == 1
     j = tb_priv(s)
     for i 0 CJ_N
       if cj(i, 0) != 0
@@ -566,10 +587,14 @@ fn tz_make s:i64 page:i64 -> i64
   n = 0
   m = 0
   o = w.u64[0] * 8
-  if page & ti(s, 7) != 0
+  if (wmin(page, 1) & ti(s, 7)) != 0
     n = ti(s, 2)
     m = ti(s, 3)
-    if n + m > wmin(TZ_PAGE, TZ_MAX - o)
+    top = TZ_PAGE
+    if page == 2
+      top = TZ_SMALL
+    end
+    if n + m > wmin(top, TZ_MAX - o)
       n = 0 - 1
       m = 0
     end
@@ -594,6 +619,109 @@ fn tz_make s:i64 page:i64 -> i64
     z[o + i] = b[a + i]
   end
   ret o + n
+endfn
+; tab s into TZB as the desktop keeps it, for when it or the machine has been closed: what was typed into a field for a password is left
+; out, and so are the cookies, which have a place of their own (apps/webkeep.p). The tab stays as it is, also the one that shows. Its
+; bytes, 0 when there is nothing to keep: a private tab, or one that has only the browser's own first page
+static TZS 34816
+fn tz_keep s:i64 -> i64
+  if ti(s, 0) == 0
+    ret 0
+  end
+  if tb_priv(s) != 0
+    ret 0
+  end
+  sec = static TBP
+  x = static TBX
+  o = s * TB_W / 8
+  cur = 0
+  if s == tb(TB_CUR)
+    cur = 1
+    sec.u64[s] = tb_secret()
+    tb_move(s, 0)
+    x.u64[o + B_XLOAD] = 0
+    x.u64[o + B_PEND] = 0
+    st = bg(B_STATE)
+    n = wg(G_SRCN)
+    m = wg(G_XEND)
+    at = tb(TB_USED)
+    ok = 1
+    if pj(0) != 0
+      ok = 0
+    end
+    if st != BS_PAGE
+      ok = 0
+    end
+    if n + m > wmin(TZ_SMALL, TBA_MAX - at)
+      ok = 0
+    end
+    if ok != 0
+      a = static TBA
+      w = static WSRC
+      for i 0 n
+        a[at + i] = w[i]
+      end
+      c = static WXS
+      for i 0 m
+        a[at + n + i] = c[i]
+      end
+      ti_set(s, 1, at)
+      ti_set(s, 2, n)
+      ti_set(s, 3, m)
+      ti_set(s, 4, wg(G_XSN))
+      ti_set(s, 5, wg(G_FVN) | (wg(G_FVT) << 32))
+      ti_set(s, 6, wg(G_FOCUSN))
+      ti_set(s, 7, 1)
+      tb_set(TB_USED, at + n + m)
+    end
+  end
+  r = 0
+  st = x.u64[o + B_STATE]
+  if st != BS_START
+    r = 1
+  end
+  if x.u64[o + B_HN] != 0
+    r = 1
+  end
+  if r != 0
+    ; the rows and the texts of the fields, as tb_move lays them: behind BR, BRF and WXR
+    f = o + (512 + 256 + 512) / 8
+    k = static TZS
+    for i 0 4352
+      k.u64[i] = x.u64[f + i]
+    end
+    for i 0 64
+      if (sec.u64[s] >> i) & 1 != 0
+        at = f * 8 + x.u64[f + 4096 + i * 4 + 2]
+        e = x.u64[f + 4096 + i * 4 + 1]
+        if at + e <= (f + 4096) * 8
+          for j 0 e
+            x[at + j] = 0
+          end
+        end
+        x.u64[f + 4096 + i * 4 + 1] = 0
+      end
+    end
+    r = tz_make(s, 2)
+    for i 0 4352
+      x.u64[f + i] = k.u64[i]
+    end
+  end
+  if cur != 0
+    if ti(s, 7) != 0
+      tb_drop(s)
+    end
+  end
+  ret r
+endfn
+; the browser is about to end by itself: what is new in its tabs goes to the desktop first
+fn tb_bye
+  for s 0 TB_N
+    t = tk_ask(0, s)
+    if t >= 0
+      tb_ev(10, s, t)
+    end
+  end
 endfn
 ; and back into slot s; k bytes came. 0 when it is not a tab
 fn tz_open s:i64 k:i64 -> i64
@@ -620,6 +748,9 @@ fn tz_open s:i64 k:i64 -> i64
     ret 0
   end
   ti_set(s, 0, 1)
+  ; nobody said which of its fields are for passwords: none of them is kept until it has been shown
+  sec = static TBP
+  sec.u64[s] = 0 - 1
   nc = z.u64[7]
   for i 0 nc
     q = static TZC
@@ -735,12 +866,23 @@ fn tz_give t:i64 n:i64 -> i64
   tk_given(0, t, n)
   ret 1
 endfn
-; what the desktop wants done with slot s (shell/tabs.p): 1 show, 2 close, 3 new, 4 hand over, 5 take, 6 hand over a copy
+; what the desktop wants done with slot s (shell/tabs.p): 1 show, 2 close, 3 new, 4 hand over, 5 take, 6 hand over a copy, 10 a copy to keep
 fn tb_ev op:i64 s:i64 t:i64
   if s u>= TB_N
     ret
   end
   cur = tb(TB_CUR)
+  if op == 10
+    n = tz_keep(s)
+    if n == 0
+      tk_given(0, t, 0)
+    else
+      if tz_give(t, n) == 0
+        tk_given(0, t, 0 - 1)
+      end
+    end
+    ret
+  end
   if op == 1
     tb_show(s)
   end
@@ -797,12 +939,8 @@ fn tb_ev op:i64 s:i64 t:i64
   end
   if op == 2
     if t >= 0
-      ; a closed tab can come back, from its address. Of a private one nothing is kept
-      n = 0
-      if tb_priv(s) == 0
-        n = tz_make(s, 0)
-      end
-      if tz_give(t, n) == 0
+      ; a closed tab can come back. Of a private one nothing is kept
+      if tz_give(t, tz_keep(s)) == 0
         tk_given(0, t, 0)
       end
     end

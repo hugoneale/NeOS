@@ -245,7 +245,7 @@ TERM_H27|sound  Play the NeOS chime
 TERM_H28|devices  Paired devices. devices help lists what else it can do
 TERM_H29|fetch <https address>  Get a page. Alone it says what came of it
 TERM_H30|services  The services that run beside the kernel
-TERM_H31|modules  The parts NeOS can load and take out
+TERM_H31|modules [learned]  The parts NeOS can load and take out, and what they learned
 TERM_H32|free  How much of the drive is used
 TERM_H33|uptime  How long NeOS has been running
 TERM_H34|tpm [on]  Tie the drive to this PC
@@ -452,6 +452,8 @@ ST_CHANGE|Change
 ST_SHOW|Show
 PROG_DEAD|This app stopped because of an error
 PROG_DEAD2|Nothing else was affected. A report is in the Reports folder.
+PROG_ROOM|Not enough memory to open this app
+PROG_ROOM2|Close another app, then open this one again.
 PROG_AGAIN|Open again
 PROG_CLOSE|Close
 PROG_OPENING|Opening...
@@ -1189,6 +1191,32 @@ WEB_R6|Only https addresses are fetched. A page that cannot be checked is not sh
 T_C_SERVICES|services
 T_C_MODULES|modules
 MOD_NONE|No driver is a module here.
+LRN_NONE|No driver that learns is running.
+LRN_ON|The network driver learns: now and then it tries another setting and keeps it only when it works better.
+LRN_TRY|The network driver is trying another setting right now.
+LRN_OFF|Learning is off. The drivers keep what they have and try nothing.
+LRN_FIX|The network driver for this adapter has nothing to learn: its settings are fixed.
+LRN_USE|Setting in use: 
+LRN_L0|1 frame at a time, the standard
+LRN_L1|2 frames at a time
+LRN_L2|4 frames at a time
+LRN_L3|8 frames at a time
+LRN_SON|The sound driver learns: where sound breaks up it keeps more ready. Where it plays cleanly it tries nothing.
+LRN_STRY|The sound driver is trying to keep more ready right now.
+LRN_SUSE|Sound kept ready: 
+LRN_S0|about 140 ms, the standard
+LRN_S1|about 185 ms
+LRN_S2|about 230 ms
+LRN_S3|about 280 ms
+LRN_T| tried, 
+LRN_K| kept, 
+LRN_U| undone
+LRN_HOW|`modules learned off` stops the trying, `modules learned on` allows it again, `modules learned forget` starts afresh.
+LRN_GOON|Learning is on.
+LRN_GOOFF|Learning is off. What was learned stays in use.
+LRN_GOFORGET|Forgotten. The drivers are back on their standard settings.
+ST_FORGET|Forget
+LRN_FIXED|Fixed for this adapter
 MOD_IN|network  loaded. `modules out` takes it out while NeOS runs.
 MOD_OUT|network  out. `modules in` loads it again.
 MOD_NODEV|network  out: this PC has no network adapter, so its driver was not loaded.
@@ -1204,6 +1232,10 @@ MODU_OUT|usb      out. `modules in usb` loads it again.
 MODU_NODEV|usb      out: this PC has no USB controller NeOS can drive, so the driver was not loaded.
 MODU_GOOUT|Taking the USB driver out. Nothing is restarted.
 MODU_GOIN|Loading the USB driver.
+MODT_IN|touch    loaded. `modules out touch` takes it out while NeOS runs: the laptop's trackpad and touch screen stop until it is loaded again.
+MODT_OUT|touch    out. `modules in touch` loads it again.
+MODT_GOOUT|Taking the driver of the trackpad and the touch screen out. Nothing is restarted.
+MODT_GOIN|Loading the driver of the trackpad and the touch screen.
 MODU_HELD|usb      loaded, and it stays: NeOS is running from a USB drive.
 SVC_URUN|usb      running in its own process. Started again after ending: 
 SVC_UDOWN|usb      left down: it ended five times within a minute. Times it was started again: 
@@ -1574,6 +1606,50 @@ SHOT_DIR|Screenshots
 SHOT_NAME|Screenshot
 NT_SHOT|Screenshot saved in Pictures
 NT_NOSHOT|The screenshot could not be saved
+SN_AREA|Window or area
+SN_HAND|Freehand
+SN_ALL|Whole screen
+SN_AGAIN|Same area again
+SN_NOW|No delay
+SN_D3|3 seconds
+SN_D5|5 seconds
+SN_D10|10 seconds
+SN_PTR0|Pointer off
+SN_PTR1|Pointer on
+SN_PICK|Pick a colour
+SN_H_AREA|Press a window, or drag an area. [Enter] takes the whole screen
+SN_H_HAND|Draw around what you want. [Enter] takes the whole screen
+SN_H_PICK|Press a colour to copy its number. [Esc] goes back
+SN_H_DRAG|Let go to copy it. [Space] moves the area [Esc] starts again
+SN_H_DRAW|Let go to copy it. [Esc] starts again
+SN_H_MOVE|The area moves with the pointer. [Space] goes back to its size
+SN_PRESS|Press to copy
+SN_MARK|Mark up
+SN_KEEP|Keep on top
+SN_SAVE|Save
+SN_SAID|Copied
+SN_SAID1|It is in your Paste History. Super+V shows it
+SN_SAID2|Saved in Pictures
+SN_SAID3|In the folder Screenshots
+SN_SAID4|It could not be saved
+SN_SAID5|The drive may be full. It is still copied
+SN_SAID6|It could not be copied
+SN_SAID7|There is no room left. Save puts it in Pictures
+SN_SAID8|There is no room on top
+SN_SAID9|Close another picture first. It is still copied
+SN_WAIT|until the screenshot. Esc stops it
+SN_PICKED|is copied
+SN_NOROOM|There is not enough free memory for a screenshot
+SN_TITLE|Screenshot
+MK_PEN|Pen
+MK_LIGHT|Highlighter
+MK_ARROW|Arrow
+MK_BOX|Box
+MK_TEXT|Text
+MK_NUM|Number
+MK_COVER|Cover
+MK_CROP|Crop
+MK_COPY|Copy
 # circuits and the Coordinator (apps/taskmgr.p Circuits tab, the Terminal's `circuit` and `ask`)
 TM_CIRCUITS|Circuits
 CI_ASK|Ask
@@ -1681,11 +1757,36 @@ CX_IN|Larger
 CX_OUT|Smaller
 CX_FIT|Fit the window
 CX_CTRL|Ctrl+
-CL_TITLE|Clipboard history
+CL_TITLE|Paste History
+CL_FIND|Type to search
+CL_G_ALL|All
+CL_G_TEXT|Text
+CL_G_PICS|Pictures
+CL_G_FILES|Files
+CL_G_LINKS|Links
+CL_K_TEXT|Text
+CL_K_STYLE|Styled text
+CL_K_LINK|Link
+CL_K_FILES|Files
+CL_FROM| from 
+CL_PINNED|pinned
+CL_NOW|just now
+CL_MIN| min ago
+CL_HOUR| h ago
+CL_DAY| d ago
+CL_SHOT|Screenshot
+CL_PICT|Picture
+CL_H1|Enter
+CL_H2|Paste
+CL_H3|Shift+Enter
+CL_H4|Plain text
+CL_H5|Del
+CL_H6|Remove
 CL_CLEAR|Clear all
 CL_NONE|Nothing copied yet
-CL_HOW|What you copy with Ctrl+C is listed here.
+CL_HOW|What you copy is listed here.
 CL_BLANK|Only spaces
+CL_PUT|Put a copy here
 EM_FIND|Search emoji and letters
 EM_NONE|Nothing found
 EM_FRESH|The ones you use appear here
@@ -2361,3 +2462,82 @@ TM_POTH|Other
 RS_IN|, 
 RS_USE| in use
 RS_DONE|Done
+TST_FILE|terminal.txt
+TST_K0|style
+TST_K1|classic
+TST_K2|text_size
+TST_K3|see_through
+TST_K4|cursor
+TST_K5|cursor_classic
+TST_OWN|own
+TST_DRAFT|draft
+TST_C0|background
+TST_C1|text
+TST_C2|quiet
+TST_C3|folders
+TST_C4|commands
+TST_C5|errors
+TST_C6|accent
+TST_C7|bar
+TST_C8|field
+TST_HOST|neo@neos:
+TST_TITLE|Terminal style
+TST_NEW|New
+TST_NEW1|Classic
+TST_COLOURS|Colours
+TST_S0|Follow theme
+TST_S1|Charcoal
+TST_S2|Classic black
+TST_S3|Green screen
+TST_S4|Amber
+TST_S5|Deep blue
+TST_S6|Paper
+TST_S7|High contrast
+TST_S8|My style 1
+TST_S9|My style 2
+TST_S10|My style 3
+TST_S11|My style 4
+TST_S12|Your colours
+TST_SIZE|Text size
+TST_SEE|See-through
+TST_CURSOR|Cursor
+TST_CU0|Line
+TST_CU1|Block
+TST_CU2|Underline
+TST_CHANGE|Change colours
+TST_SAVE|Save as my style
+TST_DEL|Delete this style
+TST_BACK|Done
+TST_FULL|Four styles are kept. Delete one first
+TST_W0|Background
+TST_W1|Text
+TST_W2|Quiet text
+TST_W3|Folders
+TST_W4|Commands
+TST_W5|Errors
+TST_W6|Accent
+TST_W7|Bars
+TST_W8|Typing line
+TST_HUE0|Hue
+TST_HUE1|Strength
+TST_HUE2|Light
+TST_POOR|This is hard to read on the background
+TST_M0|~$
+TST_M1|Documents
+TST_M2|ls
+TST_M3|open
+TST_M4|ls
+CX_SPLIT|Split the window
+CX_ONE|Back to one Terminal
+CX_CLASSIC|Classic view
+CX_MODERN|New view
+CX_STYLE|Terminal style
+WB_CLOSE|Close
+WB_MAX|Full
+WB_MIN|Hide
+TMF_HEAD|NeOS theme 1
+TMF_NAME|name
+TMF_BY|by
+RP_LINE|\nline: 
+RP_K_CLINES|\ncalled from, by line:
+RP_K_OLDER|\nthe system was changed since: the places are given as addresses only

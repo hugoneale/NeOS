@@ -10,7 +10,7 @@ again when it ends. No driver code is ever loaded into the kernel's own address 
 
 ## Using it
 
-There are three modules: `net`, `sound` and `usb`. In the Terminal `modules` says how each stands, `modules out` takes the network's
+There are four modules: `net`, `sound`, `usb` and, on a laptop that has one, `touch` for its trackpad and touch screen ([TOUCH.md](TOUCH.md)). In the Terminal `modules` says how each stands, `modules out` takes the network's
 driver out and `modules in` loads it again, and `modules out sound`, `modules in usb` and so on do it for the others. On a PC without
 the device a module is not loaded, and `modules in` is refused. The choice is not remembered: after a restart a driver is loaded again
 when there is a device for it.
@@ -28,6 +28,9 @@ only there is then nothing left to type `modules in usb` with, until a restart.
 | `mod_scan()` | starts every known module this machine has a device for |
 | `mod_load(m)`, `mod_unload(m)` | starts one, takes one out. Out means: the process ended, the device told to stop writing memory, its ports and memory given back, and the watcher told not to start it again |
 | `mod_remove(m)` | forgets one that is out and gives its memory back |
+
+`modules learned` says what the network and sound drivers learned about this machine, and `modules learned off`, `on` and `forget` are
+your say in it ([SMART.md](SMART.md)).
 
 There is room for 8 modules, beside the 8 services of `kernel/svc.p` that a loaded one takes a place in.
 

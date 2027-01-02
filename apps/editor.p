@@ -345,6 +345,12 @@ fn edit_unpack win:i64 s:buf
   if len(s) < 312
     ret
   end
+  if tk_drove() != 0
+    if s.u64[E_DIRTY] == 0
+      edit_back(win, s)
+      ret
+    end
+  end
   at = tk_got(win, 0, 24, s, 0)
   q = static EQ
   for i 0 40
@@ -388,6 +394,60 @@ fn edit_unpack win:i64 s:buf
   u = static EU
   for i 0 used
     u[i] = s[at + i]
+  end
+endfn
+; what is kept after a restart (apps/tabs.p): a text that is saved is read from its file again, one that was not is kept whole. A text
+; without a file that is not "unsaved" was given up when the Editor asked
+fn edit_keep win:i64 b:buf -> i64
+  b.u64[E_MODE] = 0
+  b.u64[E_MSGT] = 0
+  b.u64[E_NEXT] = 0
+  if b.u64[E_DIRTY] != 0
+    ret len(b)
+  end
+  if b.u64[E_INO] == 0
+    ret 0
+  end
+  ret 312
+endfn
+fn edit_file b:buf k:i64 -> i64
+  if k == 0
+    ret E_INO
+  end
+  ret 0 - 1
+endfn
+; a saved text comes back after a restart: as its file is now, and where it was read to. Without the file the tab is empty
+fn edit_back win:i64 s:buf
+  ino = s.u64[E_INO]
+  if ino == 0
+    ret
+  end
+  n = afs_size(ino)
+  if n > ECAP
+    ret
+  end
+  at = tk_got(win, 0, 24, s, 0)
+  q = static EQ
+  for i 0 40
+    q[i] = s[at + i]
+  end
+  q = static EN
+  at += 40
+  for i 0 40
+    q[i] = s[at + i]
+  end
+  q = static ER
+  at += 40
+  for i 0 40
+    q[i] = s[at + i]
+  end
+  e = static EBUF
+  o = slice e 0 n
+  n = afs_read(ino, 0, o, n)
+  as_set(win, E_LEN, n)
+  as_set(win, E_CUR, clamp(as_get(win, E_CUR), 0, n))
+  if as_get(win, E_SEL) > n + 1
+    as_set(win, E_SEL, 0)
   end
 endfn
 ; an empty tab: only the way lines are folded stays
@@ -1048,6 +1108,9 @@ fn edit_saveas win:i64
 endfn
 
 fn edit_click win:i64 hit:i64 x:i64 y:i64
+  ph = hit >> 12
+  hit = hit & 4095
+  h = static EDHELD
   if hit == 1
     edit_new(win)
   end
@@ -1113,13 +1176,13 @@ fn edit_click win:i64 hit:i64 x:i64 y:i64
     ; a click in the text: the row's start was kept when it was drawn, the column comes from the monospace advance
     rows = static EROW
     row = imin(hit - 200, 127)
-    as_set(win, E_SEL, 0)
-    as_set(win, E_GRP, 0)
-    as_set(win, E_PCOL, 0 - 1)
+    if ph >= 2
+      row = imin(imax(y - h.u64[3], 0) / imax(h.u64[4], 1), 127)
+    end
     ls = rows.u64[row]
     n = as_get(win, E_LEN)
     if ls > n
-      as_set(win, E_CUR, n)
+      edit_to(win, n, ph, x, y)
       ret
     end
     re = edit_rowend(win, ls)
@@ -1130,7 +1193,58 @@ fn edit_click win:i64 hit:i64 x:i64 y:i64
     end
     col += as_get(win, E_HOFF)
     e = static EBUF
-    as_set(win, E_CUR, mono_at(e, ls, re, col))
+    edit_to(win, mono_at(e, ls, re, col), ph, x, y)
+  end
+endfn
+; the pointer is at place at of the text. ph: 0 a press, or of the held pointer 1 down, 2 moved, 3 up: it chooses text, or drags away
+; what is chosen. EDHELD: 0 what it does (1 chooses, 2 is on what is chosen), 1 2 where it went down, 3 4 the top of the rows and their height
+static EDHELD 40
+fn edit_to win:i64 at:i64 ph:i64 x:i64 y:i64
+  h = static EDHELD
+  k = h.u64[0]
+  if ph >= 2
+    dx = x - h.u64[1]
+    dy = y - h.u64[2]
+    if ph == 3
+      h.u64[0] = 0
+      if k != 2
+        ret
+      end
+    else
+      if dx * dx + dy * dy < 36
+        ret
+      end
+      if k == 2
+        h.u64[0] = 0
+        edit_copy(win)
+        carry_clip(win)
+      end
+      if k == 1
+        if as_get(win, E_SEL) == 0
+          as_set(win, E_SEL, as_get(win, E_CUR) + 1)
+        end
+        as_set(win, E_CUR, at)
+      end
+      ret
+    end
+  end
+  h.u64[0] = ph
+  h.u64[1] = x
+  h.u64[2] = y
+  if ph == 1
+    if at >= edit_sel0(win)
+      if at < edit_sel1(win)
+        h.u64[0] = 2
+        ret
+      end
+    end
+  end
+  as_set(win, E_SEL, 0)
+  as_set(win, E_GRP, 0)
+  as_set(win, E_PCOL, 0 - 1)
+  as_set(win, E_CUR, at)
+  if ph == 3
+    h.u64[0] = 0
   end
 endfn
 
@@ -1274,6 +1388,10 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
   rows = static EROW
   lb = static ETMP
   blink = (tick_real() / 18) % 2
+  eh_ = static EDHELD
+  eh_.u64[3] = ty0 + 7
+  eh_.u64[4] = lh
+  drag_rows(200, imin(vis, 128), x + 16, ty0 + 7, w - 32, vis * lh)
   for r 0 vis
     ry = ty0 + 8 + r * lh
     rows.u64[r] = n + 1

@@ -1,10 +1,13 @@
-; shell/clipkeep.p: the pinned texts of the clipboard history (shell/clips.p) on the drive, in /clips, and the emoji used lately
+; shell/clipkeep.p: what is pinned in the Paste History (shell/clips.p) on the drive, in /clips, and the emoji used lately
 ; (shell/emoji.p), in /emoji, by their Unicode numbers. Compact P-Type, in the whole system
 ; only. The file is beside /home, where no app and no agent can open it, and on the sealed volume like everything else.
-; The file: a mark, how many there are, then for each its length in 8 bytes and the text, the oldest first
-const CLIPS_MARK 0x3150494c43
+; The file: a mark, how many there are, then for each, the oldest first, eight numbers of 8 bytes (the lengths of its text, of its second
+; form and of its picture, what it is, how the text looks, the minute, the app + 1, the picture's size) and then the text, the second form,
+; the picture and the small picture. NeOS 0.16 and 0.17 wrote another mark, and for each only the text's length and the text
+const CLIPS_MARK1 0x3150494c43
+const CLIPS_MARK 0x3250494c43
 static CLIPSP 64
-static CLIPSH 16
+static CLIPSH 80
 ; "/clips", or "/clips.n" for the copy that is being written: how many letters
 fn clips_path o:buf new:i64 -> i64
   o.u64[0] = 0x6e2e7370696c632f
@@ -79,6 +82,98 @@ fn em_save !hw
     vfs_sync()
   end
 endfn
+; the next n bytes of fd into b from at on, or out of it. 1 when it was all of them
+fn clips_get fd:i64 b:buf at:i64 n:i64 -> i64 !hw
+  while n > 0
+    m = imin(n, 32768)
+    s = slice b at m
+    if vfs_read(fd, s, m) != m
+      ret 0
+    end
+    at += m
+    n -= m
+  end
+  ret 1
+endfn
+fn clips_put fd:i64 b:buf at:i64 n:i64 -> i64 !hw
+  while n > 0
+    m = imin(n, 32768)
+    s = slice b at m
+    if vfs_write(fd, s, m) != m
+      ret 0
+    end
+    at += m
+    n -= m
+  end
+  ret 1
+endfn
+; one entry of the file as it is written now: 1, or 0 when it is damaged
+fn clips_one fd:i64 -> i64 !hw
+  h = static CLIPSH
+  t = static CLIP
+  r = static CLIPR
+  c = static CLIPN
+  if clips_get(fd, h, 16, 64) == 0
+    ret 0
+  end
+  n = h.u64[2]
+  rn = h.u64[3]
+  pn = h.u64[4]
+  kind = h.u64[5]
+  if n - 1 u>= CL_CAP
+    ret 0
+  end
+  if rn u> CL_CAP
+    ret 0
+  end
+  if pn u> CP_ROOM
+    ret 0
+  end
+  if kind u> 3
+    ret 0
+  end
+  if clips_get(fd, t, 0, n) == 0
+    ret 0
+  end
+  if clips_get(fd, r, 0, rn) == 0
+    ret 0
+  end
+  if kind == CK_PIC
+    wh = h.u64[9]
+    if clip_pic_open(wh >> 16, wh & 65535) == 0
+      ret 0
+    end
+    b = static CPF
+    while pn > 0
+      m = imin(pn, 32768)
+      if clips_get(fd, b, 0, m) == 0
+        cp_stop()
+        ret 0
+      end
+      s = slice b 0 m
+      clip_pic_put(s)
+      pn -= m
+    end
+    p = static CPS
+    if clips_get(fd, p, CL_MAX * CP_ALL * 4, CP_ALL * 4) == 0
+      cp_stop()
+      ret 0
+    end
+    ; its words are written by clip_pic_end, for the screen or for an app
+    cpg_set(6, h.u64[8])
+    if clip_pic_end() == 0
+      ret 0
+    end
+  else
+    c.u64[1] = kind % 3
+    c.u64[2] = rn
+    c.u64[3] = h.u64[6]
+    cl_add(t, n)
+  end
+  cl_x8_set(0, 3, h.u64[7])
+  cl_x8_set(0, 4, imin(h.u64[8], NAPPS))
+  ret 1
+endfn
 fn clips_load !hw
   em_load()
   p = static CLIPSP
@@ -89,28 +184,35 @@ fn clips_load !hw
   end
   h = static CLIPSH
   t = static CLIP
-  if vfs_read(fd, h, 16) == 16
-    if h.u64[0] == CLIPS_MARK
-      m = h.u64[1]
-      if m u<= CL_MAX
-        w = slice h 0 8
-        for i 0 m
-          if vfs_read(fd, w, 8) != 8
-            break
+  if clips_get(fd, h, 0, 16) != 0
+    m = h.u64[1]
+    old = 0
+    if h.u64[0] == CLIPS_MARK1
+      old = 1
+    end
+    if (h.u64[0] ^ CLIPS_MARK) * (1 - old) != 0
+      m = 0
+    end
+    if m u<= CL_MAX
+      for i 0 m
+        ok = 0
+        if old != 0
+          if clips_get(fd, h, 0, 8) != 0
+            k = h.u64[0]
+            if k - 1 u< CL_CAP
+              if clips_get(fd, t, 0, k) != 0
+                cl_add(t, k)
+                ok = 1
+              end
+            end
           end
-          k = h.u64[0]
-          if k - 1 u>= CL_CAP
-            break
-          end
-          s = slice t 0 k
-          if vfs_read(fd, s, k) != k
-            break
-          end
-          cl_add(s, k)
-          if cl_pinned(0) == 0
-            cl_pin(0)
-          end
+        else
+          ok = clips_one(fd)
         end
+        if ok == 0
+          break
+        end
+        cl_x8_set(0, 1, 1)
       end
     end
   end
@@ -118,6 +220,8 @@ fn clips_load !hw
   for i 0 CL_CAP
     t[i] = 0
   end
+  s = slice t 0 0
+  clip_set(s)
   vfs_close(fd)
   cls_set(6, 0)
   ; debug console: 'cl' and how many there are
@@ -127,6 +231,9 @@ endfn
 fn clips_write fd:i64 -> i64 !hw
   h = static CLIPSH
   t = static CLPT
+  r = static CLPR
+  b = static CPB
+  q = static CPS
   m = 0
   n = cls(0)
   for i 0 n
@@ -134,21 +241,30 @@ fn clips_write fd:i64 -> i64 !hw
   end
   h.u64[0] = CLIPS_MARK
   h.u64[1] = m
-  if vfs_write(fd, h, 16) != 16
+  if clips_put(fd, h, 0, 16) == 0
     ret 0
   end
-  w = slice h 0 8
   i = n - 1
   while i >= 0
     if cl_pinned(i) != 0
-      k = cl_len(i)
-      h.u64[0] = k
-      if vfs_write(fd, w, 8) != 8
-        ret 0
+      p = cl_at(i)
+      pn = 0
+      if cl_x8(i, 2) == CK_PIC
+        pn = cp_x(p, 1)
       end
-      at = cl_at(i) * CL_CAP
-      s = slice t at k
-      if vfs_write(fd, s, k) != k
+      h.u64[2] = cl_len(i)
+      h.u64[3] = cl_x8(i, 5)
+      h.u64[4] = pn
+      h.u64[5] = cl_x8(i, 2)
+      h.u64[6] = cl_x8(i, 6)
+      h.u64[7] = cl_x8(i, 3)
+      h.u64[8] = cl_x8(i, 4)
+      h.u64[9] = cp_size(p)
+      ok = clips_put(fd, h, 16, 64) & clips_put(fd, t, p * CL_CAP, cl_len(i)) & clips_put(fd, r, p * CL_CAP, cl_x8(i, 5))
+      if pn > 0
+        ok = ok & clips_put(fd, b, cp_x(p, 0), pn) & clips_put(fd, q, p * CP_ALL * 4, CP_ALL * 4)
+      end
+      if ok == 0
         ret 0
       end
     end

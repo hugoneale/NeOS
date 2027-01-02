@@ -19,7 +19,7 @@ kerning; no `.otf` outlines. Text is Windows-1252, 256 letters, so Greek, Cyrill
 
 | App | Saves | Reads | Not kept |
 |---|---|---|---|
-| Writer | Rich Text (`.rtf`) | Rich Text from other programs: faces by likeness, sizes, styles, colours, alignment, lists | pictures, tables |
+| Writer | Rich Text (`.rtf`) | Rich Text from other programs: faces by likeness, sizes, styles, colours, alignment, lists, pictures (PNG and JPEG) | tables, pictures of other kinds |
 | Sheets | `.csv`, formulas written as formulas | any `.csv` | the number format of a cell with a formula, column widths, charts |
 | Slides | Markdown (`.md`), slides parted by `---`, notes in `<!-- notes: -->` | the same and plain Markdown | pictures |
 | PDF Reader | a signed copy, `name-signed.pdf` | PDF up to 4 MB | |

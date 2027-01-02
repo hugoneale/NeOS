@@ -387,6 +387,24 @@ nothing else stops.
 | 267 | `d_ts_vert(i)` | none |
 | 268 | `d_ts_site(i<32, s)` | none |
 | 269 | `d_win_more()` | ask for pages |
+| 270 | `mds_leave()` | open apps |
+| 271 | `mds_play(i<NAPPS)` | open apps |
+| 272 | `mds_info(i<400)` | open apps |
+| 273 | `mds_bare(i<2)` | open apps |
+| 274 | `d_ts_paper(i)` | none |
+| 275 | `d_clip_form(i, i<16384, s)` | none |
+| 276 | `d_clip_what()` | none |
+| 277 | `d_clip_form_get(i<16384, o)` | none |
+| 278 | `d_clip_pic_open(i, i)` | none |
+| 279 | `d_clip_pic_put(s)` | none |
+| 280 | `d_clip_pic_small(i<40960, s)` | none |
+| 281 | `d_clip_pic_file(n)` | read files |
+| 282 | `d_clip_pic_end()` | none |
+| 283 | `d_clip_pic_wh()` | none |
+| 284 | `d_clip_pic_len()` | none |
+| 285 | `d_clip_pic_read(i, o)` | none |
+| 286 | `d_clip_pic_into(n)` | change files |
+| 287 | `d_carry_clip()` | none |
 
 ## The Browser
 

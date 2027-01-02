@@ -18,6 +18,8 @@ const KS_NBT 8
 const KS_BT 9
 ; the clock when it stopped, hours * 100 + minutes: filled in by whoever keeps the record (the kernel alone has no clock chip code)
 const KS_CLOCK 26
+; which build stopped, filled in there too: 0 when it does not say
+const KS_BUILD 27
 static KSTOP 512
 static KSTG 8
 

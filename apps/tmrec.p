@@ -987,7 +987,8 @@ fn rp_do i:i64 -> i64
       tx_k(AT_RC_DMARK)
       ret 1
     end
-    if mmt(slow, MM_WHO) - 1 == TKK_SYS | PS_DESK << 8
+    ; 1: the desktop (TKK_SYS, PS_DESK), which cannot be closed
+    if mmt(slow, MM_WHO) == 1
       tx_k(AT_RC_DDESK)
       ret 1
     end

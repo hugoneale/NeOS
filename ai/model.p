@@ -617,8 +617,8 @@ fn mdl_aside !hw
 endfn
 
 ; ---------------------------------------------------------------- what the budget asks (kernel/budget.p)
-; someone was refused `need` frames: give up what can be done without. Returns the frames that went back
-fn bud_reclaim need:i64 -> i64 !hw
+; someone was refused memory: give up what can be done without (shell/reclaim.p). Returns the frames that went back
+fn mdl_reclaim -> i64 !hw
   freed = 0
   f = call irq_save
   st = call mdl_get 0
@@ -705,6 +705,18 @@ fn mdl_was_cut -> i64
   ret c
 endfn
 
+; from the desktop's own thread: weights that were asked back while the model rested go now, not at the next tick
+fn mdl_settle !hw
+  w = call mdl_get 17
+  st = call mdl_get 0
+  if ne w 0
+    if eq st MS_REST
+      call mdl_aside
+    end
+    call mdl_set 17 0
+  end
+endfn
+
 ; mdltest3: what a program that is refused memory sets off, without the program. Once in the middle of the first answer (its fourth
 ; pass), and twice in a row when the model has been woken again and is idle
 fn mdl_test_tick busy:i64 !hw
@@ -717,7 +729,7 @@ fn mdl_test_tick busy:i64 !hw
     n = call mdl_get 13
     if uge n 4
       call mdl_set 18 1
-      x = call bud_reclaim 256
+      x = call mdl_reclaim
     end
     ret
   end
@@ -730,8 +742,8 @@ fn mdl_test_tick busy:i64 !hw
         if eq busy 0
           if eq j 0
             call mdl_set 18 2
-            x = call bud_reclaim 256
-            x = call bud_reclaim 256
+            x = call mdl_reclaim
+            x = call mdl_reclaim
           end
         end
       end

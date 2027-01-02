@@ -39,9 +39,11 @@ Find large and unused files|Lists the files that take the most room, so you can 
 Pictures, music and films|The drive on which new pictures, music and films are saved.
 Apps and games|The drive on which new apps and games are installed.
 ## Windows and desktops
+Browser|Puts the tabs of the Browser along the top of its window, or in a column at its left.
 Files|Puts the tabs of Files along the top of its window, or in a column at its left.
 Text Editor|Puts the tabs of the Text Editor along the top of its window, or in a column at its left.
 Settings|Puts the tabs of Settings along the top of its window, or in a column at its left.
+Terminal|Puts the tabs of the Terminal along the top of its window, or in a column at its left.
 Suggest what goes beside it|After you snap a window to one half, offers your other windows for the other half.
 Show layouts on the maximise button|Rest on the maximise button to choose where the window goes.
 Keep a gap between windows|How much of the desktop shows between snapped windows.
@@ -50,7 +52,6 @@ Shake a window to hide the others|Drag a window quickly from side to side and al
 Peek at the desktop from the corner|Rest in the corner of the screen to see the desktop behind your windows.
 The dock shows windows from|Whether the dock marks windows on this desktop only, or on all of them.
 A picture for each desktop|Gives every virtual desktop its own background, so you know where you are.
-Bring back my windows after a restart|Opens the same windows in the same places the next time you sign in.
 ## Clipboard
 Forget it after|When the things you copied are forgotten.
 Never keep passwords|Leaves out whatever you copy from a password field.

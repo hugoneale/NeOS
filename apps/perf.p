@@ -692,7 +692,13 @@ fn pf_clock sec:i64 -> i64
   if d < 0 - 43200
     d = d + 86400
   end
-  if z.i64[0] == 0 or d > 0 or d < 0 - 61
+  if z.i64[0] == 0
+    d = 1
+  end
+  if d < 0 - 61
+    d = 1
+  end
+  if d > 0
     z.i64[0] = 1
     z.i64[1] = c
   end
@@ -712,12 +718,12 @@ fn tx_hm m:i64
   tx_2(m % 60)
 endfn
 fn tx_who kind:i64 a:i64
-  b = static TMW
+  b = static PFWD
   n = pr_word(kind, a, b)
   s = slice b 0 n
   tx_s(s)
 endfn
-static TMW 64
+static PFWD 64
 ; the name of row i
 fn tx_row i:i64
   m = static PFM

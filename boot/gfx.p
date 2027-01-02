@@ -281,7 +281,20 @@ fn emo_adv fnt:i64 -> i64
     w = shl w 1
     ret w
   end
+  mono = 0
   if eq fnt F_MONO2
+    mono = 1
+  end
+  if eq fnt F_TERM13
+    mono = 1
+  end
+  if eq fnt F_TERM22
+    mono = 1
+  end
+  if eq fnt F_TERM18
+    mono = 1
+  end
+  if ne mono 0
     w = call glyph_adv fnt 48
     w = shl w 1
     ret w

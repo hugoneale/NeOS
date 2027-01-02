@@ -22,13 +22,12 @@ fn main -> i64
   b = static GB
   q = static GQ
   loop
-    s = slice q 0 16
-    r = syscall 0 0 s
-    if r != 16
+    ; a pipe gives what is in it at the moment, which can be a part of these 16 bytes too
+    if gh_get(0, 16) == 0
       ret 0
     end
-    n = q.u64[0]
-    room = q.u64[1]
+    n = b.u64[0]
+    room = b.u64[1]
     if gh_get(0, n) == 0
       ret 1
     end

@@ -50,7 +50,8 @@ table (`kernel/blk.p`), so everything that works on a disk works on them. NeOS c
   command is followed by REQUEST SENSE, as many sticks will not go on without it. A transport that went wrong gets the reset the
   standard asks for (the class request, then both endpoints cleared), and a read or write is tried three times.
 * **Read-only.** A card with its switch at "lock" says so (MODE SENSE, or the refusal of a write): writes come back as -30.
-* **Pulled out.** The drive keeps its row. Whoever is in the middle of a read or write waits there, for up to 15 seconds. A drive
+* **Pulled out.** The drive keeps its row. Whoever is in the middle of a read or write waits there, for up to 15 seconds. Nobody waits for a
+  stick whose files are being copied (request 7 of `svc/usb.p`): that read ends within a second, and the half copied file goes. A drive
   that comes back, in any socket, is taken for the same one only when it has the same size and the same first sector; the caller
   then goes on and has only seen a pause. Another stick is another drive, and the old row answers -19 from then on. The same
   holds for a card taken out of its reader.
@@ -129,7 +130,7 @@ maker and product, as it answers them to INQUIRY, are kept by `kernel/usbms.p` a
 
 - Interrupts: the controllers are polled (every tick). MSI/MSI-X and a real IRQ path come with the IOAPIC work.
 - EHCI, OHCI and UHCI controllers (PCs from before about 2012) have no driver.
-- Keyboards other than boot protocol (report protocol keyboards, consumer keys, Pause) are not decoded. Print Screen is: it takes a screenshot.
+- Keyboards other than boot protocol (report protocol keyboards, consumer keys, Pause) are not decoded. Print Screen is: it opens the screenshot tool.
   LED output reports (caps lock light) are not sent.
 - USB drives: no drive of 2 TiB or more beyond its first 2 TiB (READ CAPACITY 16 and READ 16 are not sent), no blocks other than
   512 bytes, no UAS (such a device is used through its Bulk-Only setting), eight drives at most, and no TRIM. When the same PC

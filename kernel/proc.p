@@ -190,6 +190,23 @@ fn uimg_ok n:i64 -> i64
   ret 1
 endfn
 
+; how many pages the program in UIMG starts with: code, data, the first of its stack, and what its page tables take
+fn uimg_pages -> i64
+  t = static UIMG
+  c = ld32 t 2
+  d = ld32 t 3
+  c = add c 4095
+  c = shr c 12
+  d = add d 4095
+  d = shr d 12
+  n = add c d
+  x = shr n 9
+  n = add n x
+  n = add n U_STACK_PAGES
+  n = add n 24
+  ret n
+endfn
+
 ; start a process from the image of n bytes in UIMG, on CPU aff (-1 = any); returns its pid (1..31) or a negative error
 fn proc_create_img n:i64 aff:i64 -> i64 !hw
   f = call irq_save
@@ -207,6 +224,18 @@ fn proc_create_img n:i64 aff:i64 -> i64 !hw
     ok = call uimg_ok n
     if eq ok 0
       r = E_INVAL
+    end
+    ; all of its memory or none: a program that does not fit is told so before a page is taken
+    if ge r 0
+      z = call uimg_pages
+      ok = call bud_may BUD_PROG z
+      if eq ok 0
+        x = call bud_reclaim z
+        ok = call bud_may BUD_PROG z
+        if eq ok 0
+          r = E_NOMEM
+        end
+      end
     end
     if ge r 0
       t = static UIMG

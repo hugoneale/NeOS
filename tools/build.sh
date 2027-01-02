@@ -22,7 +22,7 @@ python3 kernel/gen_user.py > build/usergen.p
 python3 tools/genupd.py pkg > build/pkgkey.p      # the key a package must be signed with (kernel/pkg.p)
 python3 kernel/gen_pkgtest.py > build/pkgvec.p    # packages for the self tests
 # the ACPI interpreter, the battery and the power thread are written in compact P-Type
-for f in aml battery acpi; do python3 "${PTYPE:-../P-Language}/bin/p" op kernel/$f.p -o build/$f.p; done
+for f in aml battery i2crow i2cdev hotkey acpi; do python3 "${PTYPE:-../P-Language}/bin/p" op kernel/$f.p -o build/$f.p; done
 tools/build_svcs.sh
 PARTS=$(sed "s#^build/#build/#; t; s#^boot/#boot/#; t; s#^#kernel/#" kernel/PARTS)
 # the whole source in one file: what the compiler is given, here and inside NeOS (tests/test_pc_inside.py)

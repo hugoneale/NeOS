@@ -42,6 +42,11 @@ def report(text, kind):
     for l in body[1:]:
         if ': ' in l: k, v = l.split(': ', 1); r[k] = v
     return r
+def line_of(path, text):
+    """path:number of the only line that reads so"""
+    n = [i + 1 for i, l in enumerate(open(path)) if l.strip() == text]
+    assert len(n) == 1, 'the line %r is %d times in %s' % (text, len(n), path)
+    return '%s:%d' % (path, n[0])
 def sector8(): return open(DISK, 'rb').read()[8 * 512:9 * 512]
 # the drive: IDE, which the kernel drives itself, or a controller only the disk service reaches (svc/disk.p). There a stopped
 # kernel writes its record with the drivers it keeps for that moment alone (blk_emergency in kernel/blkcli.p)
@@ -73,6 +78,15 @@ try:
     check(bool(r) and all(k in r for k in ('clock', 'seconds since start', 'exception', 'at', 'address', 'last system call', 'stack', 'started again, times so far')),
           'it has the clock, the time since start, the exception, where, the last system call and the stack', repr(r))
     check(bool(r) and r.get('exception', '').startswith('14 ') and r.get('at') == '0x1000', 'the exception and the address are the ones of the fault that was made', repr(r))
+    # a program stopped by a check of its own source: the report names the function and the line (shell/lines.p)
+    cmd(q, 'crash line', 2)
+    check(until(q, 'x1', t=30), 'the Terminal read past the end of a buffer and its report was written')
+    r = report(serial(1), 'program')
+    check(bool(r) and r.get('program') == 'terminal' and r.get('exception', '').startswith('6 '), 'the check in the program stopped it', repr(r))
+    # term_past is short and is compiled in place in its caller, so the function is nsh_exec; the line is the one in term_past
+    check(bool(r) and r.get('function') == 'nsh_exec' and r.get('line') == line_of('prog/terminal.p', 'c = b[i * 100]'),
+          'the report names the function and the line of its source (%s)' % (r or {}).get('line'), repr(r))
+    q.press('ret', settle=5)                                     # Open again
     a = shot(q, 'report-1')
     cmd(q, 'cat Reports/net-1.txt', 3)
     b = shot(q, 'report-2')
@@ -101,6 +115,14 @@ try:
     check(bool(r) and r.get('what happened') == 'it used memory that is not its own', 'it says what happened, in the same words as for a program', repr(r))
     check(bool(r) and r.get('exception', '').startswith('14 ') and r.get('address') == '0x0', 'exception 14 at address 0, as it was made', repr(r))
     check(bool(r) and r.get('at') == '0x' + rip_panic, 'the place is the one the panic bundle named (%s)' % rip_panic, repr(r))
+    check(bool(r) and r.get('function') == 'rpt_tick' and r.get('line') == line_of('shell/report.p', 'v = ld64 w0 0'),
+          'it names the function and the line of its source (%s)' % (r or {}).get('line'), repr(r))
+    lines = ([x for x in (r or {}).get('lines', []) if x.startswith('called from, by line:')] or [''])[0].split()[4:]
+    print('called from, by line: ' + ' '.join(lines))
+    def calls(at, name):
+        f, _, n = at.partition(':')
+        return os.path.exists(f) and name in open(f).read().split('\n')[int(n or 1) - 1]
+    check(len(lines) >= 3 and calls(lines[0], 'rpt_tick'), 'the first caller is the line that calls it, and the callers above have a line too', repr(r))
     check(bool(r) and len([x for x in r['lines'] if x.startswith('called from:')][0].split()) >= 4, 'it names who called whom', repr(r))
     check(bool(r) and not any(l.startswith('r15') or 'rax=' in l for l in r['lines']), 'no register contents left the sealed drive with it')
     q.terminal()

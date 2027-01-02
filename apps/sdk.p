@@ -67,7 +67,9 @@ const S_WALLPIC 40  ; the picture file shown as the desktop's background, 0 for 
 const S_WALLNAME 41 ; what that file's path adds up to: file numbers are handed out anew at every start (wall_find). 43 is free for pictures
 const S_NOTILES 42  ; 1: no tiles on the desktop (shell/tiles.p)
 const S_SOON 44     ; Settings also shows what waits for something (apps/setpages.p)
-const S_KEPT 45     ; cells 0..44 are kept on the drive
+const S_PERSIST 45  ; what comes back after something was closed: 0 always, 1 only after a restart, 2 never (shell/session.p)
+const S_LEARN 46    ; drivers that learn (shell/smartdrv.p): bit 0 learning is off, above it how often "forget" was asked for
+const S_KEPT 47     ; cells 0..46 are kept on the drive
 const S_INIT 63
 const APP_CARD 8
 ; widget context (cells in AX): the window being drawn, a one-shot "hot" look and a one-shot key kind
@@ -292,8 +294,40 @@ fn th_acc_text -> i64
   ret mix(th_acc(), 0x000000, 40)
 endfn
 
+; a colour between the card and the ink of a look that has a card of its own, or -1: then the theme's is used
+fn th_from n:i64 -> i64
+  v = lk(LK_CARD)
+  if v < 0
+    ret v
+  end
+  ret mix(v, th_ink(), n)
+endfn
+; the look's corners: what is r round by itself (buttons, fields, cards), in a box h high; and a window's sheet, 14 by itself
+fn th_r r:i64 h:i64 -> i64
+  c = lk(LK_CORNER)
+  if c < 0
+    ret r
+  end
+  ret imin(r * c / 8, h / 2)
+endfn
+fn th_wr -> i64
+  ret clamp(th_r(14, 48), 0, 16)
+endfn
+; the one filled button: the accent, or the look's own colour for it
+fn th_btn -> i64
+  v = lk(LK_BUTTON)
+  if v >= 0
+    ret v
+  end
+  ret th_acc()
+endfn
+
 ; the edge of an input, 3:1 or better against the card
 fn th_outline -> i64
+  v = th_from(150)
+  if v >= 0
+    ret v
+  end
   if ss_get(S_DARK) != 0
     ret lc_tint(0x8c8580)
   end
@@ -585,16 +619,19 @@ fn tile3d_o g:i64 x:i64 y:i64 s:i64 ov:i64 -> i64
   end
   fb = static FB
   r = s / 4
-  drop = 0x8c3c46
-  edge = 0xe6d3d6
-  face = 0xfff8f7
+  drop = lc_tint(0x8c3c46)
+  edge = lc_tint(0xe6d3d6)
+  face = lc_tint(0xfff8f7)
   lit = 0xfffdfd
   if ss_get(S_DARK) != 0
     ; in the dark a tile is a lighter pane of the same dark glass, so that the picture is what shines and not the tile
     drop = 0x000000
-    edge = lc_tint(0x4d4844)
-    face = lc_tint(0x2f2c2a)
+    edge = th_edge()
+    face = th_field()
     lit = lc_tint(0x3a3634)
+    if lk(LK_CARD) >= 0
+      lit = th_from(34)
+    end
   end
   sty(r, drop, 26)
   flat(fb, x - 1, y + 1, s + 2, s + 2)
@@ -808,6 +845,15 @@ fn fasc f:i64 -> i64
   if f == F_MONO2
     ret F_MONO2_ASC
   end
+  if f == F_TERM13
+    ret F_TERM13_ASC
+  end
+  if f == F_TERM22
+    ret F_TERM22_ASC
+  end
+  if f == F_TERM18
+    ret F_TERM18_ASC
+  end
   if f == F_H2
     ret F_H2_ASC
   end
@@ -963,6 +1009,59 @@ fn dkr f:i64 rx:i64 y:i64 k:i64 col:i64
   dk(f, rx - tw, y, k, col)
 endfn
 
+; what the network's driver has learned (SYS_LEARN), as words into o: what 0 the setting in use, 1 how many were tried, kept and undone.
+; Their length
+fn lrn_part o:buf n:i64 k:i64 -> i64
+  b = static ATB
+  m = atext(k)
+  for i 0 m
+    o[n + i] = b[i]
+  end
+  ret n + m
+endfn
+
+fn lrn_text o:buf what:i64 -> i64
+  ; 2 and 3: the same of the sound driver
+  v = sys_get(SYS_LEARN)
+  if what > 1
+    v = sys_get(SYS_LEARNSND)
+  end
+  if what == 2
+    l = (v >> 4) & 15
+    k = AT_LRN_S0
+    if l == 1
+      k = AT_LRN_S1
+    end
+    if l == 2
+      k = AT_LRN_S2
+    end
+    if l == 3
+      k = AT_LRN_S3
+    end
+    ret lrn_part(o, 0, k)
+  end
+  if what == 0
+    l = (v >> 4) & 15
+    k = AT_LRN_L0
+    if l == 1
+      k = AT_LRN_L1
+    end
+    if l == 2
+      k = AT_LRN_L2
+    end
+    if l == 3
+      k = AT_LRN_L3
+    end
+    ret lrn_part(o, 0, k)
+  end
+  n = uw_utoa(o, 0, (v >> 8) & 255)
+  n = lrn_part(o, n, AT_LRN_T)
+  n = uw_utoa(o, n, (v >> 16) & 255)
+  n = lrn_part(o, n, AT_LRN_K)
+  n = uw_utoa(o, n, (v >> 24) & 255)
+  ret lrn_part(o, n, AT_LRN_U)
+endfn
+
 ; right edge at rx
 fn dsr f:i64 rx:i64 y:i64 s:buf col:i64
   tw = tbuf_w(f, s)
@@ -1033,13 +1132,27 @@ fn th_soft -> i64
   if ss_get(S_CONTRAST) != 0
     ret th_acc_text()
   end
+  v = th_from(60)
   if ss_get(S_DARK) != 0
+    if v >= 0
+      ret th_from(160)
+    end
     ret lc_tint(0xa39b96)
   end
-  ret mix(th_acc(), lc_tint(0xc4b4ba), 150)
+  if v < 0
+    v = lc_tint(0xc4b4ba)
+  end
+  ret mix(th_acc(), v, 150)
 endfn
 ; the fill of a button or text field, and the thin edge around it
 fn th_field -> i64
+  v = lk(LK_CARD)
+  if v >= 0
+    if ss_get(S_DARK) != 0
+      ret th_from(26)
+    end
+    ret mix(v, 0xffffff, 190)
+  end
   if ss_get(S_DARK) != 0
     ret lc_tint(0x2f2c2a)
   end
@@ -1049,6 +1162,10 @@ fn th_edge -> i64
   if ss_get(S_CONTRAST) != 0
     ret th_outline()
   end
+  v = th_from(54)
+  if v >= 0
+    ret v
+  end
   if ss_get(S_DARK) != 0
     ret lc_tint(0x4d4844)
   end
@@ -1057,27 +1174,32 @@ endfn
 
 ; a filled box with a thin edge; r = radius
 fn edged x:i64 y:i64 w:i64 h:i64 r:i64
+  r = th_r(r, h)
   rrect(x, y, w, h, pk(r, th_edge(), 256))
-  rrect(x + 1, y + 1, w - 2, h - 2, pk(r - 1, th_field(), 256))
+  rrect(x + 1, y + 1, w - 2, h - 2, pk(imax(r - 1, 0), th_field(), 256))
 endfn
 
 ; the same with a soft edge of shadow under it, for something to press
 fn lifted x:i64 y:i64 w:i64 h:i64 r:i64
-  rrect(x, y + 1, w, h, pk(r, 0x30121a, 26))
+  rrect(x, y + 1, w, h, pk(th_r(r, h), 0x30121a, 26))
   edged(x, y, w, h, r)
 endfn
 
 ; one of several choices: a grey track with a raised pill behind the chosen one
 fn track x:i64 y:i64 w:i64 h:i64 r:i64
-  rrect(x, y, w, h, pk(r, th_ink(), 22))
+  rrect(x, y, w, h, pk(th_r(r, h), th_ink(), 22))
 endfn
 fn pill x:i64 y:i64 w:i64 h:i64 r:i64
+  r = th_r(r, h)
   rrect(x, y + 1, w, h, pk(r, 0x30121a, 26))
+  c = lc_tint(0xfffdfd)
   if ss_get(S_DARK) != 0
-    rrect(x, y, w, h, pk(r, lc_tint(0x57514d), 256))
-  else
-    rrect(x, y, w, h, pk(r, lc_tint(0xfffdfd), 256))
+    c = lc_tint(0x57514d)
+    if lk(LK_CARD) >= 0
+      c = th_from(64)
+    end
   end
+  rrect(x, y, w, h, pk(r, c, 256))
   if ss_get(S_CONTRAST) != 0
     rrect(x + 8, y + h - 3, w - 16, 2, pk(1, th_acc_text(), 256))
   end
@@ -1085,8 +1207,8 @@ endfn
 
 fn btn_box x:i64 y:i64 w:i64 h:i64 hot:i64
   if hot != 0
-    rrect(x, y + 1, w, h, pk(8, 0x30121a, 40))
-    rrect(x, y, w, h, pk(8, th_acc(), 256))
+    rrect(x, y + 1, w, h, pk(th_r(8, h), 0x30121a, 40))
+    rrect(x, y, w, h, pk(th_r(8, h), th_btn(), 256))
   else
     lifted(x, y, w, h, 8)
   end
@@ -1238,20 +1360,44 @@ fn drag_area id:i64 x:i64 y:i64 w:i64 h:i64
   ux_drag_area((cw() << 12) | id, x, y, w, h)
 endfn
 
+; lines of text, n regions from id on (each has its hit): a press and the held pointer are told as for drag_area, with the line that was pressed
+fn drag_rows id:i64 n:i64 x:i64 y:i64 w:i64 h:i64
+  ux_drag_rows((cw() << 12) | id, n, x, y, w, h)
+endfn
+
+; memory for a large buffer that an app's program takes only when it needs it (`later` in app.txt, prog/later.p): 1 when s can be used.
+; In the desktop it is always there
+fn late_room s:buf -> i64
+  ret 1
+endfn
+
 fn slider_val x0:i64 w:i64 x:i64 -> i64
   v = (x - x0) * 100 / w
   ret clamp(v, 0, 100)
 endfn
 
-; the clipboard every text field shares
+; the clipboard every app shares. CLIP is what was copied as text, whatever it is, so every field can take it; CLIPR its second form, for
+; who can do more with it: text with its looks (Rich Text), or the folder and the names of files, a line each (docs/APPS.md, "Copy and
+; paste"). CLIPN: 0 the text's length, 1 what it is (0 text, 1 a picture, 2 files), 2 the second form's length, 3 how the text looks at its
+; start (colour, 1 << 24 bold), 4 the picture's number (shell/clippic.p)
 static CLIP 16384
-static CLIPN 8
+static CLIPR 16384
+static CLIPN 64
 ; how often something was copied: a program reads the clipboard again when it has moved (prog/sdk.p), and so does shell/clips.p
 static UDCC 8
 
 fn clip_len -> i64
   c = static CLIPN
   ret c.u64[0]
+endfn
+; what is on the clipboard, and how long its second form is
+fn clip_kind -> i64
+  c = static CLIPN
+  ret c.u64[1]
+endfn
+fn clip_rlen -> i64
+  c = static CLIPN
+  ret c.u64[2]
 endfn
 
 fn clip_set s:buf
@@ -1262,8 +1408,48 @@ fn clip_set s:buf
   end
   c = static CLIPN
   c.u64[0] = n
+  for i 1 5
+    c.u64[i] = 0
+  end
   cc = static UDCC
   cc.u64[0] = cc.u64[0] + 1
+endfn
+; what the app that copied said about its look: a colour in bits 0 to 23, that app's number + 1 from bit 24 on
+fn clip_look -> i64
+  c = static CLIPN
+  ret c.u64[3]
+endfn
+; the second form is in CLIPR: its length. A program fetches it only now (prog/sdk.p)
+fn clip_rich -> i64
+  ret clip_rlen()
+endfn
+; after clip_set: the second form of the same thing. One that is too long is left out, and the text stands alone
+fn clip_form kind:i64 s:buf look:i64
+  c = static CLIPN
+  n = len(s)
+  if n > 16384
+    ret
+  end
+  d = static CLIPR
+  for i 0 n
+    d[i] = s[i]
+  end
+  c.u64[1] = kind
+  c.u64[2] = n
+  c.u64[3] = look
+endfn
+fn clip_pic_no -> i64
+  c = static CLIPN
+  if c.u64[1] != 1
+    ret 0
+  end
+  ret c.u64[4]
+endfn
+; the clipboard is the picture with this number
+fn clip_pic no:i64
+  c = static CLIPN
+  c.u64[1] = 1
+  c.u64[4] = no
 endfn
 
 ; ---------------------------------------------------------------- the menu of the right button (shell/ctx.p shows it)
@@ -1363,6 +1549,10 @@ endfn
 
 ; what is chosen in the dark: a lighter layer. The accent is kept for what is to be pressed and what is on (docs/DESIGN.md, section 0)
 fn th_sel -> i64
+  v = th_from(38)
+  if v >= 0
+    ret v
+  end
   ret lc_tint(0x383431)
 endfn
 ; how far along a slider or a drive is: the accent by day, pale in the dark
@@ -1383,9 +1573,9 @@ endfn
 fn row_bg x:i64 y:i64 w:i64 h:i64 sel:i64
   if sel != 0
     if ss_get(S_DARK) != 0
-      rrect(x, y, w, h, pk(8, th_sel(), 256))
+      rrect(x, y, w, h, pk(th_r(8, h), th_sel(), 256))
     else
-      rrect(x, y, w, h, pk(8, th_ink(), 30))
+      rrect(x, y, w, h, pk(th_r(8, h), th_ink(), 30))
     end
     if ss_get(S_CONTRAST) != 0
       rrect(x, y + 6, 3, h - 12, pk(1, th_acc_text(), 256))
@@ -1424,8 +1614,8 @@ endfn
 fn field_box x:i64 y:i64 w:i64 focus:i64
   cur_area(x, y, w, 36, CU_TEXT)
   if focus != 0
-    rrect(x, y, w, 36, pk(8, th_soft(), 256))
-    rrect(x + 2, y + 2, w - 4, 32, pk(6, th_field(), 256))
+    rrect(x, y, w, 36, pk(th_r(8, 36), th_soft(), 256))
+    rrect(x + 2, y + 2, w - 4, 32, pk(th_r(6, 32), th_field(), 256))
   else
     edged(x, y, w, 36, 8)
   end

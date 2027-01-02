@@ -5,3 +5,13 @@ ACPI_BATS|, batteries
 ACPI_ERR|acpi error 
 ACPI_AT| at 
 ACPI_BAT|bat
+I2C_HEAD|i2c: 
+I2C_FOUND|trackpads and touch screens named by the firmware: 
+I2C_PAD|trackpad 
+I2C_MOUSE|trackpad, as a mouse 
+I2C_SCREEN|touch screen 
+I2C_PEN|pen 
+I2C_NO|no answer from address 
+I2C_STEP|, step 
+I2C_ERR|, error 
+I2C_LOST|lost, started again: address 

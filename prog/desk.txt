@@ -341,6 +341,9 @@ d_ts_take       ts_take           -      w i<40 i o         -> i
 d_ts_took       ud_ts_took         -      w i<40             -> v
 d_ts_vert       ts_vert            -      w i                -> i
 d_ts_site       ts_site            -      w i<32 s           -> v
+# a program that ends by itself hands over what is in its tabs first; and the person had what was closed forgotten (shell/session.p)
+d_ts_ask        se_last            -      w i<32             -> i
+d_ts_forget     se_forget_w        -      w                  -> v
 d_win_more      ud_win_more        nw     w                  -> v
 # a shell of a mode (shell/mode.p) opened an app and goes to the desktop with it
 mds_leave       mds_leave          op                        -> v
@@ -352,3 +355,30 @@ mds_bare        mds_bare           op     i<2                   -> v
 # the performance monitor (docs/APPS.md, "What the Task Manager reads"): facts of kind k, and the recorder's start, stop, mark and drop
 d_prf           prf_get            sy     i<8 i o            -> i
 d_prf_do        ud_prf_do           sy     i<8 i              -> i
+# the ground of a window in a colour of its own, and how solid it is (the Terminal)
+d_ts_paper      ts_paper           -      w i                -> v
+# the Theme Maker (pkg/thememaker, apps/themes.p): one of the six main colours tried, a theme file's text tried, the look in effect as
+# such a text. tm_hold makes the 20 seconds of a trial begin again and tm_keep keeps it: both only for the Theme Maker, and only while the
+# person is at its window. The look NeOS comes with
+tm_main         tm_main            st     i<6 i              -> i
+tm_open         tm_open            st     s                  -> i
+tm_text         tm_text            -      s o                -> i
+tm_hold         tm_hold            st                        -> v
+tm_keep         tm_keep            st                        -> i
+tm_normal       tm_normal          st                        -> i
+lk_trial        lk_trial           -                         => i
+# the second form of what is on the clipboard, and pictures (apps/sdk.p, shell/clippic.p)
+d_clip_form     ud_clip_form      -      i i<16384 s        -> i
+d_clip_what     ud_clip_what      -                         -> i
+d_clip_form_get ud_clip_form_get  -      i<16384 o          -> i
+d_clip_pic_open ud_clip_pic_open  -      i i                -> i
+d_clip_pic_put  ud_clip_pic_put   -      s                  -> v
+d_clip_pic_small ud_clip_small    -      i<40960 s          -> v
+d_clip_pic_file clip_pic_file     fr     n                  -> i
+d_clip_pic_end  clip_pic_end      -                         -> i
+d_clip_pic_wh   clip_pic_wh       -                         -> i
+d_clip_pic_len  clip_pic_len      -                         -> i
+d_clip_pic_read clip_pic_read     -      i o                -> i
+d_clip_pic_into ud_clip_pic_into  fw     n                  -> i
+# what the user drags was put on the clipboard (shell/carry.p)
+d_carry_clip    carry_clip        -      w                  -> v

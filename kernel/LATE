@@ -34,12 +34,14 @@ UPK when asked
 BKMAP when asked
 # a program on its way to its own memory (kernel/proc.p)
 UIMG
-# tabs on their way to another window and those closed last (shell/tabs.p), and what the apps keep of tabs that do not show (apps/tabbig.p)
+# tabs on their way to another window (shell/tabs.p), what windows and tabs held, to bring them back (shell/session.p), and what the apps keep of tabs that do not show (apps/tabbig.p)
 TXB
-TSQ
+SEP
 TKS
 # the list of a picture's drawings, and the pixels kept while a few are painted again (shell/part.p)
 RPO
 RPSV
 # a recording of the performance monitor: only while there is one (shell/perfmon.p)
 PQREC when asked
+# what a screenshot stands still in, is drawn on and kept on top of the windows (shell/snip.p): from the first Print Screen
+SNA when asked

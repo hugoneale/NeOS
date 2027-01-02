@@ -698,6 +698,10 @@ fn nt_key win:i64 c:i64 mods:i64
       ; what is selected, else the whole note
       nt_join(win)
       if ln_sel() == 0
+        if mods & 32 != 0
+          ; the middle button asks for what is chosen and nothing else (shell/carry.p)
+          ret
+        end
         nt_copy(win)
         ret
       end
@@ -792,6 +796,87 @@ fn nt_click win:i64 hit:i64 x:i64
     end
     nt_went(win)
   end
+endfn
+
+; the held pointer on the text (drag_rows): hit is the line that was pressed, above it 1 pressed, 2 moved, 3 let go. It chooses text, or drags
+; away what is chosen
+static NTHELD 32
+fn nt_held win:i64 hit:i64 x:i64 y:i64
+  h = static NTHELD
+  ph = hit >> 12
+  hit = hit & 4095
+  if ph < 2
+    h.u64[0] = 0
+    if hit >= 100
+      if ph == 1
+        h.u64[0] = 1
+        h.u64[1] = hit << 32 | x
+        h.u64[2] = y
+        if nt_inside(win, hit - 100, x) != 0
+          h.u64[0] = 2
+          ret
+        end
+      end
+    end
+    nt_click(win, hit, x)
+    ret
+  end
+  k = h.u64[0]
+  px = h.u64[1] & 0xffffffff
+  dx = x - px
+  dy = y - h.u64[2]
+  if ph == 3
+    h.u64[0] = 0
+    if k == 2
+      nt_click(win, h.u64[1] >> 32, px)
+    end
+    ret
+  end
+  if dx * dx + dy * dy < 36
+    ret
+  end
+  if k == 2
+    h.u64[0] = 0
+    ln_mods(4)
+    nt_key(win, 99, 4)
+    ln_mods(0)
+    carry_clip(win)
+  end
+  if k == 1
+    lines = nt_wrap(win)
+    i = imax(as_get(win, N_TOP) + (y - h.u64[3]) / 28, 0)
+    at = as_get(win, N_LEN)
+    if i < lines
+      at = nt_near(win, i, x - as_get(win, N_TX))
+    end
+    nt_join(win)
+    as_set(win, N_CUR, at)
+    b = static NTB
+    o = win * NT_SLOT
+    s = slice b o NT_SLOT
+    ln_at(s, as_get(win, N_LEN), at, ln(2))
+  end
+endfn
+; 1 when the press at x in line r of the picture is on what is chosen
+fn nt_inside win:i64 r:i64 x:i64 -> i64
+  b = static NTB
+  o = win * NT_SLOT
+  s = slice b o NT_SLOT
+  if ln_has(s, as_get(win, N_LEN), as_get(win, N_CUR)) == 0
+    ret 0
+  end
+  i = as_get(win, N_TOP) + r
+  if i >= nt_wrap(win)
+    ret 0
+  end
+  at = nt_near(win, i, x - as_get(win, N_TX))
+  if at < ln_lo()
+    ret 0
+  end
+  if at >= ln_hi()
+    ret 0
+  end
+  ret 1
 endfn
 
 fn nt_tick win:i64
@@ -1032,6 +1117,9 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
     hit(100 + r, px, ry, pw, 28)
     cur_area(px, ry, pw, 28, CU_TEXT)
   end
+  hh = static NTHELD
+  hh.u64[3] = py + 10
+  drag_rows(100, vl, px, py + 10, pw, vl * 28)
   if as_get(win, N_LEN) == 0
     dk(F_BODY, tx + 6, py + 14, AT_NOTE_HINT, mut)
   end
@@ -1069,4 +1157,46 @@ fn nt_right win:i64 hit:i64
   ctx_hit(AT_CX_NEWNOTE, 28, 1, 0)
   ctx_hit(AT_CX_DELNOTE, 31, 3, ctx_if(as_get(win, N_INO), T_W_NONOTE))
   ctx_show(win)
+endfn
+
+; what is there again when it is opened the next time (apps/keep.p): the note, its folder and where the caret was. The words are in its file
+fn nt_kept win:i64
+  if kp_ver(1) == 0
+    ret
+  end
+  f = static NTF
+  d = static NTD
+  nt_use(win)
+  dir = kp_file(d.u64[0])
+  ino = kp_file(as_get(win, N_INO))
+  cur = kp_word(as_get(win, N_CUR))
+  top = kp_word(as_get(win, N_TOP))
+  ltop = kp_word(as_get(win, N_LTOP))
+  if kp_back() == 0
+    ret
+  end
+  if kp_isbad() != 0
+    ret
+  end
+  n = nt_folders()
+  k = 0
+  for i 0 n
+    if f.u64[i] == dir
+      k = i + 1
+    end
+  end
+  as_set(win, N_FOLD, k)
+  nt_use(win)
+  if ino != 0
+    if vget(ino, V_PARENT) == d.u64[0]
+      nt_load(win, ino)
+      as_set(win, N_CUR, clamp(cur, 0, as_get(win, N_LEN)))
+      as_set(win, N_TOP, clamp(top, 0, 4000))
+      as_set(win, N_LTOP, clamp(ltop, 0, 200))
+      ret
+    end
+  end
+  if k != 0
+    nt_open_first(win)
+  end
 endfn

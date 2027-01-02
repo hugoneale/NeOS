@@ -803,6 +803,7 @@ endfn
 
 ; ---------------------------------------------------------------- controls that work
 ; b which one, n its node, rx the right edge, cy the middle; for choices the left edge and the width are packed in xw
+static STL 128
 fn sp_live win:i64 n:i64 rx:i64 cy:i64 xw:i64
   b = sm(n, 3)
   t = sm_t(n, 2) << 8
@@ -838,7 +839,22 @@ fn sp_live win:i64 n:i64 rx:i64 cy:i64 xw:i64
     toggle(56, rx - 46, cy - 13, ss_get(S_VEGA))
     ux_off(rx - 52, cy - 17, 58, 34, T_W_VEGA)
   end
-  for i 0 4
+  ; every app with tabs at once; neither is marked while they differ
+  if b == SB_TABSALL
+    q = 0
+    for i 0 5
+      q += imin((ss_get(S_TABSIDE) >> (i * 2)) & 3, 1)
+    end
+    how = 2
+    if q == 0
+      how = 0
+    end
+    if q == 5
+      how = 1
+    end
+    segs_t(120, sx, y, sw, t | how)
+  end
+  for i 0 5
     q = SB_TABS0
     if i == 1
       q = SB_TABS1
@@ -849,9 +865,15 @@ fn sp_live win:i64 n:i64 rx:i64 cy:i64 xw:i64
     if i == 3
       q = SB_TABS3
     end
+    if i == 4
+      q = SB_TABS4
+    end
     if b == q
       segs_t(110 + i * 2, sx, y, sw, t | imin((ss_get(S_TABSIDE) >> (i * 2)) & 3, 1))
     end
+  end
+  if b == SB_PERSIST
+    segs_t(122, sx, y, sw, t | imin(ss_get(S_PERSIST), 2))
   end
   if b == SB_RES
     segs_t(23, sx, y, sw, t | ss_get(S_RES))
@@ -893,6 +915,41 @@ fn sp_live win:i64 n:i64 rx:i64 cy:i64 xw:i64
       k = AT_ST_NET_ON
     end
     dkr(F_BODY, rx, cy - 10, k, th_ink())
+  end
+  ; what the network's driver learned (shell/smartdrv.p); an adapter with fixed settings says so
+  st = sys_get(SYS_LEARN) & 15
+  if b == SB_LEARN
+    toggle(120, rx - 46, cy - 13, 1 - (ss_get(S_LEARN) & 1))
+  end
+  if b == SB_LEARNUSE
+    o = static STL
+    m = lrn_text(o, 0)
+    if st == 0
+      m = lrn_part(o, 0, AT_ST_NOTUSED)
+    end
+    if st == 4
+      m = lrn_part(o, 0, AT_LRN_FIXED)
+    end
+    s = slice o 0 m
+    dsr(F_BODY, rx, cy - 10, s, th_ink())
+  end
+  if b == SB_LEARNTRY
+    o = static STL
+    m = lrn_text(o, 1)
+    s = slice o 0 m
+    dsr(F_BODY, rx, cy - 10, s, th_ink())
+  end
+  if b == SB_LEARNSND
+    o = static STL
+    m = lrn_text(o, 2)
+    if (sys_get(SYS_LEARNSND) & 15) == 0
+      m = lrn_part(o, 0, AT_ST_NOTUSED)
+    end
+    s = slice o 0 m
+    dsr(F_BODY, rx, cy - 10, s, th_ink())
+  end
+  if b == SB_LEARNFORGET
+    btn(121, rx - 100, y, 100, AT_ST_FORGET)
   end
   if b == SB_VERSION
     dkr(F_BODY, rx, cy - 10, AT_ST_VERNAME, th_muted())
