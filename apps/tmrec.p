@@ -1677,7 +1677,9 @@ fn rc_side win:i64 x:i64 y:i64 w:i64 h:i64
       yy += 52
     end
   end
-  rrect(ix, yy, iw, 1, pk(0, th_line(), 256))
+  if rc_state() != 1
+    rrect(ix, yy, iw, 1, pk(0, th_line(), 256))
+  end
   dk(F_BTN, ix, yy + 12, AT_RC_EARLIER, th_ink())
   rl_draw(win, ix, yy + 40, iw, y + h - yy - 50)
 endfn
@@ -1758,7 +1760,7 @@ fn rc_live win:i64 x:i64 y:i64 w:i64 h:i64
   tx_wrap(F_SMALL, x + 22, y + 196, fit(bw, th_muted()), 20 << 32 | 2)
   btni(534, x + 22, y + 246, 190, 40 << 16 | AT_RC_MARK)
   hot_set(1)
-  btn(533, x + w - 22 - 190, y + 246, 190, AT_RC_STOP)
+  btn(533, x + w - 22 - 220, y + 246, 220, AT_RC_STOP)
 endfn
 
 ; the recorder in short, for its card in the Overview

@@ -411,6 +411,19 @@ fn ud_clip_get off:i64 o:buf -> i64
 endfn
 
 ; ---------------------------------------------------------------- settings and the system
+; the recorder, and 5, 6: what of the performance stands on the desktop (shell/perfbar.p). That way the Task Manager needs no right over settings
+fn ud_prf_do op:i64 a:i64 -> i64
+  if op == 5
+    pfb_show(a)
+    ret 0
+  end
+  if op == 6
+    pfb_rows(a)
+    ret 0
+  end
+  ret prf_do(op, a)
+endfn
+
 fn ud_ss_put k:i64 v:i64
   ss_put(k, v)
 endfn

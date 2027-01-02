@@ -61,6 +61,7 @@ const S_AUTO 19     ; System mode: light by day, dark by night
 const S_PANEL 20    ; 20..26: how each panel was left (pn_cell in panels.p)
 const S_MUTE 27     ; no sound at all
 const S_SYSVOL 28   ; how loud the sounds of NeOS itself are, 0 to 100
+const S_PERF 29     ; the processor in the top bar and the strip of four numbers (shell/perfbar.p)
 const S_TABSIDE 39  ; where the tabs of an app stand (shell/tabside.p): 0 on top, 1 at the side, 2 there and folded; two bits each for Text Editor, Files, Settings, Browser
 const S_WALLPIC 40  ; the picture file shown as the desktop's background, 0 for the theme's own (shell/wallpic.p)
 const S_WALLNAME 41 ; what that file's path adds up to: file numbers are handed out anew at every start (wall_find). 43 is free for pictures

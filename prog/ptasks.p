@@ -76,3 +76,11 @@ fn graph x:i64 y:i64 wh:i64 col:i64 n:i64 top:i64
   pl_put(26 | (m << 16), x, y, wh, col)
   pl_str(s)
 endfn
+
+; the curve in the top bar (1) and the strip (2): the desktop shows them (shell/perfbar.p)
+fn pfb_show bits:i64
+  r = d_prf_do(5, bits & 3)
+endfn
+fn pfb_rows m:i64
+  r = d_prf_do(6, m & 63)
+endfn

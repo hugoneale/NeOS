@@ -921,101 +921,6 @@ fn hive_key win:i64 c:i64
   chat_key(win, c)
 endfn
 
-; ---------------------------------------------------------------- System resources
-; 1 on a computer with one processor core: the word before the plural in apps/strings.txt
-fn one_cpu -> i64
-  if sys_get(SYS_CPUS) == 1
-    ret 1
-  end
-  ret 0
-endfn
-
-; "1 of 8": the desktop's kernel runs on the first processor only, the others wait to be started (kernel/smp.p)
-fn pb_used
-  pb_n(1)
-  if sys_get(SYS_CPUS) > 1
-    pb_k(AT_PN_OF)
-    pb_n(sys_get(SYS_CPUS))
-  end
-endfn
-
-; one row of the overview: k 0 processor, 1 memory, 2 network, 3 drive. Returns its height
-fn res_row x:i64 y:i64 w:i64 k:i64 -> i64
-  ink = th_ink()
-  mut = th_muted()
-  tx = x + 34
-  gx = x + w - 108
-  tip_area(k + 2, x, y - 6, w, 48)
-  if k == 0
-    ic(45, x, y + 4, 24, hue_deep(PU_GREEN))
-    pb_new()
-    pb_k(AT_PN_CPUC)
-    pb_n(sys_get(SYS_LOAD))
-    pb_c(37)
-    pb_at(F_BODY, tx, y + 2, fit(w - 150, ink))
-    pb_new()
-    if sys_get(SYS_MHZ) > 0
-      pb_d(sys_get(SYS_MHZ) / 100)
-      pb_k(AT_PN_GHZ)
-      pb_k(AT_PN_DOT)
-    end
-    pb_used()
-    pb_k(AT_PN_CORES - one_cpu())
-    pb_at(F_TINY, tx, y + 24, fit(w - 150, mut))
-    pn_curve(gx, y, (108 << 16) | 40, 0, 100, PU_GREEN)
-    ret 56
-  end
-  if k == 1
-    ram = imax(sys_get(SYS_RAM), 1)
-    pc_ = sys_get(SYS_RAMUSED) * 100 / ram
-    ic(49, x, y + 3, 24, hue_deep(PU_VIOLET))
-    pb_new()
-    pb_k(AT_PN_MEMC)
-    pb_n(pc_)
-    pb_k(AT_PN_PCTP)
-    pb_mib(sys_get(SYS_RAMUSED))
-    pb_k(AT_PN_SLASH)
-    pb_mib(sys_get(SYS_RAM))
-    pb_c(41)
-    pb_at(F_BODY, tx, y + 2, fit(w - 150, ink))
-    pn_bar(tx, y + 27, w - 170, pc_, PU_VIOLET)
-    pn_curve(gx, y + 4, (108 << 16) | 32, 1, 100, PU_VIOLET)
-    ret 54
-  end
-  if k == 2
-    ic(10, x, y - 2, 26, hue_deep(PU_BLUE))
-    pb_new()
-    pb_k(AT_PN_NETC)
-    pb_rate(sys_get(SYS_RXB))
-    pb_k(AT_PN_NETU)
-    pb_rate(sys_get(SYS_TXB))
-    pb_at(F_BODY, tx, y + 2, fit(w - 150, ink))
-    pn_curve(gx, y - 4, (108 << 16) | 32, 2, 0, PU_BLUE)
-    ret 40
-  end
-  ic(50, x, y + 3, 24, hue_deep(PU_AMBER))
-  tot = sys_get(SYS_DISK)
-  pb_new()
-  if tot > 0
-    pc_ = (tot - sys_get(SYS_DISKFREE)) * 100 / tot
-    pb_k(AT_PN_DISKC)
-    pb_n(pc_)
-    pb_k(AT_PN_PFULL)
-    pn_bar(gx, y + 11, 108, pc_, PU_AMBER)
-  else
-    pb_k(AT_PN_NODRIVE)
-  end
-  pb_at(F_BODY, tx, y + 2, fit(w - 150, ink))
-  pb_new()
-  pb_k(AT_PN_RDC)
-  pb_rate(sys_get(SYS_RDB))
-  pb_k(AT_PN_DOT)
-  pb_k(AT_PN_WRC)
-  pb_rate(sys_get(SYS_WRB))
-  pb_at(F_TINY, tx, y + 24, fit(w - 150, mut))
-  ret 56
-endfn
-
 ; a name on the left, what pb_ holds on the right
 ; (its own words, for whoever rests on it: ~@AT_... in tips/panels.txt)
 fn res_fact x:i64 y:i64 w:i64 k:i64
@@ -1024,411 +929,136 @@ fn res_fact x:i64 y:i64 w:i64 k:i64
   pb_right(F_SMALL, x + w, y, th_ink())
 endfn
 
-; one subject in full: a large curve and its facts
-fn res_full x:i64 y:i64 w:i64 k:i64
-  hu = PU_AMBER
-  mx = 100
-  c = k - 1
-  if k == 2
-    hu = PU_VIOLET
-  end
-  if k == 3
-    hu = PU_BLUE
-    mx = 0
-  end
-  if k == 4
-    hu = PU_GREEN
-    mx = 0
-    c = 4
-  end
-  pn_card(x, y, w, 140, hu)
-  tip_area(1, x, y, w, 140)
-  dk(F_TINY, x + 14, y + 10, AT_PN_MINUTE, th_muted())
-  pn_curve(x + 12, y + 34, ((w - 24) << 16) | 96, c, mx, hu)
-  fy = y + 156
-  pb_new()
-  if k == 1
-    pb_n(sys_get(SYS_LOAD))
-    pb_k(AT_PN_PCT)
-    res_fact(x, fy, w, AT_PN_NOW)
-    pb_new()
-    pb_n(sys_get(SYS_CPUS))
-    res_fact(x, fy + 28, w, AT_PN_CPUS)
-    if sys_get(SYS_MHZ) > 0
-      pb_new()
-      pb_n(sys_get(SYS_MHZ))
-      pb_k(AT_PN_MHZ)
-      res_fact(x, fy + 56, w, AT_PN_CLOCK)
-    end
-  end
-  if k == 2
-    pb_mib(sys_get(SYS_RAMUSED))
-    res_fact(x, fy, w, AT_PN_USED)
-    pb_new()
-    pb_mib(sys_get(SYS_RAM) - sys_get(SYS_RAMUSED))
-    res_fact(x, fy + 28, w, AT_PN_FREE)
-    pb_new()
-    pb_mib(sys_get(SYS_RAM))
-    res_fact(x, fy + 56, w, AT_PN_ALL)
-  end
-  if k == 3
-    pb_rate(sys_get(SYS_RXB))
-    res_fact(x, fy, w, AT_PN_RECV)
-    pb_new()
-    pb_rate(sys_get(SYS_TXB))
-    res_fact(x, fy + 28, w, AT_PN_SENT)
-    pb_new()
-    kk = AT_PN_NOLINK
-    if sys_get(SYS_LINK) != 0
-      kk = AT_PN_LINK
-    end
-    pb_k(kk)
-    res_fact(x, fy + 56, w, AT_PN_CABLE)
-  end
-  if k == 4
-    pb_rate(sys_get(SYS_RDB))
-    res_fact(x, fy, w, AT_PN_READ)
-    pb_new()
-    pb_rate(sys_get(SYS_WRB))
-    res_fact(x, fy + 28, w, AT_PN_WRITE)
-    pb_new()
-    if sys_get(SYS_DISK) > 0
-      pb_mib(sys_get(SYS_DISKFREE) / 1024)
-    else
-      pb_k(AT_PN_NODRIVE)
-    end
-    res_fact(x, fy + 56, w, AT_PN_FREE)
-  end
+; ---------------------------------------------------------------- System Monitor
+; How this PC does at a glance: the processor large, the rest a line each, and what is busiest. Everything else is in the Task Manager.
+; "Edit layout" says which lines stand here: S_PERF keeps the ones that were taken away (bit 32 on, shell/perfbar.p)
+fn res_hid m:i64 -> i64
+  ret (ss_get(S_PERF) >> (32 + m)) & 1
 endfn
 
-; does task i belong under filter f (0 all, 1 yours, 2 the system's), and does its name hold what is typed in the search field?
-fn res_in i:i64 f:i64 win:i64 -> i64
-  k = tk_get(i, TK_KIND)
-  sysk = 0
-  if k == TKK_SYS
-    sysk = 1
+fn res_line m:i64 x:i64 y:i64 w:i64 ed:i64
+  hu = me_hue(m)
+  rrect(x, y + 59, w, 1, pk(0, th_line(), 256))
+  ic(me_ic(m), x + 2, y + 19, 22, pu_ink(hu))
+  dk(F_BTN, x + 38, y + 9, AT_TM_M0 + m, th_ink())
+  tx_open()
+  me_sub(m)
+  r = tx_at(F_SMALL, x + 38, y + 30, fit(w - 220, th_muted()))
+  if ed != 0
+    toggle(40 + m, x + w - 46, y + 17, 1 - res_hid(m))
+    ret
   end
-  if f == 1
-    if sysk == 1
-      ret 0
-    end
-  end
-  if f == 2
-    if sysk == 0
-      ret 0
-    end
-  end
-  ql = as_get(win, CH_ILEN)
-  if ql == 0
-    ret 1
-  end
-  t = static CHI
-  o = win * 256
-  nb = static TMN
-  n = tk_name(i, nb)
-  at = 0
-  while at + ql <= n
-    good = 1
-    for q 0 ql
-      if dr_low(nb[at + q]) != dr_low(t[o + q])
-        good = 0
-      end
-    end
-    if good != 0
-      ret 1
-    end
-    at += 1
-  end
-  ret 0
-endfn
-
-; a task: picture, name, what it uses. Pressing the row brings up its End button
-fn res_task i:i64 x:i64 y:i64 w:i64 sel:i64
-  ink = th_ink()
-  kind = tk_get(i, TK_KIND)
-  if sel == i + 1
-    rrect(x - 8, y, w + 16, 34, pk(8, ink, 20))
-  end
-  if kind == TKK_AGENT
-    rrect(x, y + 6, 22, 22, pk(11, pu_bar(tk_get(i, TK_REF)), 256))
+  tip_area(m + 2, x, y, w, 58)
+  tx_open()
+  me_val(m)
+  tx_end(F_ROWT, x + w - 110, y + 18, th_ink())
+  if m == 5
+    v = clamp(sys_get(SYS_BATT), 0, 100)
+    rrect(x + w - 94, y + 25, 94, 8, pk(4, pu_bar(hu), 70))
+    rrect(x + w - 94, y + 25, imax(94 * v / 100, 8), 8, pk(4, pu_bar(hu), 256))
   else
-    if kind == TKK_SYS
-      rrect(x, y + 6, 22, 22, pk(6, pu_bar(PU_SLATE), 256))
-      ic(44, x + 4, y + 10, 14, 0xffffff)
-    else
-      app_tile(tk_get(i, TK_REF), x, y + 6, 22)
-    end
+    pf_curve(me_curve(m), 0)
+    graph_pf(x + w - 94, y + 12, (94 << 16) | 34, pu_bar(hu), graph_top(me_low(m)))
   end
-  nb = static TMN
-  nl = tk_name(i, nb)
-  sn = slice nb 0 nl
-  hit(100 + i, x - 8, y, w + 16, 34)
-  if sel == i + 1
-    if tk_get(i, TK_END) != 0
-      dtf(F_BODY, x + 34, y + 7, sn, fit(w - 112, ink))
-      rrect(x + w - 66, y + 1, 66, 32, pk(8, hue_deep(PU_ROSE), 256))
-      dkc(F_SMALL, x + w - 66, 66, y + 8, AT_PN_END, 0xffffff)
-      hit(200 + i, x + w - 66, y + 1, 66, 32)
-      ret
-    end
-  end
-  pb_new()
-  if sys_get(SYS_OK) != 0
-    if kind != TKK_AGENT
-      if tk_get(i, TK_CPU) >= 0
-        pb_d(tk_get(i, TK_CPU))
-        pb_k(AT_PN_PCTCPU)
-      end
-    end
-  end
-  if tk_get(i, TK_KIB) > 0
-    kib = tk_get(i, TK_KIB)
-    if kib < 1024
-      pb_n(kib)
-      pb_k(AT_PN_KB)
-    else
-      pb_d(kib * 10 / 1024)
-      pb_k(AT_PN_MB)
-    end
-    pb_k(AT_PN_DOT)
-  end
-  pb_k(AT_PN_ST0 + clamp(tk_get(i, TK_STATE), 0, 3))
-  ; the name gets what the numbers leave: a program's numbers are longer than a window's, and a long name ran into them
-  dtf(F_BODY, x + 34, y + 7, sn, fit(imax(w - 46 - pb_w(F_SMALL), 60), ink))
-  pb_right(F_SMALL, x + w, y + 8, th_muted())
 endfn
 
 fn res_draw win:i64 x:i64 y:i64 w:i64 h:i64
+  r = pf_load()
   ink = th_ink()
-  mut = th_muted()
   bx = x + 20
   bw = w - 40
   yy = y + PN_LEAD + 16
-  tab = as_get(win, PN_TAB)
-  ok = sys_get(SYS_OK)
-  hu = PU_GREEN
-  k = AT_PN_HEALTHY
-  if ok == 0
-    hu = PU_AMBER
-    k = AT_PN_UNMEASURED
-  else
-    if sys_get(SYS_LOAD) >= 90
-      hu = PU_AMBER
-      k = AT_PN_BUSY
-    end
-    if sys_get(SYS_RAMUSED) * 100 / imax(sys_get(SYS_RAM), 1) >= 90
-      hu = PU_AMBER
-      k = AT_PN_FULL
-    end
-  end
-  pb_new()
-  pb_k(k)
-  if ok != 0
-    pb_k(AT_PN_DOT)
-    pb_used()
-    pb_k(AT_PN_ACTIVE - one_cpu())
-    pb_mib(sys_get(SYS_RAMUSED))
-    pb_k(AT_PN_SLASH)
-    pb_mib(sys_get(SYS_RAM))
-  end
-  pn_status(bx, yy, bw, hu)
-  tip_area(6, bx, yy, bw, 46)
-  yy += 58
-  pn_tabs(10, bx, yy, (5 << 32) | bw, AT_PN_T0, tab)
-  yy += 50
-  if ok == 0
-    pn_none(bx, yy, bw, AT_PN_NOMEASURE)
-    yy += 60
-  else
-    if tab == 0
-      for i 0 4
-        yy += res_row(bx, yy, bw, i)
-      end
-      if sys_get(SYS_TEMP) > 0
-        ic_at(bx, yy, 24, hue_deep(PU_ROSE))
-        ic_l(12, 4, 12, 14)
-        ic_ring(12, 17, 3)
-        pb_new()
-        pb_k(AT_PN_TEMPC)
-        pb_n(sys_get(SYS_TEMP))
-        pb_k(AT_PN_DEGC)
-        pb_at(F_BODY, bx + 34, yy + 2, fit(w - 150, ink))
-        yy += 36
-      end
-      if sys_get(SYS_BATST) & 16 != 0
-        ; the battery: its charge, and how long it lasts or takes when the battery says
-        ic_at(bx, yy, 24, hue_deep(PU_GREEN))
-        ic_l(5, 8, 19, 8)
-        ic_l(19, 8, 19, 18)
-        ic_l(19, 18, 5, 18)
-        ic_l(5, 18, 5, 8)
-        ic_l(21, 11, 21, 15)
-        pb_new()
-        pb_k(AT_PN_BATT)
-        if sys_get(SYS_BATT) >= 0
-          pb_n(sys_get(SYS_BATT))
-          pb_k(AT_PN_BATPCT)
-        end
-        if sys_get(SYS_BATMIN) >= 0
-          if sys_get(SYS_BATST) & 2 != 0
-            pb_k(AT_PN_BATCHG)
-          else
-            pb_k(AT_PN_BATDIS)
-          end
-          pb_n(sys_get(SYS_BATMIN))
-        else
-          if sys_get(SYS_BATST) & 8 != 0
-            pb_k(AT_PN_BATAC)
-          end
-        end
-        pb_at(F_BODY, bx + 34, yy + 2, fit(w - 150, ink))
-        yy += 36
-      end
-    else
-      res_full(bx, yy, bw, tab)
-      yy += 250
-    end
-  end
-  rrect(bx, yy + 2, bw, 1, pk(0, th_line(), 256))
-  yy += 18
-  ; what runs
   foot = y + h - 72
-  n = tk_count()
-  dk(F_BTN, bx, yy, AT_PN_TASKS, ink)
-  yy += 32
-  f = as_get(win, PN_FILT)
-  pn_tabs(20, bx, yy, (3 << 32) | 210, AT_PN_F0, f)
-  t = static CHI
-  il = as_get(win, CH_ILEN)
-  o = win * 256
-  s = slice t o il
-  foc = 0
-  if gget(G_FOCUS) == win
-    foc = 1
+  ed = as_get(win, PN_TAB)
+  k = ov_state()
+  hu = PU_GREEN
+  if k != AT_TM_HEALTHY
+    hu = PU_AMBER
   end
-  fx = bx + bw - 180
-  rrect(fx, yy, 180, 34, pk(8, ink, 40))
-  rrect(fx + 1, yy + 1, 178, 32, pk(7, th_card(), 250))
-  ic(19, fx + 10, yy + 9, 16, mut)
-  dtf(F_SMALL, fx + 34, yy + 8, s, fit(136, ink))
-  if il > 0
-    if foc != 0
-      rrect(fx + 36 + imin(dtw(F_SMALL, s), 136), yy + 8, 1, 18, pk(0, ink, 256))
-    end
+  tx_open()
+  tx_k(k)
+  if pf_ok() != 0
+    tx_k(AT_RS_IN)
+    me_val(0)
+    tx_k(AT_RS_USE)
+  end
+  tw = imin(tx_wide(F_SMALL), bw - 40)
+  rrect(bx, yy, tw + 38, 26, pk(13, pu_tint(hu), 256))
+  rrect(bx + 12, yy + 9, 8, 8, pk(4, pu_bar(hu), 256))
+  r = tx_at(F_SMALL, bx + 26, yy + 4, fit(bw - 40, pu_ink(hu)))
+  tip_area(8, bx, yy, bw, 30)
+  rrect(x + 1, yy + 42, w - 2, 1, pk(0, th_line(), 256))
+  yy += 58
+  if pf_ok() == 0
+    pn_none(bx, yy, bw, AT_PN_NOMEASURE)
   else
-    dk(F_SMALL, fx + 34, yy + 8, AT_PN_FINDT, mut)
-  end
-  hit(1, fx, yy, 180, 34)
-  yy += 42
-  room = imax((foot - 4 - yy) / 36, 1)
-  cnt = 0
-  for i 0 n
-    if res_in(i, f, win) != 0
-      cnt += 1
+    if res_hid(0) + ed == 0
+      hu = PU_GREEN
+      rrect(bx, yy, bw, 142, pk(12, pu_tint(hu), 256))
+      tip_area(2, bx, yy, bw, 142)
+      ic(45, bx + 18, yy + 17, 20, pu_ink(hu))
+      dk(F_BTN, bx + 48, yy + 17, AT_TM_M0, pu_ink(hu))
+      tx_open()
+      me_val(0)
+      tx_end(F_H2, bx + bw - 18, yy + 10, ink)
+      pf_curve(PC_BUSY, 0)
+      graph_pf(bx + 18, yy + 52, ((bw - 36) << 16) | 78, pu_bar(hu), graph_top(300))
+      yy += 154
     end
-  end
-  if cnt == 0
-    dk(F_SMALL, bx, yy + 6, AT_DR_NONE, mut)
-  end
-  top = clamp(as_get(win, PN_TOP), 0, imax(cnt - room, 0))
-  as_set(win, PN_TOP, top)
-  j = 0
-  for i 0 n
-    if res_in(i, f, win) != 0
-      if j >= top
-        if j < top + room
-          res_task(i, bx, yy + (j - top) * 36, bw, as_get(win, PN_SEL))
+    for j 0 6
+      ; memory, network, drive, screen, battery; the processor is a line too while the layout is edited
+      m = j
+      if j == 2
+        m = 3
+      end
+      if j == 3
+        m = 2
+      end
+      show = me_has(m)
+      if ed == 0
+        show = show & (1 - res_hid(m))
+        if m == 0
+          show = 0
         end
       end
-      j += 1
+      if show != 0
+        if yy + 60 <= foot
+          res_line(m, bx, yy, bw, ed)
+          yy += 62
+        end
+      end
+    end
+    if ed == 0
+      yy += 14
+      n = (foot - yy - 34) / 38
+      if n >= 2
+        dk(F_BTN, bx, yy, AT_TM_CD6, ink)
+        tip_area(1, bx, yy, bw, n * 38 + 30)
+        tm_top(bx, yy + 34, bw, imin(n, 8) << 32 | 38, PR_CPU, PU_GREEN)
+      end
     end
   end
   rrect(x + 1, foot, w - 2, 1, pk(0, th_line(), 256))
-  fw = bw
-  if cnt > room
-    ; more than fits: page through
-    fw = bw - 100
-    btn(3, bx + bw - 92, foot + 16, 42, AT_PN_PREV)
-    btn(4, bx + bw - 42, foot + 16, 42, AT_PN_NEXT)
+  half = (bw - 12) / 2
+  btni(2, bx, foot + 16, half + 16, 59 << 16 | AT_PN_OPENTM)
+  k = AT_TM_EDIT
+  if ed != 0
+    k = AT_RS_DONE
   end
-  ; the longer word gets the wider button
-  half = (fw - 12) / 2 + 12
-  btn(2, bx, foot + 16, half, AT_PN_OPENTM)
-  k = AT_PN_QUITALL
-  if as_get(win, PN_SURE) != 0
-    k = AT_PN_QUITSURE
-  end
-  btn(5, bx + half + 12, foot + 16, fw - half - 12, k)
-endfn
-
-fn res_key win:i64 c:i64
-  t = static CHI
-  n = as_get(win, CH_ILEN)
-  if c == 27
-    n = 0
-  end
-  o = win * 256
-  s = slice t o 256
-  as_set(win, CH_ILEN, ln_edit(s, n, 24, c))
-  as_set(win, PN_SEL, 0)
-  as_set(win, PN_TOP, 0)
+  btni(3, bx + half + 28, foot + 16, half - 16, 28 << 16 | k)
 endfn
 
 fn res_click win:i64 id:i64
-  if id != 5
-    as_set(win, PN_SURE, 0)
-  end
   if id == 2
     launch(A_TASK)
   end
   if id == 3
-    as_set(win, PN_TOP, imax(as_get(win, PN_TOP) - 1, 0))
+    as_set(win, PN_TAB, 1 - imin(as_get(win, PN_TAB), 1))
   end
-  if id == 4
-    as_set(win, PN_TOP, as_get(win, PN_TOP) + 1)
-  end
-  if id == 5
-    if as_get(win, PN_SURE) == 0
-      as_set(win, PN_SURE, 1)
-    else
-      as_set(win, PN_SURE, 0)
-      ; the user's own, the last first, and not this panel. An Editor with unsaved work stays open and asks
-      i = tk_count() - 1
-      while i >= 0
-        if tk_get(i, TK_END) != 0
-          if tk_get(i, TK_WIN) != win
-            r = tk_end(i)
-          end
-        end
-        i -= 1
-      end
-    end
-  end
-  if id >= 10
-    if id < 15
-      as_set(win, PN_TAB, id - 10)
-    end
-    if id >= 20
-      if id < 23
-        as_set(win, PN_FILT, id - 20)
-        as_set(win, PN_TOP, 0)
-        as_set(win, PN_SEL, 0)
-      end
-    end
-    if id >= 100
-      if id < 100 + TK_MAX
-        if as_get(win, PN_SEL) == id - 99
-          as_set(win, PN_SEL, 0)
-        else
-          as_set(win, PN_SEL, id - 99)
-        end
-      end
-      if id >= 200
-        if id < 200 + TK_MAX
-          r = tk_end(id - 200)
-          as_set(win, PN_SEL, 0)
-        end
-      end
+  m = id - 40
+  if m >= 0
+    if m < 6
+      pfb_rows((ss_get(S_PERF) >> 32) ^ (1 << m))
     end
   end
 endfn

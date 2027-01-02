@@ -489,7 +489,7 @@ endfn
 
 ; ---------------------------------------------------------------- top bar (macOS-style)
 ; the menu bar: the NeOS mark and five menus. What is in them: bar_open in shell/ctx.p. Here only the two lists that open in their place:
-; the messages (G_MENU 9) and the volume (10).
+; the messages (G_MENU 9) and the volume (10), a running recording (11, shell/perfbar.p).
 static MX 64
 
 fn menu_name m:i64 -> i64
@@ -520,6 +520,10 @@ fn draw_menu fb:buf
   end
   if eq om 10
     call desk_vol
+    ret
+  end
+  if eq om 11
+    call pfr_panel
     ret
   end
 endfn
@@ -787,6 +791,8 @@ fn shell_draw fb:buf
       call tl_desk
       call draw_windows fb
       call draw_preview fb
+      call pfs_draw
+      call pfb_card
     end
     ; while Start is open the windows behind it step back
     sa = call mo_px mo.st_a

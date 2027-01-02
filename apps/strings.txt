@@ -2340,3 +2340,20 @@ RC_Q3|Most memory
 RC_Q4|Slowest picture
 RC_Q5|Slow moments
 RC_SAME|same
+PFB_STOPS|, stops
+PFB_STOP|Stop
+PFB_TM|Task Manager
+PFB_R1|Still recording
+PFB_R1S|30 minutes so far. It stops by itself after an hour
+PFB_R2|The recording has ended
+PFB_R2S|An hour is over. The Task Manager can now tell you what was slow and why.
+PFB_AT|, at 
+PFB_KEEP|Keep recording
+PFB_LATER|Later
+PFB_SEE|See the report
+TM_OBAR|The processor in the top bar
+TM_OSTRIP|A strip with four numbers, above every window
+TM_POTH|Other
+RS_IN|, 
+RS_USE| in use
+RS_DONE|Done

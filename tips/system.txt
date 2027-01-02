@@ -38,6 +38,8 @@ about|What is running, how busy this PC is, what was slow and why, and what your
 80-87|Shows or hides this column.
 90|Keeps apps, agents and NeOS under headings of their own.
 91|Shows more rows at once.
+92|A small curve and a number at the top right of the screen.
+93|Processor, memory, network and screen in a strip that stays in sight. Drag it where you like.
 330-337|Moves this column one place to the front.
 346-353|Moves this column one place to the back.
 100-199|Chooses this process and shows everything about it.

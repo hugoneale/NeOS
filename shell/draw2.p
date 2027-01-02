@@ -20,6 +20,8 @@ fn spark x:i64 y:i64 whc:i64 v:buf64 nm:i64
     gq_spark(x, y, whc, v, nm)
     ret
   end
+  ; how fast the line falls or climbs here: a steep piece is measured across the line, or it would come apart into dots
+  was = 0 - 1
   for px 0 w
     if x + px >= 0
       if x + px < W
@@ -32,6 +34,12 @@ fn spark x:i64 y:i64 whc:i64 v:buf64 nm:i64
         b = imin(v.u64[i + 1], mx)
         val = a * (256 - f) + b * f
         ty = (h - 2) * 16 - val * (h - 4) / mx / 16
+        if was < 0
+          was = ty
+        end
+        st = iabs(ty - was)
+        st = imax(st, 16) + imin(st, 16) * 3 / 8 - 6 * imin(st, 1)
+        was = ty
         for py 0 h
           yy = y + py
           if yy >= 0
@@ -45,7 +53,7 @@ fn spark x:i64 y:i64 whc:i64 v:buf64 nm:i64
               if e < 0
                 e = 0 - e
               end
-              e = clamp((22 - e) * 16, 0, 256)
+              e = clamp((22 - e * 16 / st) * 16, 0, 256)
               al = imax(al, e)
               if al > 0
                 o = yy * W + x + px

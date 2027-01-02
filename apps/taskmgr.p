@@ -376,9 +376,15 @@ fn pg_opts win:i64 x:i64 y:i64 w:i64 h:i64
   sep(bx + 18, y + 338, bw - 36)
   dk(F_BODY, bx + 18, y + 354, AT_TM_OTIGHT, th_ink())
   toggle(91, bx + bw - 64, y + 352, op_get(OP_TIGHT))
+  tm_card(bx, y + 406, bw, 108)
+  dk(F_BODY, bx + 18, y + 424, AT_TM_OBAR, th_ink())
+  toggle(92, bx + bw - 64, y + 422, ss_get(S_PERF) & 1)
+  sep(bx + 18, y + 460, bw - 36)
+  dk(F_BODY, bx + 18, y + 476, AT_TM_OSTRIP, th_ink())
+  toggle(93, bx + bw - 64, y + 474, (ss_get(S_PERF) >> 1) & 1)
   tx_open()
   tx_k(AT_TM_OPTSAY)
-  tx_wrap(F_SMALL, bx, y + 408, fit(bw, th_muted()), 20 << 32 | 3)
+  tx_wrap(F_SMALL, bx, y + 530, fit(bw, th_muted()), 20 << 32 | 3)
 endfn
 fn to_click win:i64 hit:i64
   if hit == 90
@@ -388,6 +394,12 @@ fn to_click win:i64 hit:i64
   if hit == 91
     op_set(OP_TIGHT, 1 - op_get(OP_TIGHT))
     op_save()
+  end
+  if hit == 92
+    pfb_show(ss_get(S_PERF) ^ 1)
+  end
+  if hit == 93
+    pfb_show(ss_get(S_PERF) ^ 2)
   end
   if hit >= 420
     if hit <= 428

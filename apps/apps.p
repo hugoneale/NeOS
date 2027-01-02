@@ -354,9 +354,6 @@ fn apps_key win:i64 c:i64 mods:i64
   if a == A_HIVE
     hive_key(win, c)
   end
-  if a == A_RES
-    res_key(win, c)
-  end
   if a == A_DEV
     if as_get(win, DEV_SEL) != 0
       chat_key(win, c)
