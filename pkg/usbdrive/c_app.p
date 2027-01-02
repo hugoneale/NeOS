@@ -999,7 +999,7 @@ endfn
 ; the sentence of an empty window: a picture, what is so, what to do
 fn usd_empty x:i64 y:i64 w:i64 h:i64 k:i64
   cy = y + h / 2 - 70
-  icon(80, x + w / 2 - 28, cy, 56, PU_SLATE)
+  app_tile(A_USBDRIVE, x + w / 2 - 36, cy - 16, 72)
   dkc(F_H2, x, w, cy + 72, AT_USD_E0 + k * 2, th_ink())
   dkc(F_SMALL, x, w, cy + 116, AT_USD_E0 + k * 2 + 1, th_muted())
 endfn

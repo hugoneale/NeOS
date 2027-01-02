@@ -26,10 +26,10 @@ case('a press alone does not close a window', [f'D {CLOSE[0]} {CLOSE[1]}'] + T()
 case('sliding off before release cancels', [f'D {CLOSE[0]} {CLOSE[1]}', 'R', 'M 1500 500', 'U 1500 500'] + T() + ['E 6 1 1'])
 case('press and release on close closes', click(*CLOSE) + ['T'] * 20 + ['E 6 1 0'])
 case('double click on the title bar maximises', click(*TITLE) + click(*TITLE) + ['E 1 1 1'])
-case('File menu opens Files', click(230, 16) + click(260, 83) + ['E 6 2 1'])
-case('a click outside closes a menu and does nothing else', click(230, 16) + click(900, 600) + ['E 6 2 0', 'E 6 1 1'])
-case('Window menu minimises', click(408, 16) + click(450, 83) + ['E 7 1 1'])
-case('a dimmed entry does nothing', click(282, 16) + click(320, 151) + ['E 6 1 1', 'E 7 1 0'])
+case('File menu opens Files', click(264, 16) + click(294, 83) + ['E 6 2 1'])
+case('a click outside closes a menu and does nothing else', click(264, 16) + click(900, 600) + ['E 6 2 0', 'E 6 1 1'])
+case('Window menu minimises', click(442, 16) + click(484, 83) + ['E 7 1 1'])
+case('a dimmed entry does nothing', click(316, 16) + click(354, 151) + ['E 6 1 1', 'E 7 1 0'])
 case('Ctrl+Tab moves the focus ring and Enter presses it', key(9, 4) + key(13) + ['T'] * 20 + ['E 6 1 0'])
 case('Super+T opens a Terminal and closes the Start panel, which would take what is typed', click(650, 1039) + ['E 18 9 1'] + key(116, 1) + ['T'] * 6 + ['E 18 9 0', 'E 6 2 1'])
 # shell controls by number, wherever the layout puts them (tests/test_controls.py)
@@ -97,7 +97,7 @@ case('Super and the arrows move a panel: left, window, away', press([], HIVE) + 
 case('closed as a window, a panel opens as a window again', press([], HIVE, (2, 3002), (2, 3001)) + ['T', 'R'] * 20 + press(press([], HIVE, (2, 3002), (2, 3001)) + ['T', 'R'] * 20, HIVE)[len(press([], HIVE, (2, 3002), (2, 3001))) + 40:] + ['E 1 2 0'])
 case('a panel that comes up by itself does not take the keyboard', ['V 6 1', 'V 100 1', 'V 2 3', 'V 3 4217', 'V 9 60'] + ['T', 'R'] * 16 + ['E 6 2 1', 'E 8 0 1'])
 # always on top: Getting Started (window 1) is under Files (2) after a click on Files, unless it is pinned
-over = click(230, 16) + click(260, 83) + ['T', 'R'] * 20
+over = click(264, 16) + click(294, 83) + ['T', 'R'] * 20
 case('a window under another is not hit', over + click(800, 450) + ['E 8 0 2'])
 pin = click(*where([], 34)) + click(*where(click(*where([], 34)), 563)) + ['T', 'R'] * 4
 case('Always on top keeps a window above the one in use', pin + over + click(800, 450) + ['E 8 0 1'])

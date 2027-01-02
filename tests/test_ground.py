@@ -2,7 +2,7 @@
 """The contrast map, the translucency test and the colour test (docs/LATTICE.md).
 map: every line of words on every screen of tests/test_controls.py, in light and dark, read at 4.5 to 1 on what is really behind it in the
 picture, in its worst 32 pixels. The simulator built with TEXTLOG=1 says where each line stands and in which colour; only the ground is measured.
-A control that waits may be paler, 2.9 to 1, but never lost.
+A control that waits may be paler, 2.9 to 1, but never lost. The same pictures are read for spacing (tests/space.py).
 glass: shell/ground.p against WCAG worked out here, and against thousands of random things behind the glass: what it promises holds.
 colour: the eight purpose colours of apps/sdk.p: writing on each, one lightness, and told apart by eyes that see red, green or blue poorly.
 Run: python3 tests/test_ground.py [glass] [colour] [map [part/parts]]   (the map needs TEXTLOG=1 tools/build_sim.sh first; MAP_DUMP=dir keeps the maps)"""
@@ -11,7 +11,8 @@ import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT); sys.path.insert(0, 'tests')
-fails = 0
+import space
+fails = 0; crowd = {}
 def check(name, ok, more=''):
     global fails; fails += not ok; print(('ok   ' if ok else 'FAIL ') + name + (': ' + more if more and not ok else ''), flush=True)
 def lum(c):
@@ -84,11 +85,19 @@ def maps(part='0/1'):
     g = {'__file__': os.path.join(ROOT, 'tests/test_contrast.py'), '__name__': 'm'}; exec(open('tests/test_contrast.py').read().split('def measure(job):')[0], g); sys.argv = argv
     A = g['ASSETS']; STATES = g['STATES']; k, m = map(int, part.split('/'))
     pale = {tuple(int(v) for v in rgb(a) + ((rgb(b) - rgb(a)) * 72 // 256)) for a, b in ((0x664850, 0xffffff), (0xbdb5b0, 0x2f2c2a))}       # off_ink in apps/setpages.p
+    def seen(lines):
+        """the lines of words no sheet of glass drawn after them lies over (font 0 is a sheet, its last number its height)"""
+        keep, over = [], []
+        for l in reversed(lines):
+            if l[3] == 0: over.append(l); continue
+            if not any(x <= l[0] and l[0] + l[2] <= x + w and y <= l[1] - 6 and l[1] <= y + h for x, y, w, _, h in over): keep.append(l)
+        return list(dict.fromkeys(keep[::-1]))
     def shot(n, theme, dark):
         st = [l for l in g['cmds'](STATES[n]) if not l.startswith('K 49')]
         p = subprocess.run(['build/neos-sim-words'], input=A + ('\n'.join(g['HEAD'] + [f'P 17 {theme}', f'P 0 {dark}'] + st + ['M 1000 900', 'T', 'R'] + ['T', 'R'] * 4 + ['u', 'L', 'S']) + '\n').encode(), capture_output=True)
-        err = p.stderr.decode().split('\n'); w = list(dict.fromkeys(tuple(map(int, l.split()[1:])) for l in err if l.startswith('w ')))
-        waits = [h for h in (tuple(map(int, l.split())) for l in err if len(l) == 25 and l[0] != 'w') if 1024 <= h[0] & 4095 < 2048]
+        err = p.stderr.decode().split('\n'); raw = [tuple(map(int, l.split()[1:])) for l in err if l.startswith('w ')]; w = seen(raw)
+        all_ = [tuple(map(int, l.split())) for l in err if len(l) == 25 and l[0] != 'w']; waits = [h for h in all_ if 1024 <= h[0] & 4095 < 2048]
+        if (theme, dark) == (3, 0): crowd.update({(f[0], str(f[1:])): n for f in space.faults(n, raw, all_, A)})
         return w, waits, np.asarray(Image.open(io.BytesIO(p.stdout[-(17 + 1920 * 1080 * 3):])))
     def cap(f): return max(6, struct.unpack_from('<H', A, f + 72 * 16 + 6)[0])
     def read(w, f):
@@ -108,7 +117,7 @@ def maps(part='0/1'):
     jobs = jobs[k::m]; firsts = [('desktop', t, d) for t, d in looks]
     def one(j):
         w, waits, f = shot(*j); return j, w, waits, f, list(read(w, f))
-    total = covered = 0; weak = []
+    total = covered = 0; weak = []; crowd.clear()
     with ThreadPoolExecutor(os.cpu_count()) as e:
         for (n, t, d), w, waits, f, rows in list(e.map(one, firsts)):
             desk[t, d] = {(l[0], l[1]) for l in w}; rows_ = [(b, r) for _, b, r in rows if r is not None and r < 4.5]; total += len(rows); weak += [(round(r, 2), n, t, d, b) for b, r in rows_]
@@ -123,6 +132,8 @@ def maps(part='0/1'):
                 if pic: ImageDraw.Draw(pic).rectangle((b[0] - 2, b[1] - 3, b[0] + b[2] + 2, b[1] + b[3] + 4), outline=(40, 200, 90) if r >= 7 else (230, 200, 60) if r >= 4.5 else (255, 140, 40) if r >= floor else (255, 40, 40), width=2)
             if pic: pic.save(f"{os.environ['MAP_DUMP']}/{n.replace(' ', '_').replace(':', '')}-{t}-{d}.png")
     for v in sorted(weak)[:40]: print('    weak', *v)
+    for (rule, where), n in sorted(crowd.items())[:40]: print('    space', n, rule, where)
+    check('map: no words on other words, at the edge of a button or off its middle, no control over another, no uneven gaps', not crowd, f'{len(crowd)} places')
     check(f'map: {total:,} lines of words on {len(jobs)} pictures read at 4.5 to 1 where they are worst ({covered:,} more were under something else)', not weak and total > 1000, f'{len(weak)} do not')
 
 if __name__ == '__main__':

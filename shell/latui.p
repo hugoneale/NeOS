@@ -8,16 +8,21 @@ const LS_BAR 200         ; the surfaces: 1000 + the app for a window, or one of 
 const LS_TOOL 201
 const LS_LEFT 202         ; the left side of the top bar
 const LS_DOCK 203
+const LS_TITLE 205        ; the title bar: one layout for every window, each moving by itself (LS_WT + its number)
 const LS_WIN 1000
+const LS_WT 3000
 ; cells: 0 editing, 1 the surface and 2 the key chosen, 3 what the pointer is over (its row in LTR, + 1), 4 the hand holds 1 an element, 2 its
 ; right edge, 5 6 where it was taken, 7 what it was then, 8 the picture LTR is of, 9 rows in LTR, 10 the press was taken, 11 it has moved,
 ; 12 the changes were read from the drive (cell 15 + 1), 13 le_ver when they were last read or written, 14 when the file was looked at, 15 which
 ; file that was and how often written
-static LTE 128
+; 16 the window that was pressed
+static LTE 136
 const LT_N 384
 static LTR 24576         ; what can be edited on the screen: 8 cells each: surface, key, container's row, x, y, w, h, window | flags << 8 | form << 24
+const UX_LTON 879         ; Edit layout on and off, beside the switcher of the modes
 const UX_LT 880          ; the buttons of the bar below
 const LT_B 8
+const LT_ALL 18          ; with the choices for the two bars: 888 to 892 the top bar's, 893 to 897 the dock's
 
 fn lte k:i64 -> i64
   s = static LTE
@@ -126,18 +131,24 @@ fn lt_say i:i64
 endfn
 ; the next one solved goes to its new places at once, unless somebody is editing: for words that change by themselves, which would
 ; otherwise stand on their neighbours until those have made room
-static LTQ 8
+static LTQ 16           ; 1: how tall the bar of Edit layout is
 fn lt_quick
   q = static LTQ
   q.u64[0] = 1
 endfn
+; s: the surface, | the one it moves as << 32 when several are laid out by the same changes
 fn lt_solve s:i64 x:i64 y:i64 w:i64 h:i64
+  as = s >> 32
+  s = s & 0xffffffff
+  if as == 0
+    as = s
+  end
   lt_kept()
   q = static LTQ
   lmo_calm(imin(ss_get(S_REDUCE) + q.u64[0] * (1 - lte(0)), 1))
   q.u64[0] = 0
   le_apply(s)
-  lmo_solve(s, x, y, w, h)
+  lmo_solve(as, x, y, w, h)
 endfn
 
 ; ---------------------------------------------------------------- kept over a restart
@@ -384,6 +395,14 @@ fn lt_at x:i64 y:i64 -> i64
   n = lte(9)
   best = 0 - 1
   w = wm_hit(x, y) >> 8
+  if ov(0) == OV_MENU
+    ; a menu lies over everything
+    if (x - ov(4)) u< cm_w()
+      if (y - ov(5)) u< cm_h()
+        w = 255
+      end
+    end
+  end
   for i 0 n
     if ltr(i, 7) & 255 == w
       if (ltr(i, 7) >> 8) & (EF_LOCK | EF_GONE) == 0
@@ -413,14 +432,19 @@ fn lt_at x:i64 y:i64 -> i64
 endfn
 fn lt_row -> i64
   n = lte(9)
+  r = 0 - 1
   for i 0 n
     if ltr(i, 0) == lte(1)
       if ltr(i, 1) == lte(2)
-        ret i
+        r = i
+        ; the title bars of all windows are one layout: the one in the window pressed
+        if ltr(i, 7) & 255 == lte(16)
+          ret i
+        end
       end
     end
   end
-  ret 0 - 1
+  ret r
 endfn
 ; a press while editing: 1 when it is taken here
 fn lt_down x:i64 y:i64 -> i64
@@ -429,7 +453,7 @@ fn lt_down x:i64 y:i64 -> i64
     ret 0
   end
   k = ux_key(x, y) - UX_LT
-  if k u< LT_B
+  if k u< LT_ALL
     ret 0
   end
   ; the right edge of what is chosen
@@ -452,6 +476,7 @@ fn lt_down x:i64 y:i64 -> i64
   s = ltr(i, 0)
   lte_set(1, s)
   lte_set(2, ltr(i, 1))
+  lte_set(16, ltr(i, 7) & 255)
   lte_set(4, how)
   lte_set(5, x)
   lte_set(6, y)
@@ -513,7 +538,11 @@ fn lt_move x:i64 y:i64 -> i64
     le_put(lte(1), lte(2), LP_WIDE, clamp(lte(7) + (x - lte(5)) / 16, 0 - 40, 40))
   else
     ; only once the others have made room for the last step: they travel, and would be passed twice
-    if lmo_busy(lte(1)) == 0
+    m = lte(1)
+    if m == LS_TITLE
+      m = LS_WT + lte(16)
+    end
+    if lmo_busy(m) == 0
       lt_put_at(i, lt_drop(i, x, y))
     end
   end
@@ -555,8 +584,28 @@ fn lt_do k:i64
       end
     end
   end
+  if k == 1
+    le_reset(LS_BARS)
+    le_reset(LS_TITLE)
+    for i 0 LE_N
+      s = le_rec(i) >> 48
+      if (s - LS_MENU) u< 700
+        le_reset(s)
+      end
+    end
+  end
   if k == 7
     lt_edit(0)
+    ret
+  end
+  if k >= LT_B
+    b = (k - LT_B) / 5
+    k = (k - LT_B) % 5
+    if k < 2
+      le_put(LS_BARS, b + 1, LP_PLACE, k)
+    else
+      le_put(LS_BARS, b + 1, LP_HIDE, k - 2)
+    end
     ret
   end
   if s == 0
@@ -579,6 +628,12 @@ fn lt_do k:i64
     end
   end
   if k == 6
+    if s == LS_TITLE
+      if c == WT_CLOSE
+        ; a window can always be closed
+        ret
+      end
+    end
     le_put(s, c, LP_HIDE, 1)
     lte_set(1, 0)
   end
@@ -632,8 +687,12 @@ fn lt_key c:i64 mods:i64 -> i64
   ret 0
 endfn
 fn lt_click id:i64 -> i64
+  if id == UX_LTON
+    lt_edit(1 - lt_on())
+    ret 1
+  end
   k = id - UX_LT
-  if k u< LT_B
+  if k u< LT_ALL
     lt_do(k)
     ret 1
   end
@@ -655,10 +714,17 @@ fn lt_bar
   cw_set(0)
   W = gget(G_W)
   el_begin(0, 32)
-  r = el_open(EK_ROW, 1)
-  el_pad(r, 4, 3, 2)
+  r = el_open(EK_COL, 1)
+  el_pad(r, 4, 3, 3)
   el_flag(r, EF_LOCK)
-  t = lt_text(2, F_SMALL, AT_LT_HOW, th_ink())
+  r1 = el_open(EK_ROW, 3)
+  el_pad(r1, 0, 0, 2)
+  k = AT_LT_HOW
+  if brs(3) + brs(4) != 0
+    k = AT_LT_BACK
+  end
+  t = lt_text(2, F_SMALL, k, th_ink())
+  el(t, EC_GROW, 1)
   el(t, EC_RANK, 7)
   el(t, EC_MW, el_get(t, EC_IW))
   for i 0 LT_B
@@ -667,14 +733,46 @@ fn lt_bar
     el_flag(b, EF_HIT)
   end
   el_close()
+  ; the two bars: beside each other, or below on a narrow screen
+  g = el_open(EK_GRID, 4)
+  el_pad(g, 0, 0, 3)
+  el(g, EC_COLS, 2)
+  sw = imax(lt_wide(F_BTN, AT_LT_S0), lt_wide(F_BTN, AT_LT_S1)) + 24
+  pw = lt_wide(F_BTN, AT_LT_P0) + 24
+  for i 0 2
+    q = el_open(EK_ROW, 30 + i)
+    el_pad(q, 0, 0, 2)
+    n = lt_text(40 + i, F_BTN, AT_LT_N0 + i, th_ink())
+    el(n, EC_MW, lt_wide(F_BTN, AT_LT_N0))
+    b = el_box(50 + i, 2 * sw, 2 * sw, 36)
+    b = el_box(60 + i, 3 * pw, 3 * pw, 36)
+    el_close()
+  end
+  el_close()
+  el_close()
   el_up_all()
   w = imin(W - 48, el_get(r, EC_LW))
-  h = 60
+  e = static LTQ
+  h = imax(e.u64[1], 100)
   x = (W - w) / 2
-  y = gget(G_H) - taskband() - 12 - h
+  y = gget(G_H) - dock_full() - 12 - h
   lt_solve(LS_TOOL, x, y, w, h)
+  e.u64[1] = el_likes_h()
   desk_panel(x, y, w, h, 248)
   ux_hit(UX_BLOCK, x, y, w, h)
+  n = el_count()
+  for i 0 n
+    k = el_get(i, EC_KEY)
+    if (k - 40) u< 2
+      lt_say(i)
+    end
+    if (k - 50) u< 2
+      segs(UX_LT + LT_B + (k - 50) * 5, el_get(i, EC_X), el_get(i, EC_Y), 2 << 32 | sw, AT_LT_S0 << 8 | brs(k - 49))
+    end
+    if (k - 60) u< 2
+      segs(UX_LT + LT_B + 2 + (k - 60) * 5, el_get(i, EC_X), el_get(i, EC_Y), 3 << 32 | pw, AT_LT_P0 << 8 | brs(k - 57))
+    end
+  end
   lt_say(t)
   for i 0 LT_B
     b = t + 1 + i
@@ -700,4 +798,200 @@ fn lt_bar
     end
   end
   cw_set(was)
+endfn
+
+; ---------------------------------------------------------------- the title bar of a window
+; The app's icon, its name, and the buttons. In a window with tabs their row takes the place of icon and name. What is pressed asks here where
+; things are (wm_hit in shell/wm.p), so a button dragged to the left is pressed on the left
+const WT_ICON 1
+const WT_NAME 2
+const WT_PIN 3
+const WT_MIN 4
+const WT_MAX 5
+const WT_CLOSE 6
+const WT_ROW 7           ; the room between, or the tabs
+static WTB 1024          ; for each window 8 cells: how far from its left side a thing stands << 16 | how wide + 1, 0 when it is not there
+fn wt_at id:i64 k:i64 -> i64
+  t = static WTB
+  ret t.u64[(id & 15) * 8 + k]
+endfn
+fn wt_set id:i64 k:i64 x:i64 w:i64
+  t = static WTB
+  t.u64[(id & 15) * 8 + k] = imax(x, 0) << 16 | (w + 1)
+endfn
+fn wt_clear id:i64
+  t = static WTB
+  for k 0 8
+    t.u64[(id & 15) * 8 + k] = 0
+  end
+endfn
+; the middle of thing k, from the window's left side
+fn wt_mid id:i64 k:i64 -> i64
+  a = wt_at(id, k)
+  if a == 0
+    ret wget(id, W_W) / 2
+  end
+  ret (a >> 16) + ((a & 0xffff) - 1) / 2
+endfn
+; the room before and behind the tabs
+fn wt_left id:i64 -> i64
+  a = wt_at(id, WT_ROW)
+  if a == 0
+    ret TS_LEFT
+  end
+  ret a >> 16
+endfn
+fn wt_right id:i64 -> i64
+  a = wt_at(id, 0)
+  if a == 0
+    ret 138
+  end
+  ret a >> 16
+endfn
+; what a press dx from the left side of a title bar is on. A window not drawn yet has its buttons where they ship
+fn wt_reg id:i64 dx:i64 w:i64 -> i64
+  if wget(id, W_MODE) == M_MAX
+    if win_strip(id) != 0
+      ret H_TITLE
+    end
+  end
+  if wt_at(id, 0) == 0
+    k = (w - dx) / 46
+    if k == 0
+      ret H_CLOSE
+    end
+    if k == 1
+      ret H_MAX
+    end
+    if k == 2
+      ret H_MIN
+    end
+    ret H_TITLE
+  end
+  ; made wider or narrower since it was drawn: what stands right of the room between has moved by as much
+  mid = wt_at(id, WT_ROW) >> 16
+  by = w - (wt_at(id, 0) & 0xffff) + 1
+  for k WT_PIN WT_ROW
+    a = wt_at(id, k)
+    if a != 0
+      if a >> 16 > mid
+        a += by << 16
+      end
+      if (dx - (a >> 16)) u< (a & 0xffff) - 1
+        if k == WT_PIN
+          ret H_PIN
+        end
+        ret H_CLOSE + WT_CLOSE - k
+      end
+    end
+  end
+  ret H_TITLE
+endfn
+fn wt_lay id:i64 x:i64 y:i64 w:i64
+  a = wget(id, W_APP)
+  tabs = ts_has(id)
+  el_begin(0, 32)
+  r = el_open(EK_ROW, 20)
+  el_pad(r, 0, 0, 0)
+  lead = 16
+  if tabs != 0
+    lead = TS_LEFT
+  end
+  first = el_box(21, lead, lead, 40)
+  el_flag(first, EF_LOCK)
+  ; what a window has not is there without any width: a number in the row means the same place in every window
+  n = utw(F_BTN, app_tk(a)) + 8
+  m = 30
+  if tabs != 0
+    n = 0
+    m = 0
+  end
+  i = el_box(WT_ICON, m, m, 40)
+  el(i, EC_RANK, 6)
+  i = el_box(WT_NAME, n, n, 40)
+  el(i, EC_RANK, 7)
+  i = el_box(WT_ROW, 8, 8, 40)
+  el(i, EC_GROW, 1)
+  el_flag(i, EF_LOCK)
+  m = imin(pn_is(a), 1) * 46
+  i = el_box(WT_PIN, m, m, 40)
+  for k WT_MIN WT_ROW
+    m = 46
+    if k == WT_MIN
+      if tab_on() != 0
+        m = 0
+      end
+    end
+    i = el_box(k, m, m, 40)
+  end
+  el_close()
+  lt_quick()
+  lt_solve(LS_WT + id << 32 | LS_TITLE, x, y + 2, w, 40)
+  e = x + w
+  n = el_count()
+  for i 0 n
+    k = el_get(i, EC_KEY)
+    if (k - 1) u< WT_ROW * el_ge(el_get(i, EC_W), 1)
+      if el_get(i, EC_OFF) | (el_get(i, EC_FLAGS) & EF_GONE) == 0
+        wt_set(id, k, el_get(i, EC_X) - x, el_get(i, EC_W))
+        if k == WT_ROW
+          wt_set(id, 0, e - el_get(i, EC_X) - el_get(i, EC_W), w)
+        end
+      end
+    end
+  end
+  lt_over(LS_TITLE, id)
+endfn
+; what stands in it, and where it is pressed
+fn wt_draw id:i64 x:i64 y:i64 col:i64
+  if wt_at(id, 0) == 0
+    ret
+  end
+  a = wget(id, W_APP)
+  p = wt_at(id, WT_ICON)
+  if p != 0
+    icon(app_glyph(a), x + (p >> 16), y + 10, 24, app_purpose(a))
+  end
+  p = wt_at(id, WT_NAME)
+  if p != 0
+    r = t_btn(x + (p >> 16), y + 11, app_tk(a), col)
+  end
+  fr = 0
+  if win_lead() == id
+    fr = 1
+  end
+  ; from Close on: the order Ctrl+Tab goes round in
+  for j 0 4
+    k = WT_CLOSE - j
+    if wt_at(id, k) != 0
+      cx = x + wt_mid(id, k)
+      if k == WT_PIN
+        pn_pin(id, cx, y)
+      end
+      if k == WT_MIN
+        draw_min(cx, y + 22)
+      end
+      if k == WT_MAX
+        draw_max(cx, y + 22)
+      end
+      if k == WT_CLOSE
+        draw_close(cx, y + 22, fr)
+      end
+      ux_hit(id << 12 | UX_WINBTN + wt_ux(k), cx - 21, y + 2, 42 + 2 * el_ge(5, k), 40)
+    end
+  end
+endfn
+; close, maximise, minimise, pin: 0 to 3
+fn wt_ux k:i64 -> i64
+  ret WT_CLOSE - k
+endfn
+; a docked panel has its own header, with the four at its right
+fn wt_dock id:i64 x:i64 y:i64 w:i64
+  m = 3 + imin(pn_is(wget(id, W_APP)), 1)
+  for j 0 m
+    k = WT_CLOSE - j
+    wt_set(id, k, w - 46 * (j + 1), 46)
+    ux_hit(id << 12 | UX_WINBTN + j, x + w - 44 - 46 * j, y + 2, 42 + 2 * el_ge(j, 1), 40)
+  end
+  wt_set(id, 0, 138, w)
 endfn

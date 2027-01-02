@@ -208,7 +208,7 @@ fn vid_draw_list win:i64 x:i64 y:i64 w:i64 h:i64
     b2 = static ATB
     m = atext(AT_VID_BAD)
     s = slice b2 0 m
-    dtf(F_SMALL, bx + 72, yy + 36, s, fit(bw - 72, th_acc_text()))
+    dtf(F_SMALL, bx + 72, yy + 38, s, fit(bw - 72, th_acc_text()))
   end
   if n == 0
     dk(F_H2, bx + 72, yy + 2, AT_VID_EMPTY, ink)
@@ -216,7 +216,7 @@ fn vid_draw_list win:i64 x:i64 y:i64 w:i64 h:i64
       b2 = static ATB
       m = atext(AT_VID_EMPTY2)
       s = slice b2 0 m
-      dtf(F_SMALL, bx + 72, yy + 36, s, fit(bw - 72, mut))
+      dtf(F_SMALL, bx + 72, yy + 38, s, fit(bw - 72, mut))
     end
     ret
   end

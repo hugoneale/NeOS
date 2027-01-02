@@ -130,6 +130,28 @@ fn bar_ink -> i64
 endfn
 fn desk_bar x:i64 y:i64 w:i64 h:i64
   fb = static FB
+  gy = y
+  gh = h
+  s = static DKS
+  p = s.u64[3]
+  if p == PT_DOCK
+    p = 2
+  else
+    p = 1
+  end
+  if brs(2 + p) != 0
+    ; over a window: what is under it is not pressed through it
+    ux_hit(UX_BLOCK, x, y, w, h)
+  end
+  if brs(p) != 0
+    ; attached to the edge: as wide as the screen, its other rims outside
+    x = 0 - 16
+    w = gget(G_W) + 32
+    h += 16
+    if p == 1
+      y -= 16
+    end
+  end
   lc_room(1)
   tint = lc_tint(0xa8868f)
   a = 150
@@ -181,7 +203,10 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   if gq_on() == 0
     if own < 0
       see = 1
-      gnd_under(fb, gget(G_W), x, y, w << 32 | h)
+      gx = imax(x, 0)
+      gy = imax(gy, 0)
+      gh = imin(gh, gget(G_H) - gy)
+      gnd_under(fb, gget(G_W), gx, gy, imin(w, gget(G_W) - gx) << 32 | imax(gh, 0))
       gnd_layer(tint, a)
     end
   end
@@ -243,13 +268,189 @@ endfn
 
 ; ---------------------------------------------------------------- the top bar: the app and its menus; the Hive and the system's state
 const BARY0 10
+const BARH 48
+; How each bar stands and when it shows, chosen in Edit layout and kept with its changes (surface LS_BARS, key 1 the top bar, 2 the dock:
+; LP_PLACE 1 attached to the edge, LP_HIDE 1 hides by itself, 2 hidden). Cells: 0 le_ver they were read at, + 1; 1 2 attached; 3 4 how
+; it shows; 5 6 whether it is to be seen; 7 8 how far it has gone; 9 10 since when the pointer has pressed against its edge; 11 Super+B; 12 the room
+; they kept when the windows were last fitted
+const LS_BARS 204
+static BRS 128
+fn brs k:i64 -> i64
+  s = static BRS
+  ret s.u64[k]
+endfn
+fn bars_read
+  s = static BRS
+  if tab_on() != 0
+    ; the Tablet's bars float and stay
+    s.u64[0] = 0
+    for b 1 9
+      s.u64[b] = 0
+    end
+    s.u64[5] = 1
+    s.u64[6] = 1
+    ret
+  end
+  if s.u64[0] != le_ver() + 1
+    s.u64[0] = le_ver() + 1
+    for b 0 2
+      s.u64[1 + b] = imin(le_get(LS_BARS, b + 1, LP_PLACE), 1)
+      s.u64[3 + b] = clamp(le_get(LS_BARS, b + 1, LP_HIDE), 0, 2)
+    end
+  end
+endfn
+; the dock with what stands around it
+fn dock_full -> i64
+  if tab_on() != 0
+    ; the Tablet has a dock of its own, and the keyboard on the screen in its place (shell/tablet.p)
+    ret tab_band()
+  end
+  ret lk_or(LK_DOCK_SIZE, 42) + 30 - 12 * brs(2)
+endfn
+fn toph -> i64
+  bars_read()
+  if brs(3) != 0
+    ret 0
+  end
+  ret 66 - 18 * brs(1)
+endfn
+; what the dock keeps free at the foot of the screen: its icons and what stands around them
+fn taskband -> i64
+  bars_read()
+  if brs(4) != 0
+    ret 0
+  end
+  ret dock_full()
+endfn
+; where the bars end as they are drawn now: a press beyond is not for a window
+fn bar_foot -> i64
+  ret imax(toph(), brs(5) * (66 - 18 * brs(1)))
+endfn
+fn dock_head -> i64
+  ret gget(G_H) - imax(taskband(), brs(6) * dock_full())
+endfn
+fn bar_gone b:i64 -> i64
+  s = static BRS
+  m = 74
+  if b != 0
+    m = dock_full() + 14
+  end
+  if s.u64[7 + b] >= m
+    ret 1
+  end
+  ret 0
+endfn
+; Super+B
+fn bars_peek
+  s = static BRS
+  s.u64[11] = 1 - s.u64[11]
+endfn
+; 1 when bar b is to be seen now. One that hides comes when the pointer rests against its edge and stays while it is on it or something
+; it has opened is open. One that is hidden comes with Super+B. Both are there while the layout is edited
+fn bar_want b:i64 -> i64
+  s = static BRS
+  how = s.u64[3 + b]
+  if how == 0
+    ret 1
+  end
+  if lt_on() + s.u64[11] != 0
+    ret 1
+  end
+  if b == 1
+    if gget(G_START) + mo_px(mo.st_g) != 0
+      ret 1
+    end
+  end
+  if s.u64[5 + b] != 0
+    if gget(G_MENU) + ov(25) != 0
+      ret 1
+    end
+    if ov(0) == OV_MENU
+      ret 1
+    end
+    if ov(0) == OV_PEEK
+      ret 1
+    end
+  end
+  if how == 2
+    ret 0
+  end
+  y = gget(G_MY)
+  if b == 1
+    y = gget(G_H) - 1 - y
+  end
+  if s.u64[5 + b] != 0
+    if y < 74
+      ret 1
+    end
+    ret 0
+  end
+  if y > 1
+    s.u64[9 + b] = 0
+    ret 0
+  end
+  if gget(G_DRAG) != 0
+    ret 0
+  end
+  if s.u64[9 + b] == 0
+    s.u64[9 + b] = mo_clock() + 1
+  end
+  if mo_clock() - s.u64[9 + b] >= 120
+    ret 1
+  end
+  ret 0
+endfn
+; before the bars are drawn: who is there, and how far on the way
+fn bars_now
+  s = static BRS
+  lt_kept()
+  bars_read()
+  if tab_on() != 0
+    if lt_on() != 0
+      lt_edit(0)
+    end
+    ret
+  end
+  for b 0 2
+    on = bar_want(b)
+    s.u64[5 + b] = on
+    m = 74
+    if b != 0
+      m = dock_full() + 14
+    end
+    s.u64[7 + b] = ani(AK_ONE | (28 + b), (1 - on) * m, 220)
+  end
+  if s.u64[3] + s.u64[4] == 0
+    s.u64[11] = 0
+  end
+  ; the windows take the room a bar gives up, and give it back
+  room = (toph() << 16) | taskband()
+  if s.u64[12] != room
+    was = s.u64[12]
+    s.u64[12] = room
+    if was + s.u64[1] + s.u64[2] + s.u64[3] + s.u64[4] != 0
+      wm_fit()
+    end
+  end
+endfn
 ; the top bar's place: a film may hold it a little above (shell/flow.p)
 fn bary -> i64
-  ret BARY0 - fl_bar_dy()
+  ret BARY0 * (1 - brs(1)) - fl_bar_dy() - brs(7)
 endfn
-const BARH 48
+fn dock_y -> i64
+  if tab_on() == 0
+    ret gget(G_H) - dock_full() + 2 - 2 * brs(2) + brs(8)
+  end
+  ; on the Tablet this bar shows only while Start is open, over the keyboard when that is up
+  y = gget(G_H) - 10 - dock_h()
+  if tb(7) != 0
+    y -= tab_kbh() + 10
+  end
+  ret y
+endfn
 ; the left side of the top bar on Lattice: the app's name (locked: the way into the system menu), its five menus, the virtual screens and
 ; the buttons of a window that fills the screen. Helps goes first where it is narrow
+const LTON_W 34         ; the room of the button for Edit layout, between the mark in the corner and the app's name
 const TBL_SCR 20
 const TBL_WIN 21
 fn bar_left k:i64 many:i64 full:i64
@@ -274,7 +475,7 @@ fn bar_left k:i64 many:i64 full:i64
   end
   el_close()
   lt_quick()
-  x = BARX + 72
+  x = BARX + 72 + LTON_W
   lt_solve(LS_LEFT, x, bary() + 4, gget(G_W) / 2 - x, 40)
 endfn
 ; the element with key k of what was solved last, -1 when it is not to be seen
@@ -316,8 +517,9 @@ fn desk_topleft
     many += wm_screen_used(n)
   end
   bar_left(k, many, full)
-  ux_hit(UX_MENUT, BARX, bary(), utw(F_BTN, k) + 91, BARH)
+  ux_hit(UX_MENUT, BARX, bary(), utw(F_BTN, k) + 91 + LTON_W, BARH)
   mx.u64[0] = BARX
+  bar_edit(BARX + 77, ink)
   i = lt_key_at(1)
   if i >= 0
     r = t_btn(el_get(i, EC_X) + 8, bary() + 12, k, ink)
@@ -370,6 +572,20 @@ fn desk_topleft
   lt_over(LS_LEFT, 0)
 endfn
 
+; the button for Edit layout: a pencil, on the accent while the layout is edited. The Tablet has none, its bars stay as they are
+fn bar_edit cx:i64 ink:i64
+  on = lt_on()
+  a = ani(AK_ONE | (4096 + UX_LTON), on * 256, 160)
+  if a != 0
+    rrect(cx - 18, bary() + 6, 36, 36, pk(10, th_acc(), a))
+  end
+  if on != 0
+    ink = 0xffffff
+  end
+  ic(28, cx - 10, bary() + 14, 20, ink)
+  ux_hit(UX_LTON, cx - 20, bary() + 4, 40, 40)
+endfn
+
 ; one round place of the right-hand row, 40 px wide, lit while what it opens is open
 fn bar_spot id:i64 cx:i64 on:i64
   a = 0
@@ -410,7 +626,7 @@ fn vol_x -> i64
 endfn
 fn desk_vol
   x = vol_x()
-  y = TOPH + 6
+  y = bar_foot() + 6
   desk_panel(x, y, 300, 206, 240)
   ux_hit(UX_BLOCK, x, y, 300, 206)
   was = cw()
@@ -469,10 +685,41 @@ fn vol_click id:i64 x:i64 -> i64
   ret 0
 endfn
 
+; "Wed 30 Dec" in CLD; how long it is
+fn bar_day -> i64
+  day = gget(G_DAY) - 1
+  v = cal_to_ymd(day)
+  b = static CLD
+  t = static ATB
+  n = atext(AT_DY0 + cal_weekday(day))
+  for i 0 n
+    b[i] = t[i]
+  end
+  b[n] = 32
+  n += 1
+  d = v % 100
+  if d >= 10
+    b[n] = 48 + d / 10
+    n += 1
+  end
+  b[n] = 48 + d % 10
+  b[n + 1] = 32
+  n += 2
+  m = atext(AT_MON1 + v / 100 % 100 - 1)
+  for i 0 3
+    b[n + i] = t[i]
+  end
+  n += 3
+  ret n
+endfn
 ; the clock at the right end: the day and the time. Its room stays the same, so that the icons beside it stand still
 fn bar_clkw -> i64
   if bar_dated() != 0
-    ret 180
+    ; as wide as this day is written: what stands beside it moves once a day, never with the minutes
+    b = static CLD
+    n = bar_day()
+    s = slice b 0 n
+    ret 105 + dtw(F_BODY, s)
   end
   ret 90
 endfn
@@ -497,30 +744,8 @@ fn desk_clock right:i64
   x = rx - dtw(F_BTN, s)
   clock_roll(rx, y, s, ink)
   if bar_dated() != 0
-    ; "Wed 30 Dec": the day of the week, the day, the first three letters of the month
-    day = gget(G_DAY) - 1
-    v = cal_to_ymd(day)
     b = static CLD
-    t = static ATB
-    n = atext(AT_DY0 + cal_weekday(day))
-    for i 0 n
-      b[i] = t[i]
-    end
-    b[n] = 32
-    n += 1
-    d = v % 100
-    if d >= 10
-      b[n] = 48 + d / 10
-      n += 1
-    end
-    b[n] = 48 + d % 10
-    b[n + 1] = 32
-    n += 2
-    m = atext(AT_MON1 + v / 100 % 100 - 1)
-    for i 0 3
-      b[n + i] = t[i]
-    end
-    n += 3
+    n = bar_day()
     s = slice b 0 n
     x = x - 9 - dtw(F_BODY, s)
     dt(F_BODY, x, y, s, mix(ink, bar_paper(), 40))
@@ -1062,17 +1287,6 @@ fn dock_lay x:i64 y:i64 bw:i64 run:i64
   s.u64[0] = sum - all
 endfn
 static DKE 16            ; how much wider the dock is by what was changed by hand; its width now
-; where the bar at the bottom begins. On the Tablet it shows only while Start is open, over the keyboard when that is up
-fn dock_y -> i64
-  if tab_on() == 0
-    ret gget(G_H) - taskband() + 2
-  end
-  y = gget(G_H) - 10 - dock_h()
-  if tb(7) != 0
-    y -= tab_kbh() + 10
-  end
-  ret y
-endfn
 fn desk_bottom
   bar_is(PT_DOCK)
   ink = bar_ink()
@@ -1110,6 +1324,10 @@ fn desk_bottom
     bw += w - wid
     wid = w
     x = (W - wid) / 2
+    if brs(2) != 0
+      ; attached to the edge the bar stays what it is, and the sheet rises out of it
+      desk_bar(x, y, wid, dh)
+    end
     dkg_set(5, 1)
     ; Start's sheet is light or dark as the look is, whatever the background behind the bar is
     ink = bar_ink()
@@ -1319,7 +1537,7 @@ fn desk_trial
     ret
   end
   x = (gget(G_W) - 520) / 2
-  y = TOPH + 12
+  y = bar_foot() + 12
   desk_panel(x, y, 520, 56, 240)
   ux_hit(UX_BLOCK, x, y, 520, 56)
   a = dk(F_SMALL, x + 20, y + 19, AT_PN_TRIAL, th_ink())

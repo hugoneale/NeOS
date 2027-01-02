@@ -103,6 +103,8 @@ try:
     q.key('spc'); time.sleep(2); q.key('4'); time.sleep(2); q.key('ctrl', 'c'); check(until(lambda: q.count('U3') > n3 + 1, 90), 'its film is being copied')
     shot(q, 'stick-film')
     pull(q, 'two'); t0 = time.time(); time.sleep(2)
+    # a save of the desktop does not wait for the stick that is gone (uc_flush in kernel/usbcli.p): it stood still for 74 seconds
+    n = q.count('.'); check(until(lambda: q.count('.') > n + 10, 30), 'the desktop goes on drawing when the stick is pulled out')
     # the desktop goes on at once: the Terminal behind it takes a command
     q.terminal(); q.typ('echo alive > alive.txt'); q.press('ret')
     time.sleep(30); shot(q, 'stick-after'); saved(q, quiet=12, limit=30)

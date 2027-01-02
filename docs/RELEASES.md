@@ -53,7 +53,7 @@ tomography and calibration (E.8). Twin kernels, the install pipeline and the Com
 | NeOS 0.20.0 | P-Type grows: memory for data that grows and the ready-made building blocks other languages have, good handling of text, a debugger, and a large set of libraries where there are ten small ones now |
 | NeOS 0.21.0 | The Linux twin: a Linux kernel stripped down as far as it goes beside NeOS, so that Linux programs run nearly as its own, and can add to the twin what they need. The connectors and containers for the Windows twin: Windows stays packed and apart until the user activates their own copy |
 | NeOS 0.22.0 | Everyday use: more websites, Discord |
-| NeOS 0.23.0 | Real hardware, touch, RTX cards |
+| NeOS 0.23.0 | Real hardware, touch, RTX cards. The Tablet drawn anew, now that it can be touched: the one in 0.17.0 works and is meant to get much better |
 | NeOS 0.24.0 | Languages and accessibility |
 | NeOS 0.25.0 | A kit for developers and an app store |
 | NeOS 0.26.0 | VEGA and the agents, saved layouts |
@@ -84,8 +84,12 @@ Engram memories or brain signals, and nothing outside the four running builds st
   one processor instead of 100% ([DEPTH.md](DEPTH.md), "When nothing needs drawing").
 * **The dock and the top bar on Lattice**, the new way to lay things out: they keep their spacing at every size, and a layout someone made is
   kept over a restart ([LATTICE.md](LATTICE.md)). Every screen is tested for contrast.
+* **Even spacing.** About 35 places in Settings, All apps, search, the top bar and the apps had words too close to an edge, a row out of line
+  or a gap of its own; they keep one rhythm now. A test measures it on every screen, and in every packaged app on a large and a small
+  display ([LATTICE.md](LATTICE.md), "The tests of spacing").
 * **Put right:** the three buttons of a window with tabs that fills the screen answer to the mouse. Files finds room for everything in a
-  narrow window.
+  narrow window. The small icons in Settings and the Browser are their own again: a heart stood where the arrow of a drop-down
+  list belongs. The pointer is an arrow right after signing in.
 
 ### The shells and the switcher: NeOS 0.16.0
 

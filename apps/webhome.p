@@ -984,7 +984,7 @@ fn bh_settings w:i64 y:i64 -> i64
   y = bh_card(x, y, cw_, 3, AT_BR_PRIVACY)
   bh_row(x, y, 21, AT_BR_STAY)
   toggle(542, rx, y + 16, sk(5) ^ 1)
-  bh_row(x, y + 58, 113, AT_BR_HIST)
+  bh_row(x, y + 58, 157, AT_BR_HIST)
   btn(543, x + cw_ - 130, y + 69, 110, AT_BR_CLEAR)
   bh_row(x, y + 116, 2, AT_BR_SITES)
   btn(544, x + cw_ - 130, y + 127, 110, AT_BR_FORGET)

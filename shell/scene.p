@@ -424,15 +424,18 @@ endfn
 ; ---------------------------------------------------------------- when the desktop rests
 ; The host (boot/main.p) goes round all the time; rs_want says whether this round draws a picture, rs_drew hears what came of it. The
 ; longer nobody has touched anything, the fewer pictures, and the smaller the share of the time they may take on a slow machine:
-;     a key, a button or the pointer in the last RS_HAND ms     every RS_PACE ms, or as fast as the machine can
-;     the first 20 seconds after that                           every 66 ms, half of the time at most
+;     a key, a button or the wheel in the last RS_PRESS ms, the pointer moving with a button held, or the
+;     pointer coming onto another control in the last RS_LIT ms every RS_PACE ms, or as fast as the machine can
+;     the pointer moving over things that do not answer         every 50 ms, half of the time at most. The pointer itself is laid over
+;                                                               the picture (boot/cursor.p) and keeps its own, quicker pace
+;     the first 20 seconds after that                           every 100 ms, a third at most
 ;     up to 2 minutes                                           every 200 ms, a quarter at most
 ;     after that                                                every 500 ms, a tenth at most, and the lamp stands still
 ; Where no lamp is due and the last two pictures were the same, only a look every RS_LOOK ms (or the pace, when that is longer).
 ; A program that drew (rs_news) is shown at once whatever the hour, so a film keeps its speed, and a game that fills the screen has
 ; every picture. With a graphics card a picture costs the processor little: it keeps the quick pace.
 ; The simulator never asks, so it draws as it always did.
-static RST 128
+static RST 256
 const RS_ON 0
 ; real ms: of the last key or movement, of the last lamp, of the last picture without a new lamp
 const RS_TH 1
@@ -452,9 +455,18 @@ const RS_NOW 11
 ; pictures drawn and rounds without one, since the start
 const RS_N 12
 const RS_SKIP 13
+; real ms of the last key, button or wheel; a button is held; the pointer moved and no picture has been drawn since
+const RS_TB 14
+const RS_HELD 15
+const RS_ASK 16
+; the control under the pointer in the last picture, and when it became another: what it does then is short, and runs quickly
+const RS_OVER 17
+const RS_TV 18
 
 const RS_PACE 16
 const RS_HAND 3000
+const RS_PRESS 1500
+const RS_LIT 300
 const RS_SLOW 20000
 const RS_STOP 120000
 const RS_LOOK 500
@@ -468,10 +480,43 @@ fn rs_set k:i64 v:i64
   s.u64[k] = v
 endfn
 
-; 1 when nobody has touched anything for a while and nothing needs the quick pace
+; every event of the hand (shell_event, shell/input.p): 1 the pointer moved, 2 a button went down, 3 up, the rest are presses too
+fn rs_touch kind:i64
+  if kind == 1
+    ret
+  end
+  rs_set(RS_TB, rs(RS_NOW))
+  if kind == 2
+    rs_set(RS_HELD, 1)
+  end
+  if kind == 3
+    rs_set(RS_HELD, 0)
+  end
+endfn
+
+; the control under the pointer as this picture shows it (ux_draw, shell/ux.p), 0 for none
+fn rs_over k:i64
+  if k != rs(RS_OVER)
+    rs_set(RS_OVER, k)
+    rs_set(RS_TV, rs(RS_NOW))
+  end
+endfn
+
+; 1 when nothing needs the quick pace
 fn rs_calm -> i64
-  if rs(RS_NOW) - rs(RS_TH) < RS_HAND
-    ret 0
+  d = rs(RS_NOW) - rs(RS_TH)
+  if d < RS_HAND
+    if rs(RS_NOW) - rs(RS_TB) < RS_PRESS
+      ret 0
+    end
+    if rs(RS_NOW) - rs(RS_TV) < RS_LIT
+      ret 0
+    end
+    if rs(RS_HELD) != 0
+      if d < 300
+        ret 0
+      end
+    end
   end
   if gq_on() != 0
     ret 0
@@ -492,7 +537,10 @@ fn rs_pace -> i64
   if d > RS_SLOW
     ret imax(200, c * 4)
   end
-  ret imax(66, c * 2)
+  if d > RS_HAND
+    ret imax(100, c * 3)
+  end
+  ret imax(50, c * 2)
 endfn
 
 ; the least ms between two pictures of the lamp when the processor draws it
@@ -509,7 +557,7 @@ fn rs_lamp -> i64
   if rs_calm() == 0
     ret 66
   end
-  ret rs_pace()
+  ret imax(66, rs_pace())
 endfn
 
 ; something new waits to be shown: a program drew
@@ -522,10 +570,12 @@ fn rs_want now:i64 hand:i64 -> i64
   if rs(RS_ON) == 0
     rs_set(RS_ON, 1)
     rs_set(RS_TH, now)
+    rs_set(RS_TB, now)
   end
   rs_set(RS_NOW, now)
   if hand != 0
     rs_set(RS_TH, now)
+    rs_set(RS_ASK, 1)
   end
   w = 0
   quick = 1 - rs_calm()
@@ -539,7 +589,7 @@ fn rs_want now:i64 hand:i64 -> i64
   else
     pace = rs_pace()
     if now - rs(RS_T0) >= pace
-      if rs(RS_MOVES) != 0
+      if (rs(RS_MOVES) | rs(RS_ASK)) != 0
         w = 1
       end
       if now - rs(RS_TL) >= imax(RS_LOOK, pace)
@@ -559,6 +609,7 @@ fn rs_want now:i64 hand:i64 -> i64
   rs_set(RS_NEXT, imax(rs(RS_NEXT) + RS_PACE, now))
   rs_set(RS_T0, now)
   rs_set(RS_NEWS, 0)
+  rs_set(RS_ASK, 0)
   rs_set(RS_NEW, 0)
   rs_set(RS_LAMP, 0)
   ret 1
@@ -581,7 +632,7 @@ endfn
 
 ; how many ticks of 10 ms the host may sleep when it drew nothing
 fn rs_nap -> i64
-  if rs_calm() != 0
+  if rs(RS_NOW) - rs(RS_TH) > RS_HAND
     ret 3
   end
   ret 1

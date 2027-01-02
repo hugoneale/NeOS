@@ -199,7 +199,7 @@ fn cl_x -> i64
   ret (gget(G_W) - CL_W) / 2
 endfn
 fn cl_y -> i64
-  ret imax(gget(G_H) - taskband() - cl_h() - 14, TOPH + 8)
+  ret imax(gget(G_H) - taskband() - cl_h() - 14, toph() + 8)
 endfn
 ; the chosen one is among those shown
 fn cl_see

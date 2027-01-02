@@ -50,13 +50,42 @@ motion the new layout is simply there.
 
 ## Edit layout
 
-Right-click the top bar, the dock or the Getting Started window, then Edit layout. Every element is outlined and padding is tinted. Drag to move,
+Press the pencil beside the mark at the top left, or right-click the desktop, the top bar, the dock, a title bar or the Getting Started window, then Edit layout. Every element is outlined and padding is tinted. Drag to move,
 drag the right edge to resize; the bar below has Undo, Put back, Narrower, Wider, Less room, More room, Hide and Done. The arrow keys and
 Escape work too. An edit is a record beside the screen (surface, key, what, how much), laid over the list before it is solved. So it is solved
 like everything else, and Put back is always exact. `EF_LOCK` marks what no edit may touch: whatever asks for consent, and the bar itself.
 
 The records are kept as text, `layout.txt` beside `tiles.txt`, four numbers a line. NeOS looks at it once a second, so a change written by
 another hand shows at once. Anything in it that no hand could have done is passed over.
+
+### The two bars
+
+The bar of Edit layout has a row for the top bar and one for the dock, with two choices each: **Floating** or **Attached** to the edge, and
+**Always shown**, **Auto-hide** or **Hidden**. They are changes like any other, on a surface of their own (`LS_BARS` 204, key 1 the top bar, 2 the
+dock: `LP_PLACE` 1 is attached, `LP_HIDE` 1 hides by itself, 2 is hidden), so Undo, Put back and `layout.txt` hold for them.
+
+| | The room it keeps | How it comes back |
+|---|---|---|
+| Always shown | 66 px at the top, 72 at the foot; attached 48 and 60 | it is there |
+| Auto-hide | none | the pointer rests against its edge for an eighth of a second; it stays while the pointer is on it or what it opened is open |
+| Hidden | none | Super+B, which also takes it away again; Start brings the dock |
+
+`toph` and `taskband` (`shell/desk.p`) are the room kept, which windows get or give back at once (`wm_fit`); `bar_foot` and `dock_head` are where the
+bars end as they are drawn now, which is what a menu opens from and a press is measured against. Without a top bar that is always there
+a full window keeps its own title. While the layout is edited both bars are there, and a right click on the desktop opens Edit layout without any.
+
+### Title bars
+
+`wt_lay` lays out the icon, the name and the buttons of a window, or its tabs in place of icon and name. All windows share one surface for
+changes (`LS_TITLE` 205) and each moves by itself (`LS_WT` + its number). What a window has not stands in the row without any width, so a
+place in the row is the same place in all of them. `wt_reg` answers what is pressed, from where things were drawn. Close can be moved, never hidden. A docked
+panel keeps its own header.
+
+### Menus
+
+`cm_make` (`shell/ctx.p`) lays out every menu: as wide as its words need, never under 252 px. A right click while the layout is edited opens a menu
+as always, and its entries are then dragged, and hidden with Delete, in place of being chosen. Changes are kept for one menu, by the words of an entry: the
+desktop's, the dock's, each app's (`LS_MENU`, `LS_MENUA`). "Edit layout" and "Change this" stay, and a menu with nothing left is as it ships.
 
 ## Writing on glass
 
@@ -72,9 +101,16 @@ the veil stays as it was.
 behind it in its worst 32 pixels. 4.5 to 1 is the floor, 2.9 for a control that waits. `glass` checks `ground.p` with random stacks over random
 backdrops. `colour` checks the purpose colours: writing on each fill, one lightness for all, and told apart by eyes that see red, green or blue poorly.
 
+## The tests of spacing
+
+`tests/space.py` measures what was drawn: every line of words, the sheet it stands on and every control. Words do not run into
+each other, and they keep clear of the edge of their control. What is written alone in a button stands in the middle of its height. Like
+controls in a row have like gaps, and no control lies half over another. `tests/test_ground.py map` runs these rules over every screen it
+reads, `tests/test_space.py` over every packaged app at 1920 by 1080 and at 1280 by 720. Cards and tiles of games are left out.
+
 ## What is not there yet
 
-On Lattice now: the top bar, the dock, the Getting Started window and the bar of Edit layout. In the shell everything else still places itself by hand.
-The dock is as wide as what is on it, and an app taken off it shows there again while it runs. The order from here: window title bars; menus, flyouts and tips (anchors); Settings; then the
+On Lattice now: the top bar, the dock, window title bars, menus, the Getting Started window, the places of tips and of the volume list and the bar of Edit layout. In the shell everything else still places itself by hand.
+The dock is as wide as what is on it, and an app taken off it shows there again while it runs. The order from here: Settings; then the
 apps. Apps that run as programs of their own (`prog/PROGS`) need the list to travel over `prog/sdk.p` first. A screen that moves
 takes its off-scale distances with it: the audit before this work found 315 of 889 gaps beside the scale.

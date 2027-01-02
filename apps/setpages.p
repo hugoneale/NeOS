@@ -684,7 +684,7 @@ fn why_glyph why:i64 -> i64
     ret 52
   end
   if why >= 128
-    ret 110
+    ret 154
   end
   ret 140
 endfn
@@ -735,7 +735,7 @@ fn ctl_off n:i64 rx:i64 cy:i64
     w = imax(w + 52, 140)
     off_box(rx - w, cy - 18, w)
     sm_draw(F_BODY, rx - w + 14, cy - 10, t, fit(w - 40, c))
-    ic(103, rx - 28, cy - 8, 16, c)
+    ic(147, rx - 28, cy - 8, 16, c)
   end
   if k == SK_BTN
     w = imax(w + 32, 88)
@@ -1110,9 +1110,9 @@ fn dr_set win:i64 n:i64 x:i64 y:i64 wh:i64
   ; more settings under this one: an arrow that opens them
   if sm(n, 5) & 2 != 0
     if ss_get(S_SOON) != 0
-      g = 87
+      g = 147
       if as_get(win, SS_OPEN) == n + 1
-        g = 121
+        g = 137
       end
       ic(g, rx - 18, cy - 9, 18, th_ink())
       hit(600 + (n & 63), rx - 26, cy - 17, 34, 34)
@@ -1496,17 +1496,17 @@ fn dr_side win:i64 x:i64 y:i64 h:i64
   q = static SQB
   qn = as_get(win, SS_QN)
   s = slice q 0 qn
-  sfield(x + 16, y, 204, s, sel_flag(as_get(win, SS_FIELD), SF_FIELD))
-  hit(16, x + 16, y, 204, 36)
+  sfield(x + 16, y, 220, s, sel_flag(as_get(win, SS_FIELD), SF_FIELD))
+  hit(16, x + 16, y, 220, 36)
   y += 46
   step = clamp((h - 46) / SM_CATS, 32, 42)
   for i 0 SM_CATS
     if sc_show(i) != 0
       n = sm_cat(i)
-      row_bg(x + 16, y, 204, step - 2, sel_flag(cat, i))
+      row_bg(x + 16, y, 220, step - 2, sel_flag(cat, i))
       ic(sm(n, 7), x + 24, y + (step - 22) / 2, 20, pu_ink(sm(n, 3)))
       sm_draw(F_BODY, x + 56, y + (step - 23) / 2, sm_t(n, 0), fit(176, th_ink()))
-      hit(1 + i, x + 16, y, 204, step)
+      hit(1 + i, x + 16, y, 220, step)
       y += step
     end
   end
@@ -1517,9 +1517,9 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
   appcard(x, y, w, h)
   top = y + TITLEH + 12
   dr_side(win, x, top, h - TITLEH - 24)
-  rrect(x + 236, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
-  cx = x + 268
-  cw = w - 268 - 32
+  rrect(x + 252, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
+  cx = x + 280
+  cw = w - 280 - 32
   ; where a press on a slider counts from
   as_set(win, 100, cx + cw - 260)
   as_set(win, 101, 240)

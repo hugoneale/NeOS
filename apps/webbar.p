@@ -628,7 +628,7 @@ fn bb_menu w:i64
   bb_row(342, y + 68, 92, AT_BR_NEWP, AT_BR_K3)
   sep(x + 14, y + 106, 288)
   y += 111
-  bb_row(343, y, 113, AT_BR_HIST, AT_BR_K4)
+  bb_row(343, y, 157, AT_BR_HIST, AT_BR_K4)
   bb_row(344, y + 34, 55, AT_BR_DOWN, AT_BR_K5)
   bb_row(345, y + 68, 87, AT_BR_MARKS, AT_BR_K6)
   bb_row(346, y + 102, 84, AT_BR_MBAR, 0)
@@ -644,7 +644,7 @@ fn bb_menu w:i64
   bb_row(350, y + 34, 34, AT_BR_SAVEP, AT_BR_K8)
   bb_row(351, y + 68, 76, AT_BR_VERT, 0)
   bb_switch(x + 262, y + 74, bb_vert(0 - 1))
-  bb_row(352, y + 102, 101, AT_BR_DEV, AT_BR_K9)
+  bb_row(352, y + 102, 145, AT_BR_DEV, AT_BR_K9)
   sep(x + 14, y + 140, 288)
   bb_row(353, y + 145, 4, AT_BR_SETT, 0)
 endfn
@@ -1350,7 +1350,7 @@ fn bb_panel w:i64 h:i64
           if y + 36 < h
             if n < 44
               a = d.u64[g - 1] >> 16
-              ic(103 - shut * 17, x + 14, y + 10, 16, th_muted())
+              ic(147 - shut * 61, x + 14, y + 10, 16, th_muted())
               ic(1, x + 36, y + 9, 18, pu_ink(PU_AMBER))
               bb_txt(F_SMALL, x + 64, y + 8, (a << 20) | (a + (d.u64[g - 1] & 65535)), fit(sw - 90, th_ink()))
               hit(400 + n, x + 6, y, sw - 12, 36)

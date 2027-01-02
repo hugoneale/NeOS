@@ -362,7 +362,7 @@ endfn
 ; a picture, what is so, what to do
 fn bku_empty x:i64 y:i64 w:i64 h:i64 k:i64
   cy = y + h / 2 - 90
-  icon(66, x + w / 2 - 28, cy, 56, PU_TEAL)
+  app_tile(A_BACKUP, x + w / 2 - 36, cy - 16, 72)
   dkc(F_H2, x, w, cy + 72, AT_BKU_E0 + k * 2, th_ink())
   dkc(F_SMALL, x, w, cy + 116, AT_BKU_E0 + k * 2 + 1, th_muted())
 endfn
@@ -433,7 +433,7 @@ endfn
 fn bku_draw_offer win:i64 x:i64 y:i64 w:i64 h:i64
   cy = y + h / 2 - 150
   mut = th_muted()
-  icon(66, x + w / 2 - 28, cy, 56, PU_TEAL)
+  app_tile(A_BACKUP, x + w / 2 - 36, cy - 16, 72)
   dkc(F_H2, x, w, cy + 72, AT_BKU_OFFER, th_ink())
   bku_dname_c(win, F_BODY, x, w, cy + 112)
   dkc(F_SMALL, x, w, cy + 156, AT_BKU_OFFER1, mut)
@@ -496,7 +496,7 @@ endfn
 fn bku_draw_ask win:i64 x:i64 y:i64 w:i64 h:i64
   cy = y + h / 2 - 140
   mut = th_muted()
-  icon(66, x + w / 2 - 28, cy, 56, PU_ROSE)
+  app_tile(A_BACKUP, x + w / 2 - 36, cy - 16, 72)
   dkc(F_H2, x, w, cy + 72, AT_BKU_ASK, th_ink())
   bku_dname_c(win, F_BODY, x, w, cy + 116)
   dkc(F_SMALL, x, w, cy + 160, AT_BKU_ASK1, mut)
@@ -519,7 +519,7 @@ fn bku_draw_lock win:i64 x:i64 y:i64 w:i64 h:i64
   fw = 360
   fx = x + (w - fw) / 2
   cy = y + h / 2 - 150
-  icon(21, x + w / 2 - 28, cy, 56, PU_TEAL)
+  tile(21, x + w / 2 - 36, cy - 16, 72, PU_TEAL)
   dkc(F_H2, x, w, cy + 72, AT_BKU_LOCK, th_ink())
   bku_dname_c(win, F_SMALL, x, w, cy + 112)
   dkc(F_SMALL, x, w, cy + 140, AT_BKU_LOCK1, th_muted())
@@ -692,7 +692,7 @@ endfn
 fn bku_draw_q win:i64 x:i64 y:i64 w:i64 h:i64
   cy = y + h / 2 - 120
   mut = th_muted()
-  icon(66, x + w / 2 - 28, cy, 56, PU_AMBER)
+  app_tile(A_BACKUP, x + w / 2 - 36, cy - 16, 72)
   dkc(F_H2, x, w, cy + 72, AT_BKU_Q, th_ink())
   tw = dnum(F_SMALL, x, 0 - 200, bkd_get(18), mut) + dkw(F_SMALL, AT_BKU_Q1) + 6
   q = x + (w - tw) / 2
@@ -720,7 +720,7 @@ fn bku_draw_res win:i64 x:i64 y:i64 w:i64 h:i64
   cy = y + h / 2 - 130
   ink = th_ink()
   lx = x + w / 2 - 150
-  icon(66, x + w / 2 - 28, cy, 56, PU_GREEN)
+  app_tile(A_BACKUP, x + w / 2 - 36, cy - 16, 72)
   dkc(F_H2, x, w, cy + 72, AT_BKU_RES, ink)
   ly = cy + 120
   for k 0 4

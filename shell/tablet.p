@@ -330,8 +330,8 @@ endfn
 fn tab_place w:i64 p:i64
   x = tab_x(p)
   ww = tab_w(p)
-  y = TOPH
-  h = gget(G_H) - TOPH - tab_band()
+  y = toph()
+  h = gget(G_H) - toph() - tab_band()
   m = M_ZONE
   if p == 2
     m = M_MAX
@@ -721,8 +721,8 @@ fn tab_homepage
   H = gget(G_H) - tab_band()
   w = imin(W - 2 * BARX, 1560)
   x = (W - w) / 2
-  ani_fade(0, TOPH, W, H - TOPH, a)
-  y = TOPH + (256 - a) * 24 / 256
+  ani_fade(0, toph(), W, H - toph(), a)
+  y = toph() + (256 - a) * 24 / 256
   ink = on_wall(0xffffff)
   hh = 0
   if H >= 700
@@ -792,8 +792,8 @@ fn tab_choose
   p = 2 - tb(3)
   x = tab_x(p)
   w = tab_w(p)
-  y = TOPH
-  h = gget(G_H) - TOPH - tab_band()
+  y = toph()
+  h = gget(G_H) - toph() - tab_band()
   v = ani_from(AK_ONE | 31, 0, 256, 240)
   ani_fade(x - 16, y - 8, w + 32, h + 16, v)
   desk_panel(x, y, w, h, 224)
@@ -815,15 +815,15 @@ fn tab_grip
     ret
   end
   x = BARX + tab_lw()
-  h = gget(G_H) - TOPH - tab_band()
-  m = TOPH + h / 2
+  h = gget(G_H) - toph() - tab_band()
+  m = toph() + h / 2
   al = 150
-  if tb(6) + ux_over(x - 6, TOPH, TBG + 12, h) != 0
+  if tb(6) + ux_over(x - 6, toph(), TBG + 12, h) != 0
     al = 256
   end
   rrect(x + 7, m - 34, 6, 68, pk(3, on_wall(0xffffff), al))
-  ux_hit(UX_TBGRIP, x - 6, TOPH, TBG + 12, h)
-  cur_area(x - 6, TOPH, TBG + 12, h, CU_EW)
+  ux_hit(UX_TBGRIP, x - 6, toph(), TBG + 12, h)
+  cur_area(x - 6, toph(), TBG + 12, h, CU_EW)
 endfn
 
 ; ---------------------------------------------------------------- the bars
@@ -1225,9 +1225,10 @@ fn tab_bars
   if a <= 0
     ret
   end
+  bars_now()
   W = gget(G_W)
   H = gget(G_H)
-  fl_group(0, 0, W, TOPH + 16, a)
+  fl_group(0, 0, W, toph() + 16, a)
   tab_top()
   fl_group_end()
   if mo_px(mo.st_g) > 0
@@ -1431,7 +1432,7 @@ fn tab_wheel n:i64 -> i64
   end
   if tb(10) == 0
     p = 2 - tb(3)
-    if ux_over(tab_x(p), TOPH, tab_w(p), gget(G_H)) == 0
+    if ux_over(tab_x(p), toph(), tab_w(p), gget(G_H)) == 0
       ret 0
     end
   end

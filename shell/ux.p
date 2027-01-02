@@ -45,6 +45,8 @@ fn ux_clear
   s.u64[0] = 0
   h = static UXH
   h.u64[0] = 0
+  y = static WHYT
+  y.u64[0] = 0
   cy_clear()
 endfn
 
@@ -325,6 +327,7 @@ endfn
 
 ; why a dimmed control is dimmed: ids below 512 are shell strings, the rest app strings
 fn ux_reason fb:buf cx:i64 by:i64 k:i64
+  k = ux_why(k)
   if k < 512
     b = static TXT
     n = text(k)
@@ -351,6 +354,7 @@ fn ux_draw fb:buf
     ; the pointer is put away
     k = 0
   end
+  rs_over(k)
   down = 0
   if gget(G_BTN) != 0
     if gget(G_PRESS) == k
@@ -502,7 +506,24 @@ fn ux_enter -> i64
 endfn
 
 ; dim the control just drawn at (x y w h) and register why it cannot be used; why = shell string, or 512 + app string
+; a string too far down the list for the numbers of dimmed controls is kept beside them, for 16 of these in a picture: WHYT 0 how many
+const WHY_FAR 1008
+static WHYT 136
+fn ux_why d:i64 -> i64
+  if d < WHY_FAR
+    ret d
+  end
+  s = static WHYT
+  ret s.u64[1 + (d & 15)]
+endfn
 fn ux_off x:i64 y:i64 w:i64 h:i64 why:i64
+  if why >= WHY_FAR
+    s = static WHYT
+    n = s.u64[0] & 15
+    s.u64[1 + n] = why
+    s.u64[0] = n + 1
+    why = WHY_FAR + n
+  end
   d = th_dark()
   if d != 0
     sty(8, th_card(), 140)

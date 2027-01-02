@@ -574,7 +574,7 @@ fn login_open dy:i64
       eg = th_acc_text()
       kh = AT_LG_HIDE
     end
-    ic(106, x + w - 88, y + 20, 20, eg)
+    ic(150, x + w - 88, y + 20, 20, eg)
     ux_hit(WS_EYE, x + w - 98, y + 9, 42, 42)
     ux_hint(x + w - 98, y + 9, 42, 42, 512 + kh)
   end

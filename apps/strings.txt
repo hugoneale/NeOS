@@ -759,8 +759,8 @@ PN_CORNER|Corners
 PN_SOLID|Solid cards
 PN_PWIDTH|Panel width
 PN_PSIDE|Panels open on the
-PN_SR|right
-PN_SL|left
+PN_SR|Right
+PN_SL|Left
 PN_LOOKS|Ready-made looks
 PN_UNDO|Undo
 PN_ALLSET|All settings
@@ -799,8 +799,6 @@ CH_FIXED|I could not choose a tool for that, so I ran my usual steps.
 DR_NONE|Nothing has that name.
 PN_CHOF| of 
 PN_CHNEW|New conversation
-PN_CHL|<
-PN_CHR|>
 PN_CHADD|New chat
 PN_CHMORE|Earlier messages are in Files, under Chats
 PN_CHHELLO|Ask VEGA anything, or change how NeOS looks.
@@ -1876,10 +1874,11 @@ TL_MEM|Memory, the last minute
 TL_NOFACT|No readings
 TL_NODISK|No drive is open
 TL_GBFREE| GB free
+TL_MBFREE| MB free
 TL_SNAP|Snapshot kept
 TL_NOSNAP|No snapshot yet
 TL_NOSNAP2|One is taken each day
-TL_MAINS|Runs from the wall
+TL_MAINS|Plugged in
 TL_PC| %
 TL_PCT| % charged
 TL_LEFT| left
@@ -1951,3 +1950,11 @@ LT_B6|Hide
 LT_B7|Done
 LT_NONE|Nothing was changed yet
 LT_PICK|Press an element first
+LT_BACK|Super+B shows hidden bars.
+LT_N0|Top bar
+LT_N1|Dock
+LT_S0|Floating
+LT_S1|Attached
+LT_P0|Always shown
+LT_P1|Auto-hide
+LT_P2|Hidden

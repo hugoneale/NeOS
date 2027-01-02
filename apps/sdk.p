@@ -892,19 +892,42 @@ fn dtw f:i64 s:buf -> i64
   ret tbuf_w(f, s)
 endfn
 
+static DTD 8
 ; draw at most (wc >> 24) pixels of s in colour wc & 0xffffff: cuts, never wraps
 fn dtf f:i64 x:i64 y:i64 s:buf wc:i64 -> i64
   n = len(s)
   maxw = wc >> 24
-  while n > 0
-    t = slice s 0 n
-    if tbuf_w(f, t) <= maxw
-      break
+  if tbuf_w(f, s) > maxw
+    ; three dots say that there is more, where there is room for them
+    ; (in letters of their own: s may stand in the buffer of atext)
+    o = static DTD
+    o[0] = 133
+    q = slice o 0 1
+    dots = tbuf_w(f, q)
+    if maxw < dots * 3
+      dots = 0
     end
-    n = u8_back(s, n)
+    while n > 0
+      t = slice s 0 n
+      if tbuf_w(f, t) + dots <= maxw
+        break
+      end
+      n = u8_back(s, n)
+    end
+    while n > 1
+      if s[n - 1] != 32
+        break
+      end
+      n -= 1
+    end
+    t = slice s 0 n
+    w = dt(f, x, y, t, wc & 0xffffff)
+    if dots != 0
+      w += dt(f, x + w, y, q, wc & 0xffffff)
+    end
+    ret w
   end
-  t = slice s 0 n
-  ret dt(f, x, y, t, wc & 0xffffff)
+  ret dt(f, x, y, s, wc & 0xffffff)
 endfn
 
 ; an app string by key
@@ -1120,8 +1143,22 @@ fn btni id:i64 x:i64 y:i64 w:i64 ki:i64
   if hot != 0
     col = 0xffffff
   end
-  ic(ki >> 16, x + 11, y + 9, 18, col)
-  dk(F_BTN, x + 35, y + 8, ki & 65535, col)
+  ; the picture and the word stand in the middle together, as a word alone does
+  tx = x + imax((w - 24 - dkw(F_BTN, ki & 65535)) / 2, 6)
+  ic(ki >> 16, tx, y + 9, 18, col)
+  dk(F_BTN, tx + 24, y + 8, ki & 65535, col)
+  hit(id, x, y, w, 36)
+endfn
+
+; a button that is a picture alone, as wide as it is asked to be
+fn btnv id:i64 x:i64 y:i64 w:i64 g:i64
+  hot = hot_take()
+  btn_box(x, y, w, 36, hot)
+  col = th_ink()
+  if hot != 0
+    col = 0xffffff
+  end
+  ic(g, x + (w - 18) / 2, y + 9, 18, col)
   hit(id, x, y, w, 36)
 endfn
 
