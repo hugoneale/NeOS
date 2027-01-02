@@ -301,7 +301,7 @@ fn %(p)s_init win:i64
 endfn
 
 ; where everything is: a row of tools, 1 the greeting, 2 the number. In Edit layout the person moves, resizes and hides these (apps/frame.p)
-fn %(p)s_frame
+fn %(p)s_places
   fm_begin()
   r = el_open(EK_COL, 255)
   el_pad(r, 6, 4, 4)
@@ -319,7 +319,7 @@ endfn
 
 fn %(p)s_draw win:i64 x:i64 y:i64 w:i64 h:i64
   appcard(x, y, w, h)
-  %(p)s_frame()
+  %(p)s_places()
   fm_solve(A_%(N2)s, x, y + TITLEH, w, h - TITLEH)
   fm_draw(A_%(N2)s, win)
   i = fm_at(1)

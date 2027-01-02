@@ -156,7 +156,7 @@ reads, `tests/test_space.py` over every packaged app at 1920 by 1080 and at 1280
 `python3 tools/genapps.py new` makes an app that is written this way.
 
 ```
-fn hello_frame
+fn hello_places
   fm_begin()
   r = el_open(EK_COL, 255)
   el_pad(r, 6, 4, 4)                                   ; room at the sides, above and below, and between, in steps (el_sp)
@@ -173,7 +173,7 @@ fn hello_frame
 endfn
 ```
 
-In `draw`: `hello_frame()`, `fm_solve(A_HELLO, x, y + TITLEH, w, h - TITLEH)`, `fm_draw(A_HELLO, win)`, and then for each part `i = fm_at(1)` and
+In `draw`: `hello_places()`, `fm_solve(A_HELLO, x, y + TITLEH, w, h - TITLEH)`, `fm_draw(A_HELLO, win)`, and then for each part `i = fm_at(1)` and
 `fm_x(i)`, `fm_y(i)`, `fm_w(i)`, `fm_h(i)`. **A width of 0 means that the part is not to be seen**: hidden by the person, or left out for want of
 room. Clicks come with the region's number as they always did. `fm_off(id, why)` after `fm_draw` dims a tool and says why, `fm_word` writes an app's string
 cut to a width, and `fm_beside` is the whole frame of an app that is a list at the left and what is chosen beside it.
