@@ -1706,11 +1706,36 @@ CX_IN|Larger
 CX_OUT|Smaller
 CX_FIT|Fit the window
 CX_CTRL|Ctrl+
-CL_TITLE|Clipboard history
+CL_TITLE|Paste History
+CL_FIND|Type to search
+CL_G_ALL|All
+CL_G_TEXT|Text
+CL_G_PICS|Pictures
+CL_G_FILES|Files
+CL_G_LINKS|Links
+CL_K_TEXT|Text
+CL_K_STYLE|Styled text
+CL_K_LINK|Link
+CL_K_FILES|Files
+CL_FROM| from 
+CL_PINNED|pinned
+CL_NOW|just now
+CL_MIN| min ago
+CL_HOUR| h ago
+CL_DAY| d ago
+CL_SHOT|Screenshot
+CL_PICT|Picture
+CL_H1|Enter
+CL_H2|Paste
+CL_H3|Shift+Enter
+CL_H4|Plain text
+CL_H5|Del
+CL_H6|Remove
 CL_CLEAR|Clear all
 CL_NONE|Nothing copied yet
-CL_HOW|What you copy with Ctrl+C is listed here.
+CL_HOW|What you copy is listed here.
 CL_BLANK|Only spaces
+CL_PUT|Put a copy here
 EM_FIND|Search emoji and letters
 EM_NONE|Nothing found
 EM_FRESH|The ones you use appear here

@@ -43,6 +43,7 @@ pkg/clock/tips.txt      what each control does, shown after two seconds: 118|Sta
 | `gen` | a command that makes such files before anything is built, run from the top of the repository (optional) |
 | `prog` | sources that go into its program only, after `prog/sdk.p`, where the last definition of a name wins: what a program does another way than the desktop, such as `media/playprog.p`, which reaches the sound service (optional) |
 | `room` | memory of the desktop that its program needs a share of, as `NAME bytes` pairs. An app that reads picture files says `room VD 8388608 AMEM 33554432`: `VD` holds the file, `AMEM` is the JPEG decoder's work memory. Inside the desktop the app uses the desktop's own (optional) |
+| `later` | names of large statics that have no memory when the program starts. The program asks with `late_room(a slice of one)` just before it uses that part, and hears 0 when the computer has none left (`prog/later.p`, `tools/laterprog.py`; Writer's pictures) (optional) |
 
 Its handlers are found by their names, `<prefix>_` and:
 
@@ -208,6 +209,32 @@ path (`shell/bigfile.p`). `vfs_big(i)` says whether a file is one of these. What
 `tests/test_bigfiles.py` writes a 6 MB file into `/home/neo/Music` from an app, reads it back, restarts, copies it until the folder
 holds 42 MB, then moves, renames and removes, checking the drive with the independent reference each time.
 
+## Copy and paste
+
+The clipboard holds one thing in up to two forms (`apps/sdk.p`; a program has the same calls). Every app that reads text finds text there.
+
+| What | First form | Second form | How an app puts it there |
+|---|---|---|---|
+| Text | the text | Rich Text with its style, up to 16 KB | `clip_set(text)`, then `clip_form(0, rtf, colour and app)` |
+| A picture | none | a PNG or JPEG file in the desktop's store (`shell/clippic.p`), up to 16 MB in all | `pic_copy` (`apps/viewer.p`), or `clip_pic_open`, `clip_pic_put`, `clip_pic_end` |
+| Files | their names | each folder and the names in it | `files_hold` (`apps/files.p`) |
+
+`clip_kind()` says which it is: 0 text, 1 a picture, 2 files. `clip_rich()` brings the second form into `CLIPR`; `pic_clip()` works the picture out.
+
+| App | Copies | Takes |
+|---|---|---|
+| Writer | text with its style, a picture | the same, and picture files; after styled text a small choice: keep its style (Ctrl+K), match this document (Ctrl+M), plain text (Ctrl+T) |
+| Photos, Image Viewer, Paint | the picture | Photos and Paint: a picture |
+| Files | files | files; a picture becomes `Picture.png` |
+| every line of text | text | text; of files their names |
+
+**Dragging to another window** is the same with the mouse: an app that has text or a picture under the held pointer copies it and calls `carry_clip(win)`. Where
+it is let go the desktop presses, so that the caret is there, and sends Ctrl+V. Text can go over every line of text (the pointer is the text one). An app that
+takes pictures says where with `carry_area(..., 8)`; with 24 it takes everything and its click handler hears where the pointer is on the way (phase 4, and 5 when
+it has left). Inside one window nothing is moved this way. `tests/test_drag.py` checks it.
+
+**Lines of text** that are chosen with the held button: `drag_rows(id, n, x, y, w, h)` beside the `hit` of each line (Notes and the Text Editor).
+
 ## Carrying files with the mouse
 
 In Files a file, a folder or everything chosen can be taken with the mouse to a place at the left, a folder in the list, a step of the
@@ -328,7 +355,7 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 | **Reminders** (`pkg/reminders`) | Lists of your own, a day, a time, a priority and a way to come round again for each; Today, Scheduled, All and Done; a banner and the system's sound when one is due | With its window closed the desktop says so instead: the chime, and a note in the bell that opens Reminders (`shell/due.p`) |
 | **Contacts** (`pkg/contacts`) | Up to 150 people with phone, email, organisation, address, birthday and a note; search, favourites; kept as vCard 3.0 in Documents/Contacts.vcf | Parts of an imported card that the app does not show are not kept when it writes the file again |
 | **Dictionary** (`pkg/dictionary`) | 1,500 common English words with their meanings from WordNet 3.0, found as you type; words of your own in Documents/My words.txt | A full dictionary needs a data file on the drive that programs can read: data inside a program costs about three times its size |
-| **Writer** | Styled documents on A4 or Letter pages: 12 typefaces and the user's own, size, bold, italic, underline, strike, 16 colours, four alignments, lists, spacing, indents, undo and redo, find, zoom; saved as Rich Text, which Word, WordPad and Pages open | Missing: pictures, tables, headers, spelling, printing |
+| **Writer** | Styled documents on A4 or Letter pages: 12 typefaces and the user's own, size, bold, italic, underline, strike, 16 colours, four alignments, lists, pictures, spacing, indents, undo and redo, find, zoom; saved as Rich Text, which Word, WordPad and Pages open | Missing: tables, headers, spelling, printing |
 | **Sheets** | 26 columns by 400 rows, formulas with 24 functions, number, money and percent formats, fill, sort, column widths, undo and redo, bar, line and pie charts; saved as CSV | Missing: formats in the file, several sheets, .xlsx |
 | **Slides** | Up to 60 slides in four layouts and six themes, points one step in, notes for the speaker, undo and redo, a show that fills the window; saved as Markdown | Missing: pictures, transitions, .pptx |
 | **PDF Reader** | Opens, zooms, searches every page, and signs: a typed name is drawn where the user clicks and saved in a copy, with the original untouched inside it | Pictures are shown as grey boxes; letters are drawn in NeOS's own typefaces; files with a password and files over 4 MB are refused |

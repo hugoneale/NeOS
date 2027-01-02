@@ -1305,20 +1305,44 @@ fn drag_area id:i64 x:i64 y:i64 w:i64 h:i64
   ux_drag_area((cw() << 12) | id, x, y, w, h)
 endfn
 
+; lines of text, n regions from id on (each has its hit): a press and the held pointer are told as for drag_area, with the line that was pressed
+fn drag_rows id:i64 n:i64 x:i64 y:i64 w:i64 h:i64
+  ux_drag_rows((cw() << 12) | id, n, x, y, w, h)
+endfn
+
+; memory for a large buffer that an app's program takes only when it needs it (`later` in app.txt, prog/later.p): 1 when s can be used.
+; In the desktop it is always there
+fn late_room s:buf -> i64
+  ret 1
+endfn
+
 fn slider_val x0:i64 w:i64 x:i64 -> i64
   v = (x - x0) * 100 / w
   ret clamp(v, 0, 100)
 endfn
 
-; the clipboard every text field shares
+; the clipboard every app shares. CLIP is what was copied as text, whatever it is, so every field can take it; CLIPR its second form, for
+; who can do more with it: text with its looks (Rich Text), or the folder and the names of files, a line each (docs/APPS.md, "Copy and
+; paste"). CLIPN: 0 the text's length, 1 what it is (0 text, 1 a picture, 2 files), 2 the second form's length, 3 how the text looks at its
+; start (colour, 1 << 24 bold), 4 the picture's number (shell/clippic.p)
 static CLIP 16384
-static CLIPN 8
+static CLIPR 16384
+static CLIPN 64
 ; how often something was copied: a program reads the clipboard again when it has moved (prog/sdk.p), and so does shell/clips.p
 static UDCC 8
 
 fn clip_len -> i64
   c = static CLIPN
   ret c.u64[0]
+endfn
+; what is on the clipboard, and how long its second form is
+fn clip_kind -> i64
+  c = static CLIPN
+  ret c.u64[1]
+endfn
+fn clip_rlen -> i64
+  c = static CLIPN
+  ret c.u64[2]
 endfn
 
 fn clip_set s:buf
@@ -1329,8 +1353,48 @@ fn clip_set s:buf
   end
   c = static CLIPN
   c.u64[0] = n
+  for i 1 5
+    c.u64[i] = 0
+  end
   cc = static UDCC
   cc.u64[0] = cc.u64[0] + 1
+endfn
+; what the app that copied said about its look: a colour in bits 0 to 23, that app's number + 1 from bit 24 on
+fn clip_look -> i64
+  c = static CLIPN
+  ret c.u64[3]
+endfn
+; the second form is in CLIPR: its length. A program fetches it only now (prog/sdk.p)
+fn clip_rich -> i64
+  ret clip_rlen()
+endfn
+; after clip_set: the second form of the same thing. One that is too long is left out, and the text stands alone
+fn clip_form kind:i64 s:buf look:i64
+  c = static CLIPN
+  n = len(s)
+  if n > 16384
+    ret
+  end
+  d = static CLIPR
+  for i 0 n
+    d[i] = s[i]
+  end
+  c.u64[1] = kind
+  c.u64[2] = n
+  c.u64[3] = look
+endfn
+fn clip_pic_no -> i64
+  c = static CLIPN
+  if c.u64[1] != 1
+    ret 0
+  end
+  ret c.u64[4]
+endfn
+; the clipboard is the picture with this number
+fn clip_pic no:i64
+  c = static CLIPN
+  c.u64[1] = 1
+  c.u64[4] = no
 endfn
 
 ; ---------------------------------------------------------------- the menu of the right button (shell/ctx.p shows it)

@@ -36,6 +36,12 @@ WRI_R_UL|\ul
 WRI_R_STRIKE|\strike
 WRI_R_TAB|\tab 
 WRI_R_PAR|\par
+WRI_R_PNG|{\pict\pngblip
+WRI_R_JPEG|{\pict\jpegblip
+WRI_R_PICW|\picw
+WRI_R_PICH|\pich
+WRI_R_GOALW|\picwgoal
+WRI_R_GOALH|\pichgoal
 WRI_NEW|New
 WRI_OPEN|Open
 WRI_SAVE|Save
@@ -81,3 +87,13 @@ WRI_M_NAME|Give the document a name first.
 WRI_M_NOTF|That is not in the document.
 WRI_M_TXT|Plain text opened. Saving makes a Rich Text copy and leaves the text file as it is.
 WRI_M_NOFONT|Writer needs its typefaces in /system/fonts and found none.
+WRI_M_PIC|This picture cannot go into a document: it has to be PNG or JPEG and there has to be room.
+WRI_PASTED|Pasted with its style
+WRI_PASTEDW|Pasted from Writer
+WRI_PASTEDB|Pasted from Browser
+WRI_HOW0|Keep its style
+WRI_HOW1|Match this document
+WRI_HOW2|Plain text
+WRI_HOWK0|Ctrl K
+WRI_HOWK1|Ctrl M
+WRI_HOWK2|Ctrl T

@@ -126,11 +126,17 @@ UX_DK+9|Makes a new, empty desktop.
 UX_PV-UX_PV+15|Brings this window to the front.
 UX_PV+40|Brings all the windows of this group back together.
 UX_X-UX_X+119|Close|Closes this window. For a desktop: its windows move to the one before it.
-; ---- the clipboard history (Super+V, shell/clips.p)
-UX_CL-UX_CL+5|Puts this text where you are typing.
-UX_CLP-UX_CLP+5|Pin|Keeps this text, also after a restart. Press again to let it go.
-UX_CLD-UX_CLD+5|Delete|Takes this text out of the history.
+; ---- the Paste History (Super+V, shell/clips.p)
+UX_CL-UX_CL+7|Puts this where you are typing. With Shift and Enter it goes in as plain text.
+UX_CLP-UX_CLP+7|Pin|Keeps this, also after a restart. Press again to let it go. (Ctrl+P)
+UX_CLD-UX_CLD+7|Delete|Takes this out of the history. (Del)
 UX_CLALL|Takes everything out of the history except what you pinned.
+UX_CLQ|Finds what you copied by the words in it. Just type.
+UX_CLG|All|Lists everything you copied lately. (Tab goes to the next kind)
+UX_CLG+1|Text|Lists only text and links.
+UX_CLG+2|Pictures|Lists only pictures and screenshots.
+UX_CLG+3|Files|Lists only files.
+UX_CLG+4|Links|Lists only addresses of web pages.
 UX_CLE|Emoji|Opens the emoji keyboard. (Super and full stop)
 ; ---- the emoji keyboard (Super and full stop, shell/emoji.p)
 UX_EM-UX_EM+53|Types this where you are typing.
@@ -145,7 +151,7 @@ UX_EMG+7|Objects
 UX_EMG+8|Symbols
 UX_EMG+9|Letters and signs|Pound, euro, letters with accents and other signs.
 UX_EMQ|Finds emoji and letters by their name. Just type.
-UX_EMC|Clipboard history|Opens what you copied lately. (Super+V)
+UX_EMC|Paste History|Opens what you copied lately. (Super+V)
 ; ---- signing in, and setting NeOS up for the first time
 == login
 UX_OK|Signs you in with the password you typed.

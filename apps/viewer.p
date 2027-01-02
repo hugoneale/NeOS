@@ -433,6 +433,131 @@ fn pix_take sl:i64 -> i64
   ret 1
 endfn
 
+; ---------------------------------------------------------------- pictures on the clipboard (apps/sdk.p, shell/clippic.p)
+; They are PNG or JPEG files there. The picture of w x h (wh) at pixel base of the sheet is copied: as the bytes of its own file ino when
+; that is one of those, else (0, or another kind of file) packed here. sw x sh (swh) is how large the file says it is. 1 when it is there
+static PCSM 40960
+fn pic_copy base:i64 wh:i64 ino:i64 swh:i64 -> i64
+  w = wh >> 16
+  h = wh & 65535
+  if w * h == 0
+    ret 0
+  end
+  own = 0
+  if ino != 0
+    sig = vrd(ino, 0, 4)
+    if sig == 0x474e5089
+      own = 1
+    end
+    if sig & 0xffffff == 0xffd8ff
+      own = 1
+    end
+  end
+  if own == 0
+    swh = wh
+  end
+  if clip_pic_open(swh >> 16, swh & 65535) == 0
+    ret 0
+  end
+  if own != 0
+    r = clip_pic_file(ino)
+  else
+    if pnz_begin(w, h) == 0
+      ret 0
+    end
+    im = static VIMG
+    z = static PNZO
+    m = h + 1
+    for y 0 m
+      if y < h
+        up = 0 - 1
+        if y > 0
+          up = base + (y - 1) * PIX_W
+        end
+        pnz_row(im, base + y * PIX_W, up)
+      else
+        pnz_end()
+      end
+      n = pnz_take()
+      if n < 0
+        break
+      end
+      if n > 0
+        s = slice z 0 n
+        clip_pic_put(s)
+      end
+    end
+  end
+  pic_small(base, wh)
+  if clip_pic_end() == 0
+    ret 0
+  end
+  ret 1
+endfn
+; the small one the history shows: the middle of the picture, 128 x 80
+fn pic_small base:i64 wh:i64
+  w = wh >> 16
+  h = wh & 65535
+  im = static VIMG
+  cw_ = w
+  ch = h
+  if w * 80 > h * 128
+    cw_ = imax(h * 128 / 80, 1)
+  else
+    ch = imax(w * 80 / 128, 1)
+  end
+  x0 = (w - cw_) / 2
+  y0 = (h - ch) / 2
+  t = static PCSM
+  for dy 0 80
+    ya = y0 + dy * ch / 80
+    yb = imax(y0 + (dy + 1) * ch / 80, ya + 1)
+    for dx 0 128
+      xa = x0 + dx * cw_ / 128
+      xb = imax(x0 + (dx + 1) * cw_ / 128, xa + 1)
+      r = 0
+      g = 0
+      b = 0
+      for yy ya yb
+        for xx xa xb
+          c = im.u32[base + yy * PIX_W + xx]
+          r += (c >> 16) & 255
+          g += (c >> 8) & 255
+          b += c & 255
+        end
+      end
+      k = (yb - ya) * (xb - xa)
+      t.u32[dy * 128 + dx] = (r / k) << 16 | (g / k) << 8 | (b / k)
+    end
+  end
+  clip_pic_small(0, t)
+endfn
+; the picture on the clipboard is worked out, as pic_open does it for a file: 0 when it can be taken with pix_take or pix_keep
+fn pic_clip -> i64
+  n = clip_pic_len()
+  if n == 0
+    ret 1
+  end
+  base = clip_pic_base(n)
+  if base < 0
+    ret 2
+  end
+  d = static VD
+  s = slice d base n
+  if clip_pic_read(0, s) != n
+    ret 1
+  end
+  ret pic_decode(base, n)
+endfn
+; where n bytes can lie for the decoders for a moment: behind the last file in memory (prog/sdk.p has another for a program)
+fn clip_pic_base n:i64 -> i64
+  x = static VX
+  if x.u64[0] + n > VARENA
+    ret 0 - 1
+  end
+  ret x.u64[0]
+endfn
+
 ; the Image Viewer's picture, iw x ih (wh), drawn at ox oy at z percent, of which only the part at x0 y0 (xy0 = x0 << 32 | y0), bw x bh
 ; (box = bw << 32 | bh) is painted. The desktop also paints for the Viewer's program with it (apps/prog.p)
 fn view_blit ox:i64 oy:i64 z:i64 xy0:i64 box:i64 wh:i64
@@ -778,6 +903,18 @@ fn view_zoom win:i64 d:i64
   as_set(win, I_ZOOM, z)
 endfn
 
+fn view_copy win:i64
+  ino = as_get(win, I_INO)
+  if ino == 0
+    ret
+  end
+  wh = as_get(win, I_W) << 16 | as_get(win, I_H)
+  swh = as_get(win, I_SW) << 16 | as_get(win, I_SH)
+  if as_get(win, I_EDIT) != 0
+    ino = 0
+  end
+  r = pic_copy(0, wh, ino, swh)
+endfn
 fn view_key win:i64 c:i64 mods:i64
   if c == 200
     view_step(win, 0 - 1)
@@ -801,6 +938,11 @@ fn view_key win:i64 c:i64 mods:i64
   if c == 115
     if mods & 4 != 0
       view_save(win)
+    end
+  end
+  if c == 99
+    if mods & 4 != 0
+      view_copy(win)
     end
   end
   if mods & 4 != 0
@@ -1204,6 +1346,8 @@ fn view_right win:i64 hit:i64
   ctx_hit(AT_CX_IN, 0, 4, no)
   ctx_hit(AT_CX_OUT, 0, 3, no)
   ctx_hit(AT_CX_FIT, 59, 5, no)
+  ctx_sep()
+  ctx_ctrl(AT_CX_COPY, 57, 99, no)
   ctx_sep()
   ctx_hit(AT_CX_PREV, 0, 1, no)
   ctx_hit(AT_CX_NEXT, 53, 2, no)

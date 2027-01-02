@@ -8,5 +8,5 @@ rights fr,fw,px,op
 folder /home/neo
 tick 3
 group make
-uses apps/files.p apps/pic.p apps/viewer.p
+uses apps/files.p apps/pic.p apps/viewer.p apps/pngz.p
 room VD 8388608 AMEM 33554432 VIMG 5242880

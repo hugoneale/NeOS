@@ -1,9 +1,10 @@
 ; pkg/writer: reading and writing Rich Text (.rtf), the format WordPad writes and Word, Pages and TextEdit read.
 ; Written: typefaces by name (the NeOS faces under the names of the faces they are as wide as: Arial, Times New Roman, Courier
 ; New), size, bold, italic, underline, strike, colour, the four ways to set a paragraph, line spacing, indent, bullets and numbers
-; the way WordPad writes them, paper size. Read: the same, from any writer; what it does not know (pictures, tables, styles,
+; the way WordPad writes them, paper size, pictures (PNG and JPEG). Read: the same, from any writer; what it does not know (tables, styles,
 ; fields) is left out and its text kept where there is text.
-static WRI_F 524288
+static WRI_F 12582912
+const WRI_FMAX 12582000
 ; which family a font number of the file is, which colour of ours a colour number is
 static WRI_FM 2048
 static WRI_CM 512
@@ -85,12 +86,36 @@ const WRI_K_PAGE 0xf1b8f53
 const WRI_K_CELL 0xd5ead2e
 const WRI_K_ROW 0x1e1346
 const WRI_K_BIN 0x19df9b
+const WRI_K_SHPPICT 0x2144717181241
+const WRI_K_PICWGOAL 0x1095617d4b95a44
+const WRI_K_PICSCALEX 0x87c70e0da4b3c988
 
 ; ---------------------------------------------------------------- writing
+; WRI_F can hold n bytes now: its memory is taken a megabyte at a time (the `later` line of app.txt)
+const WRI_FHAS 90
+const WRI_FFULL 91
+fn wri_f_room n:i64 -> i64
+  if n <= wri_g(WRI_FHAS)
+    ret 1
+  end
+  if n > WRI_FMAX
+    wri_s(WRI_FFULL, 1)
+    ret 0
+  end
+  f = static WRI_F
+  m = imin(n + 1048576, WRI_FMAX)
+  s = slice f 0 m
+  if late_room(s) == 0
+    wri_s(WRI_FFULL, 1)
+    ret 0
+  end
+  wri_s(WRI_FHAS, m)
+  ret 1
+endfn
 fn wri_o c:i64
   f = static WRI_F
   n = wri_g(WRI_FN)
-  if n < 524000
+  if wri_f_room(n + 1) != 0
     f[n] = c
     wri_s(WRI_FN, n + 1)
   end
@@ -197,10 +222,49 @@ fn wri_w_para pe:i64 num:i64
   end
 endfn
 
+; picture letter with look a: its file as hexadecimal digits, its size on paper in 1440ths of an inch
+fn wri_w_pic a:i64
+  b = static WRI_PB
+  i = a & 63
+  o = wri_p(i, 0)
+  n = wri_p(i, 1)
+  wh = wri_p(i, 2)
+  w = (a >> 8) & 1023
+  k = AT_WRI_R_PNG
+  if b[o] == 255
+    k = AT_WRI_R_JPEG
+  end
+  wri_ok(k)
+  wri_okn(AT_WRI_R_PICW, wh >> 16)
+  wri_okn(AT_WRI_R_PICH, wh & 65535)
+  wri_okn(AT_WRI_R_GOALW, w * 15)
+  wri_okn(AT_WRI_R_GOALH, w * (wh & 65535) * 15 / (wh >> 16))
+  for j 0 n
+    if j % 64 == 0
+      wri_o(10)
+    end
+    wri_hex(b[o + j] >> 4)
+    wri_hex(b[o + j])
+  end
+  wri_o(125)
+endfn
+
 ; the letters from rs to re, all in one look, as a group
 fn wri_w_run rs:i64 re:i64
   t = static WRI_T
-  a = wri_at(rs)
+  if re <= rs
+    ret
+  end
+  a = wri_lk(rs)
+  if t[rs] == WRI_PIC
+    ; without pictures (WRI_RTO) it is for the clipboard, where the text alone goes this way
+    if wri_g(WRI_RTO) == 0
+      for j rs re
+        wri_w_pic(wri_at(j))
+      end
+    end
+    ret
+  end
   wri_o(123)
   wri_okn(AT_WRI_R_FNUM, a & 15)
   wri_okn(AT_WRI_R_FS, ((a >> 4) & 255) * 2)
@@ -251,8 +315,32 @@ fn wri_w_run rs:i64 re:i64
   wri_o(125)
 endfn
 
+; 1 when places i and j are letters in one look
+fn wri_alike i:i64 j:i64 -> i64
+  if wri_at(i) & WRI_CHAR != wri_at(j) & WRI_CHAR
+    ret 0
+  end
+  p = 0
+  q = 0
+  if wri_ch(i) == WRI_PIC
+    p = 1
+  end
+  if wri_ch(j) == WRI_PIC
+    q = 1
+  end
+  if p != q
+    ret 0
+  end
+  ret 1
+endfn
+
 ; the whole document as Rich Text into WRI_F; returns its length
 fn wri_w_rtf -> i64
+  wri_s(WRI_RTO, 0)
+  ret wri_w_part(0, wri_g(WRI_LEN))
+endfn
+; the same for what stands from lo to hi
+fn wri_w_part lo:i64 hi:i64 -> i64
   t = static WRI_T
   wri_s(WRI_FN, 0)
   wri_ok(AT_WRI_R_HEAD)
@@ -269,10 +357,9 @@ fn wri_w_rtf -> i64
   wri_ok(AT_WRI_R_A4 + wri_g(WRI_PAPER))
   wri_ok(AT_WRI_R_MARG)
   wri_o(10)
-  n = wri_g(WRI_LEN)
-  ps = 0
+  ps = lo
   num = 0
-  for i 0 n
+  for i lo hi
     if t[i] == 10
       if (wri_at(i) >> 26) & 3 == 2
         num += 1
@@ -283,7 +370,7 @@ fn wri_w_rtf -> i64
       ; the line end goes with the last run: its look is that of an empty paragraph, and decides how tall its line is
       rs = ps
       for j ps i
-        if wri_at(j + 1) & WRI_CHAR != wri_at(rs) & WRI_CHAR
+        if wri_alike(j + 1, rs) == 0
           wri_w_run(rs, j + 1)
           rs = j + 1
         end
@@ -293,6 +380,23 @@ fn wri_w_rtf -> i64
       ps = i + 1
     end
   end
+  if ps < hi
+    ; the last paragraph is not whole: how it is set, its letters, and no end
+    pe = hi
+    while t[pe] != 10
+      pe += 1
+    end
+    wri_w_para(pe, num + 1)
+    rs = ps
+    e = hi - 1
+    for j ps e
+      if wri_alike(j + 1, rs) == 0
+        wri_w_run(rs, j + 1)
+        rs = j + 1
+      end
+    end
+    wri_w_run(rs, hi)
+  end
   wri_o(125)
   wri_o(10)
   ret wri_g(WRI_FN)
@@ -301,8 +405,6 @@ endfn
 ; ---------------------------------------------------------------- reading
 ; add a letter to the document in the look of now
 fn wri_r_put c:i64
-  t = static WRI_T
-  a = static WRI_A
   if wri_g(WRI_RSKIP) > 0
     wri_s(WRI_RSKIP, wri_g(WRI_RSKIP) - 1)
     ret
@@ -337,20 +439,66 @@ fn wri_r_put c:i64
     end
     ret
   end
-  if mode != 0
+  if mode == 4
+    ; a picture: two digits make a byte of its file
+    if c > 32
+      n = wri_g(WRI_RPN)
+      o = wri_g(WRI_PUSED) + (n >> 1)
+      if wri_pb_room(o + 1) != 0
+        b = static WRI_PB
+        if n & 1 == 0
+          b[o] = wri_r_hexv(c) << 4
+        else
+          b[o] = b[o] | wri_r_hexv(c)
+        end
+        wri_s(WRI_RPN, n + 1)
+      end
+    end
     ret
   end
-  n = wri_g(WRI_RN)
-  if n >= WRI_MAX - 2
+  if mode != 0
     ret
   end
   v = wri_g(WRI_RA) & WRI_CHAR
   if c == 10
     v = v | wri_r_para()
   end
+  wri_r_letter(c, v)
+endfn
+; letter c in look v at the end of the document that is read, or of what is pasted (WRI_RTO 1)
+fn wri_r_letter c:i64 v:i64
+  t = static WRI_T
+  a = static WRI_A
+  n = wri_g(WRI_RN)
+  if wri_g(WRI_RTO) != 0
+    if n < 16384
+      q = static WRI_CL
+      q[n] = c
+      q.u32[4096 + n] = v
+      wri_s(WRI_RN, n + 1)
+    end
+    ret
+  end
+  if n >= WRI_MAX - 2
+    ret
+  end
   t[n] = c
   a.u32[n] = v
   wri_s(WRI_RN, n + 1)
+endfn
+
+; the group of a picture is over: a letter for it, when it is one that can be shown
+fn wri_r_pic
+  n = wri_g(WRI_RPN) >> 1
+  i = 0 - 1
+  if wri_pb_room(wri_g(WRI_PUSED) + n) != 0
+    i = wri_pic_add(n)
+  end
+  if i < 0
+    ret
+  end
+  w = wri_g(WRI_RPW) * wri_g(WRI_RPSX) / 1500
+  wri_r_letter(WRI_PIC, wri_pic_look(i, w))
 endfn
 
 ; how the paragraph being read is set, as the bits of its line end
@@ -440,14 +588,39 @@ fn wri_r_word k:i64 v:i64 has:i64
     wri_s(WRI_RHAS, 0)
     ret
   end
+  if k == WRI_K_PICT
+    if mode == 0
+      wri_s(WRI_RMODE, 4)
+      wri_s(WRI_RPN, 0)
+      wri_s(WRI_RPW, 0)
+      wri_s(WRI_RPSX, 100)
+    else
+      wri_s(WRI_RMODE, 3)
+    end
+    ret
+  end
+  if k == WRI_K_SHPPICT
+    ; how Word wraps a picture: a group that need not be known, and is
+    wri_s(WRI_RMODE, 0)
+    ret
+  end
+  if mode == 4
+    if k == WRI_K_PICWGOAL
+      wri_s(WRI_RPW, v)
+    end
+    if k == WRI_K_PICSCALEX
+      wri_s(WRI_RPSX, clamp(v, 1, 1000))
+    end
+    if k == WRI_K_BIN
+      wri_s(WRI_RARG, v)
+    end
+    ret
+  end
   skip = 0
   if k == WRI_K_STYLESHEET
     skip = 1
   end
   if k == WRI_K_INFO
-    skip = 1
-  end
-  if k == WRI_K_PICT
     skip = 1
   end
   if k == WRI_K_OBJECT
@@ -787,6 +960,18 @@ fn wri_r_ctl p:i64 n:i64 -> i64
   ; bytes that are no text follow \bin
   if k == WRI_K_BIN
     if v > 0
+      if wri_g(WRI_RMODE) == 4
+        o = wri_g(WRI_PUSED)
+        if wri_pb_room(o + v) != 0
+          if p + v <= n
+            b = static WRI_PB
+            for i 0 v
+              b[o + i] = f[p + i]
+            end
+            wri_s(WRI_RPN, v * 2)
+          end
+        end
+      end
       p += v
     end
   end
@@ -795,6 +980,15 @@ endfn
 
 ; the Rich Text in WRI_F (n bytes) becomes the document. 0 when it is not Rich Text
 fn wri_r_rtf n:i64 -> i64
+  wri_s(WRI_RTO, 0)
+  if wri_r_run(n) == 0
+    ret 0
+  end
+  wri_r_done()
+  ret 1
+endfn
+; the same without an end to it, or (WRI_RTO 1) into WRI_CL to be pasted
+fn wri_r_run n:i64 -> i64
   f = static WRI_F
   st = static WRI_STK
   m = static WRI_FM
@@ -845,6 +1039,11 @@ fn wri_r_rtf n:i64 -> i64
               end
             end
           end
+          if was == 4
+            if wri_g(WRI_RMODE) == 0
+              wri_r_pic()
+            end
+          end
         end
       else
         if c == 92
@@ -860,7 +1059,6 @@ fn wri_r_rtf n:i64 -> i64
       end
     end
   end
-  wri_r_done()
   ret 1
 endfn
 
@@ -885,6 +1083,7 @@ endfn
 
 ; plain text in WRI_F (n bytes, UTF-8 or Windows-1252) becomes the document
 fn wri_r_txt n:i64
+  wri_s(WRI_RTO, 0)
   f = static WRI_F
   wri_s(WRI_RA, wri_g(WRI_SANS) | (12 << 4))
   wri_s(WRI_RP, 0)

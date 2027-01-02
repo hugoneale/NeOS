@@ -65,6 +65,8 @@ python3 tools/genapps.py reg   # build/appreg.p: the apps' numbers, and what the
   python3 tools/shake.py $o.os.p $o.p > /dev/null
   # with the JavaScript engine in it: more code than P-Type gives a program, and memory that is only taken when a page has scripts
   if grep -q '^static JROOM ' $o.p; then python3 tools/bigprog.py $o.p $o.bin "$PL"; continue; fi
+  # large buffers that have no memory until the app asks for it (the `later` line of its app.txt)
+  if [ -f $o.later ]; then python3 tools/laterprog.py $o.p $o.bin "$PC" $(cat $o.later); continue; fi
   rc=0; sh tools/pcmap.sh "$PC" $o.p $o.bin $o.map 2> $o.err || rc=$?
   if [ $rc -ge 2 ]; then
     # a P-Type before 1.3 allows a program 16 MiB: the Image Viewer is then built with less room (photos up to about two megapixels)

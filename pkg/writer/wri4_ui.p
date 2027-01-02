@@ -126,7 +126,11 @@ fn wri_load ino:i64
   f = static WRI_F
   b = static WRI_NM
   n = afs_size(ino)
-  if n > 524000
+  if n > WRI_FMAX
+    wri_s(WRI_MSG, AT_WRI_M_BIG)
+    ret
+  end
+  if wri_f_room(imax(n, 16)) == 0
     wri_s(WRI_MSG, AT_WRI_M_BIG)
     ret
   end
@@ -167,7 +171,13 @@ endfn
 ; write the document to file ino
 fn wri_store ino:i64
   f = static WRI_F
+  wri_s(WRI_FFULL, 0)
   n = wri_w_rtf()
+  if wri_g(WRI_FFULL) != 0
+    ; not all of it could be written: the file stays as it was
+    wri_s(WRI_MSG, AT_WRI_M_FULL)
+    ret
+  end
   if afs_put(ino, f, n) == 0
     wri_s(WRI_MSG, AT_WRI_M_FULL)
     ret
@@ -290,6 +300,12 @@ fn wri_copy
   if n <= 0
     ret
   end
+  if n == 1
+    if t[lo] == WRI_PIC
+      wri_pic_copy(wri_at(lo) & 63)
+      ret
+    end
+  end
   for i 0 n
     c[i] = t[lo + i]
     c.u32[4096 + i] = a.u32[lo + i]
@@ -303,12 +319,30 @@ fn wri_copy
     if v - 128 u< 32
       v = TT_CP(v - 128)
     end
-    o = slice u m 4
-    m += u8_put(o, v)
+    if v != WRI_PIC
+      o = slice u m 4
+      m += u8_put(o, v)
+    end
   end
   m = u8_fit(u, m, 16384)
   s = slice u 0 m
   clip_set(s)
+  ; and with its looks, for every app that reads Rich Text
+  wri_s(WRI_RTO, 1)
+  wri_s(WRI_FFULL, 0)
+  m = wri_w_part(lo, lo + n) + wri_g(WRI_FFULL) * 65536
+  wri_s(WRI_RTO, 0)
+  f = static WRI_F
+  wri_s(WRI_BIG, 1)
+  if m <= 16384
+    wri_s(WRI_BIG, 0)
+    s = slice f 0 m
+    col = WRI_PAL((wri_lk(lo) >> 16) & 15)
+    if col == WRI_PAL(0)
+      col = 0
+    end
+    clip_form(0, s, col | (A_WRITER + 1) << 24)
+  end
 endfn
 static WRI_U8 49160
 ; the clipboard in this document's letters, into WRI_U8: how many
@@ -334,43 +368,247 @@ fn wri_clip -> i64
   ret m
 endfn
 
-; paste: with its looks when the clipboard still holds what was copied here, else as plain text in the look of now
-fn wri_paste
+const WRI_BIG 78
+const WRI_PLO 79
+const WRI_PLN 80
+const WRI_PBA 81
+const WRI_PPA 82
+const WRI_PHOW 83
+const WRI_PWHO 84
+; what was copied here last is still what the clipboard holds: 1 when WRI_CL can be taken as it is. n letters of it are in WRI_U8
+fn wri_ours n:i64 -> i64
   c = static WRI_CL
   k = static WRI_U8
-  a = static WRI_A
+  m = wri_g(WRI_CLIPN)
+  if m == 0
+    ret 0
+  end
+  if clip_rlen() == 0
+    if wri_g(WRI_BIG) == 0
+      ret 0
+    end
+  end
+  j = 0
+  for i 0 m
+    if c[i] != WRI_PIC
+      if j >= n
+        ret 0
+      end
+      if k[j] != c[i]
+        ret 0
+      end
+      j += 1
+    end
+  end
+  if j != n
+    ret 0
+  end
+  ret 1
+endfn
+
+; what is on the clipboard with its looks, into WRI_CL: how many letters, 0 when it has no looks
+fn wri_styled n:i64 -> i64
+  wri_s(WRI_PWHO, A_WRITER + 1)
+  if wri_ours(n) != 0
+    ret wri_g(WRI_CLIPN)
+  end
+  wri_s(WRI_PWHO, (clip_look() >> 24) & 511)
+  m = clip_rich()
+  if m < 6
+    ret 0
+  end
+  if wri_f_room(m) == 0
+    ret 0
+  end
+  f = static WRI_F
+  k = static CLIPR
+  for i 0 m
+    f[i] = k[i]
+  end
+  paper = wri_g(WRI_PAPER)
+  wri_s(WRI_RTO, 1)
+  ok = wri_r_run(m)
+  wri_s(WRI_RTO, 0)
+  wri_s(WRI_PAPER, paper)
+  wri_s(WRI_CLIPN, 0)
+  if ok == 0
+    ret 0
+  end
+  ret wri_g(WRI_RN)
+endfn
+
+; letter 1 with look v takes the place of what is chosen
+fn wri_put_pic i:i64
+  if i < 0
+    wri_s(WRI_MSG, AT_WRI_M_PIC)
+    ret
+  end
+  b = static WRI_WB
+  b[0] = WRI_PIC
+  if gget(G_TICK) < wri_g(WRI_BELOW)
+    wri_s(WRI_BELOW, 0)
+    n = wri_g(WRI_LEN) - 1
+    wri_s(WRI_CUR, n)
+    wri_s(WRI_ANC, n)
+    b[0] = 10
+    s = slice b 0 1
+    wri_type(s)
+    b[0] = WRI_PIC
+  end
+  s = slice b 0 1
+  r = wri_sel()
+  lo = r >> 32
+  if wri_put(lo, (r & 0xffffffff) - lo, s, wri_pic_look(i, 0)) == 0
+    wri_s(WRI_MSG, AT_WRI_M_LONG)
+    ret
+  end
+  wri_s(WRI_CUR, lo + 1)
+  wri_s(WRI_ANC, lo + 1)
+  wri_s(WRI_TYPING, 0)
+endfn
+
+; files that were copied or carried here: the pictures among them go into the document. 0 when there was none
+fn wri_put_files -> i64
+  m = clip_rich()
+  k = static CLIPR
+  dir = 0
+  done = 0
+  a = 0
+  while a < m
+    e = a
+    while e < m
+      if k[e] == 10
+        break
+      end
+      e += 1
+    end
+    w = e - a
+    if w > 4
+      s = slice k a w
+      if k[a] == 47
+        dir = afs_resolve(1, s)
+      else
+        end_ = tt_low(k[e - 3]) << 16 | tt_low(k[e - 2]) << 8 | tt_low(k[e - 1])
+        pic = 0
+        if end_ == 0x706e67
+          pic = 1
+        end
+        if end_ == 0x6a7067
+          pic = 1
+        end
+        if end_ == 0x706567
+          pic = 1
+        end
+        if pic != 0
+          if dir != 0
+            ino = vfs_find(dir, s)
+            if ino != 0
+              wri_put_pic(wri_pic_from(ino))
+              done += 1
+            end
+          end
+        end
+      end
+    end
+    a = e + 1
+  end
+  ret done
+endfn
+
+; paste: a picture, the pictures among files, or text with its looks (wri_restyle has the other ways, asked for just after), else plain
+; text in the look of now
+fn wri_paste
+  if clip_kind() == 1
+    wri_put_pic(wri_pic_from(0))
+    ret
+  end
+  if clip_kind() == 2
+    if wri_put_files() != 0
+      ret
+    end
+  end
+  c = static WRI_CL
+  k = static WRI_U8
   n = wri_clip()
   if n == 0
     ret
   end
-  same = 0
-  if n == wri_g(WRI_CLIPN)
-    same = 1
-    for i 0 n
-      if k[i] != c[i]
-        same = 0
-      end
-    end
+  m = 0
+  if clip_kind() == 0
+    m = wri_styled(n)
   end
   r = wri_sel()
   lo = r >> 32
-  s = slice k 0 n
-  if wri_put(lo, (r & 0xffffffff) - lo, s, wri_pend()) == 0
+  base = wri_pend()
+  para = wri_para(r & 0xffffffff)
+  if m != 0
+    n = m
+  else
+    for i 0 n
+      c[i] = k[i]
+    end
+    wri_s(WRI_CLIPN, 0)
+  end
+  s = slice c 0 n
+  if wri_put(lo, (r & 0xffffffff) - lo, s, base) == 0
     wri_s(WRI_MSG, AT_WRI_M_LONG)
     ret
-  end
-  if same != 0
-    for i 0 n
-      v = c.u32[4096 + i]
-      if c[i] == 10
-        v = (v & WRI_CHAR) | (a.u32[lo + i] & WRI_PARA)
-      end
-      a.u32[lo + i] = v
-    end
   end
   wri_s(WRI_CUR, lo + n)
   wri_s(WRI_ANC, lo + n)
   wri_s(WRI_TYPING, 0)
+  if m == 0
+    ret
+  end
+  wri_s(WRI_PLO, lo)
+  wri_s(WRI_PLN, n)
+  wri_s(WRI_PBA, base & WRI_CHAR)
+  wri_s(WRI_PPA, para)
+  if wri_restyle(0) != 0
+    wri_s(WRI_MENU, 3)
+  end
+endfn
+
+; the text pasted last is set as it was where it comes from (0), in the face, size and colour of this document (1) or wholly in the look
+; around it (2). 1 when it had another look than that
+fn wri_restyle how:i64 -> i64
+  c = static WRI_CL
+  a = static WRI_A
+  lo = wri_g(WRI_PLO)
+  n = wri_g(WRI_PLN)
+  base = wri_g(WRI_PBA)
+  para = wri_g(WRI_PPA)
+  other = 0
+  for i 0 n
+    v = c.u32[4096 + i]
+    if c[i] != WRI_PIC
+      p = 0
+      if c[i] == 10
+        p = v & WRI_PARA
+        if p != para
+          other = 1
+        end
+        if how == 2
+          p = para
+        end
+      end
+      if v & WRI_CHAR != base
+        other = 1
+      end
+      if how == 1
+        v = (base & 0xf0fff) | (v & 0xf000)
+      end
+      if how == 2
+        v = base
+      end
+      v = (v & WRI_CHAR) | p
+    end
+    a.u32[lo + i] = v
+  end
+  wri_s(WRI_PHOW, how)
+  wri_s(WRI_STALE, 1)
+  wri_s(WRI_UNSAVED, 1)
+  ret other
 endfn
 
 ; choose the next place the words in the find field stand, from the caret on and round again; capitals do not matter
@@ -501,13 +739,29 @@ endfn
 fn wri_now -> i64
   r = wri_sel()
   if (r >> 32) != (r & 0xffffffff)
-    ret wri_at(r >> 32) & WRI_CHAR
+    ret wri_lk(r >> 32) & WRI_CHAR
   end
   ret wri_pend()
 endfn
 
 ; step the size to the next in the list, up or down
 fn wri_size_step d:i64
+  r = wri_sel()
+  lo = r >> 32
+  if (r & 0xffffffff) == lo + 1
+    if wri_ch(lo) == WRI_PIC
+      ; the picture that is chosen, a tenth of the page at a time
+      a = static WRI_A
+      v = wri_at(lo)
+      wri_note(0, lo, 1, 1)
+      wri_s(WRI_RTOP, 0)
+      a.u32[lo] = (v & WRI_PARA) | wri_pic_look(v & 63, imax(((v >> 8) & 1023) + d * 60, 24))
+      wri_s(WRI_STALE, 1)
+      wri_s(WRI_UNSAVED, 1)
+      wri_s(WRI_TYPING, 0)
+      ret
+    end
+  end
   pt = (wri_now() >> 4) & 255
   to = pt
   if d > 0
@@ -728,6 +982,46 @@ fn wri_menus x:i64 y:i64
   end
 endfn
 
+table WRI_HOWK 107 109 116
+table WRI_HOWI 120 76 136
+; how the text that was just pasted is to look: below its end
+fn wri_how
+  b = static WRI_WB
+  ln = wri_line_of(wri_g(WRI_CUR))
+  w = 320
+  h = 158
+  mx = wri_page_x() + wri_xof(ln, wri_g(WRI_CUR)) + 16
+  my = wri_line_sy(ln) + wri_l(ln, WRI_L_H) + 10
+  if my + h > wri_g(WRI_VY) + wri_g(WRI_VH) - 8
+    my = imax(wri_line_sy(ln) - h - 10, wri_g(WRI_VY) + 8)
+  end
+  mx = clamp(mx, wri_g(WRI_VX) + 8, imax(wri_g(WRI_VX) + wri_g(WRI_VW) - w - 8, wri_g(WRI_VX) + 8))
+  rrect(mx, my + 3, w, h, pk(12, 0x30121a, 50))
+  edged(mx, my, w, h, 12)
+  hit(99, mx, my, w, h)
+  who = AT_WRI_PASTED
+  if wri_g(WRI_PWHO) == A_WRITER + 1
+    who = AT_WRI_PASTEDW
+  end
+  if wri_g(WRI_PWHO) == A_BROWSER + 1
+    who = AT_WRI_PASTEDB
+  end
+  dk(F_SMALL, mx + 16, my + 11, who, th_muted())
+  for i 0 3
+    ry = my + 36 + i * 39
+    on = 0
+    if wri_g(WRI_PHOW) == i
+      on = 1
+    end
+    row_bg(mx + 6, ry, w - 12, 38, on)
+    ic(WRI_HOWI(i), mx + 16, ry + 10, 18, th_ink())
+    dk(F_BODY, mx + 46, ry + 9, AT_WRI_HOW0 + i, th_ink())
+    rrect(mx + w - 74, ry + 7, 60, 24, pk(6, th_line(), 200))
+    dk(F_SMALL, mx + w - 65, ry + 10, AT_WRI_HOWK0 + i, th_muted())
+    hit(190 + i, mx + 6, ry, w - 12, 38)
+  end
+endfn
+
 ; ---------------------------------------------------------------- what lies over the pages
 fn wri_card x:i64 y:i64 w:i64 h:i64
   rrect(x, y + 3, w, h, pk(14, 0x30121a, 60))
@@ -864,6 +1158,8 @@ fn wri_mirror win:i64
   as_set(win, 9, wri_g(WRI_NLINES))
   as_set(win, 10, wri_g(WRI_INO))
   as_set(win, 11, wri_g(WRI_NOPEN))
+  as_set(win, 12, wri_g(WRI_NPIC))
+  as_set(win, 13, wri_g(WRI_MENU))
 endfn
 
 fn wri_draw win:i64 x:i64 y:i64 w:i64 h:i64
@@ -888,7 +1184,8 @@ fn wri_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   wri_draw_doc(focus)
   cur_area(x, vy, w - 14, vh, CU_TEXT)
-  hit(1, x, vy, w - 14, vh)
+  drag_area(1, x, vy, w - 14, vh)
+  carry_area(1, x, vy, w - 14, vh, 24)
   ; where the view is in the whole
   all = wri_scroll_max() + vh
   th = imax(vh * vh / all, 24)
@@ -913,6 +1210,9 @@ fn wri_draw win:i64 x:i64 y:i64 w:i64 h:i64
     wri_over_find(x, y, w)
   end
   wri_menus(x, y + 92)
+  if wri_g(WRI_MENU) == 3
+    wri_how()
+  end
 endfn
 
 ; ---------------------------------------------------------------- the mouse
@@ -936,6 +1236,11 @@ fn wri_click_doc x:i64 y:i64
   end
   if again >= 2
     wri_pick_para(p)
+  end
+  j = wri_pic_hit(x, y)
+  if j >= 0
+    wri_s(WRI_ANC, j)
+    wri_s(WRI_CUR, j + 1)
   end
   wri_s(WRI_GOAL, 0 - 1)
 endfn
@@ -1030,14 +1335,100 @@ fn wri_click win:i64 hit:i64 x:i64 y:i64
   wri_mirror(win)
 endfn
 
+const WRI_HELD 85
+const WRI_HX 86
+const WRI_HY 87
+const WRI_OVERP 88
+const WRI_BELOW 89
+; the held pointer on the pages: ph 1 the button goes down, 2 it moves, 3 it comes up; 4 something is carried over them, 5 it has left
+fn wri_held ph:i64 x:i64 y:i64
+  wri_s(WRI_OVERP, 0)
+  if ph == 5
+    ; let go, or gone: a picture that comes now is the one that was carried
+    if wri_g(WRI_BELOW) != 0
+      wri_s(WRI_BELOW, gget(G_TICK) + 30)
+    end
+    ret
+  end
+  wri_layout()
+  p = wri_at_x(wri_line_at(y), x - wri_page_x())
+  if ph == 4
+    wri_s(WRI_OVERP, p + 1)
+    wri_s(WRI_BELOW, 0)
+    ln = wri_g(WRI_NLINES) - 1
+    if y > wri_line_sy(ln) + wri_l(ln, WRI_L_H)
+      n = wri_g(WRI_LEN)
+      if n > 1
+        if wri_ch(n - 2) != 10
+          ; below the text: a picture gets a line of its own
+          wri_s(WRI_OVERP, n)
+          wri_s(WRI_BELOW, gget(G_TICK) + 30)
+        end
+      end
+    end
+    ret
+  end
+  if ph == 1
+    wri_s(WRI_HX, x)
+    wri_s(WRI_HY, y)
+    wri_s(WRI_HELD, 1)
+    r = wri_sel()
+    if p >= r >> 32
+      if p < r & 0xffffffff
+        if wri_g(WRI_CLICKP) != p + 1
+          ; on what is chosen: it is dragged away, or this is a press like any other
+          wri_s(WRI_HELD, 2)
+          ret
+        end
+      end
+    end
+    wri_click_doc(x, y)
+    if wri_pic_hit(x, y) >= 0
+      wri_s(WRI_HELD, 3)
+    end
+    ret
+  end
+  dx = x - wri_g(WRI_HX)
+  dy = y - wri_g(WRI_HY)
+  k = wri_g(WRI_HELD)
+  if ph == 2
+    if dx * dx + dy * dy >= 36
+      if k == 1
+        if p != wri_g(WRI_CUR)
+          wri_go(p, 8)
+          wri_show()
+        end
+      end
+      if k >= 2
+        wri_s(WRI_HELD, 0)
+        wri_copy()
+        carry_clip(cw())
+      end
+    end
+    ret
+  end
+  if k == 2
+    wri_click_doc(x, y)
+  end
+  wri_s(WRI_HELD, 0)
+endfn
+
 fn wri_click2 hit:i64 x:i64 y:i64
   o = static WRI_OL
   if wri_g(WRI_READY) != 1
     ret
   end
+  ph = hit >> 12
+  hit = hit & 4095
+  mode = wri_g(WRI_MODE)
+  if ph > 1
+    if mode == 0
+      wri_held(ph, x, y)
+    end
+    ret
+  end
   menu = wri_g(WRI_MENU)
   wri_s(WRI_MENU, 0)
-  mode = wri_g(WRI_MODE)
   if hit >= 100
     if hit < 116
       wri_look(15, hit - 100)
@@ -1052,6 +1443,10 @@ fn wri_click2 hit:i64 x:i64 y:i64
   end
   if hit == 99
     wri_s(WRI_MENU, menu)
+    ret
+  end
+  if hit - 190 u< 3
+    r = wri_restyle(hit - 190)
     ret
   end
   if mode == 1
@@ -1098,7 +1493,11 @@ fn wri_click2 hit:i64 x:i64 y:i64
   end
   wri_s(WRI_MSG, 0)
   if hit == 1
-    wri_click_doc(x, y)
+    if ph == 1
+      wri_held(1, x, y)
+    else
+      wri_click_doc(x, y)
+    end
     ret
   end
   if hit == 2
@@ -1273,10 +1672,20 @@ fn wri_key2 c:i64 mods:i64
   if wri_g(WRI_READY) != 1
     ret
   end
+  menu = wri_g(WRI_MENU)
   wri_s(WRI_MENU, 0)
   wri_s(WRI_CLICKP, 0)
   mode = wri_g(WRI_MODE)
   if mods & 4 != 0
+    if menu == 3
+      ; the choice after pasting: Ctrl with the letter that stands there
+      for i 0 3
+        if tt_low(c & 127) == WRI_HOWK(i)
+          r = wri_restyle(i)
+          ret
+        end
+      end
+    end
     if mode == 0
       wri_key_ctrl(c)
       ret
