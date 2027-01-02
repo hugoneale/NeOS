@@ -595,7 +595,7 @@ fn full_draw
   n = imin(app_name(f.u64[1], t), 63)
   w = imin(460, gget(G_W) - 24)
   x = (gget(G_W) - w) / 2
-  y = TOPH + wa_h() - 80
+  y = toph() + wa_h() - 80
   desk_panel(x, y, w, 68, 240)
   pb_new()
   for i 0 n
@@ -623,7 +623,7 @@ fn desk_notes
       end
     end
   end
-  notes_list(imax(x, DOCKM), TOPH + DOCKM, w, wa_h() - 2 * DOCKM)
+  notes_list(imax(x, DOCKM), bar_foot() + DOCKM, w, dock_head() - bar_foot() - 2 * DOCKM)
 endfn
 
 ; a press on the list; 1 when it was one

@@ -113,20 +113,7 @@ fn video_init !hw
   call video_mode SW SH
 endfn
 
-; Time for everything on the screen is real time: the processor's counter divided by how many cycles a millisecond has on this
-; machine (ms_cycles below, measured once against the timer chip). Until 0.13.1 a millisecond was taken as 2^20 cycles, which is true
-; at about 1 GHz only: on a 3 GHz machine every spring, fade and film ran three times too fast. Where the timer chip does not
-; answer, that figure is still the fallback.
-fn tsc_ms !hw -> i64
-  cy = call ms_cycles
-  t = rdtsc
-  if eq cy 0
-    t = shr t 20
-    ret t
-  end
-  t = udiv t cy
-  ret t
-endfn
+; Time for everything on the screen is real time: tsc_ms, in boot/clock.p.
 
 ; milliseconds for the motion system (shell/motion.p). A start-up built for the recorder (NEOS_TS 27, tools/build-boot.sh) runs at
 ; quarter speed, and every animation with it
@@ -143,71 +130,8 @@ fn tick_now !hw -> i64
   ret t
 endfn
 
-; cycles of the processor's counter in a real millisecond, measured once against the timer chip (channel 2, 10 ms); 0 where
-; that chip does not answer. Three measurements, the smallest counts: whatever interrupts one (another machine's turn on the
-; processor under a hypervisor, a system management pause) only ever makes it longer.
-static MSCAL 16
-fn ms_measure !hw -> i64
-  g = inb 0x61
-  g = and g 0xfc
-  g = or g 1
-  outb 0x61 g
-  outb 0x43 0xb0
-  outb 0x42 0x9c
-  outb 0x42 0x2e
-  t0 = rdtsc
-  r = 0
-  loop
-    g = inb 0x61
-    g = and g 0x20
-    t1 = rdtsc
-    d = sub t1 t0
-    if ne g 0
-      r = udiv d 10
-      break
-    end
-    if ugt d 0x100000000
-      break
-    end
-  end
-  ; under 100 MHz or over 20 GHz is not a measurement
-  if ult r 100000
-    r = 0
-  end
-  if ugt r 20000000
-    r = 0
-  end
-  ret r
-endfn
-fn ms_cycles !hw -> i64
-  c = static MSCAL
-  v = ld64 c 0
-  if ne v 0
-    v = sub v 1
-    ret v
-  end
-  r = 0
-  for i 0 3
-    m = call ms_measure
-    if ne m 0
-      if eq r 0
-        r = m
-      end
-      if ult m r
-        r = m
-      end
-    end
-  end
-  v = add r 1
-  st64 c 0 v
-  ret r
-endfn
 ; once a desktop frame: tell the scene how long frames take in real time
 fn scene_clock !hw
-  cy = call ms_cycles
-  if eq cy 0
-    ret
-  end
   t = call tsc_ms
   m = call mo_clock
   call sc_frame m t
@@ -219,32 +143,87 @@ fn present fb:buf !hw
     call fw_rect fb 0 0 SW SH
     ret
   end
+  w = call scr_w
+  h = call scr_h
+  for y 0 h
+    call lfb_row fb y 0 w
+  end
+endfn
+
+; the pixels x0 to x1 of line y of the frame to the screen, but for the pointer's place (boot/cursor.p, cur_gap)
+fn lfb_row fb:buf y:i64 x0:i64 x1:i64 !hw
   lfb = mmio LFB
-  m = mul SW SH
-  for i 0 m
-    c = ld32 fb i
-    st32 lfb i c
+  w = call scr_w
+  row = mul y w
+  g = call cur_gap y
+  a = shr g 32
+  b = and g 0xffffffff
+  e = call imin x1 a
+  for i x0 e
+    k = add row i
+    c = ld32 fb k
+    st32 lfb k c
+  end
+  s = call imax x0 b
+  for i s x1
+    k = add row i
+    c = ld32 fb k
+    st32 lfb k c
   end
 endfn
 
 ; only what changed reaches the screen: shadow holds what the display shows
-fn present_diff fb:buf shadow:buf !hw
+; 1 when something did
+fn present_diff fb:buf shadow:buf -> i64 !hw
   fw = call fw_on
   if ne fw 0
-    call fw_diff fb shadow
-    ret
+    r = call fw_diff fb shadow
+    ret r
   end
+  r = 0
   lfb = mmio LFB
-  m = mul SW SH
-  m = shr m 1
-  for i 0 m
-    v = ld64 fb i
-    o = ld64 shadow i
-    if ne v o
-      st64 shadow i v
-      st64 lfb i v
+  w = call scr_w
+  h = call scr_h
+  hw = shr w 1
+  for y 0 h
+    row = mul y hw
+    g = call cur_gap y
+    a = shr g 32
+    b = and g 0xffffffff
+    ; pairs of pixels the pointer's place touches
+    pa = shr a 1
+    pb = add b 1
+    pb = shr pb 1
+    for i 0 hw
+      k = add row i
+      v = ld64 fb k
+      o = ld64 shadow k
+      if ne v o
+        st64 shadow k v
+        r = 1
+        d = sub i pa
+        n = sub pb pa
+        if ult d n
+          ; one of the two may still lie beside it
+          x = shl i 1
+          q = shl k 1
+          if ult x a
+            c = and v 0xffffffff
+            st32 lfb q c
+          end
+          x = add x 1
+          if uge x b
+            q = add q 1
+            c = shr v 32
+            st32 lfb q c
+          end
+        else
+          st64 lfb k v
+        end
+      end
     end
   end
+  ret r
 endfn
 
 ; ---- keyboard: returns 0 for nothing, else a code. 1..126 printable ascii, 8 backspace, 10 enter, 27 esc, 200 up, 201 down, 202 left, 203 right
@@ -951,17 +930,10 @@ fn present_rect x:i64 y:i64 w:i64 h:i64 !hw
     call fw_rect fb x y w h
     ret
   end
-  lfb = mmio LFB
-  sw = call scr_w
+  x1 = add x w
   for j 0 h
     yy = add y j
-    row = mul yy sw
-    row = add row x
-    for i 0 w
-      k = add row i
-      c = ld32 fb k
-      st32 lfb k c
-    end
+    call lfb_row fb yy x x1
   end
 endfn
 

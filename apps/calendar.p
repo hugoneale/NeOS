@@ -516,35 +516,40 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
   today = cal_today()
   ymd = cal_to_ymd(day)
   mon = ymd / 100 % 100
-  side = 320
+  side = 340
   gx = x + 24
   gw = w - side - 48
+  ; in a narrow window the chosen day stands under the month, ph high, and not beside it
+  ph = 0
+  if w < 720
+    if h >= 640
+      ph = clamp(h * 5 / 12, 290, 384)
+      gw = w - 48
+    end
+  end
   top = y + TITLEH + 14
   a = dk(F_ROWT, gx, top + 6, AT_MON1 + mon - 1, ink)
   dnum(F_ROWT, gx + a + 8, top + 6, ymd / 10000, mut)
   g1 = static CLT
   bx = gx + gw - 172
-  btn_box(bx, top, 40, 36, 0)
-  cal_chevron(bx + 11, top + 9, 0, ink)
-  hit(1, bx, top, 40, 36)
+  btnv(1, bx, top, 40, 85)
   btn(2, bx + 46, top, 80, AT_CAL_TODAY)
   if today == 0
     ux_off(bx + 46, top, 80, 36, T_W_NODATE)
   end
-  btn_box(bx + 132, top, 40, 36, 0)
-  cal_chevron(bx + 143, top + 9, 1, ink)
-  hit(3, bx + 132, top, 40, 36)
+  btnv(3, bx + 132, top, 40, 86)
   ; the month
   hy = top + 52
   cwid = gw / 7
   for i 0 7
-    dkc(F_SMALL, gx + i * cwid, cwid, hy, AT_DY0 + i, mut)
+    ; over the numbers, which stand at the left of their days
+    dkc(F_SMALL, gx + i * cwid + 7, 28, hy, AT_DY0 + i, mut)
   end
   sep(gx, hy + 26, cwid * 7)
   f = cal_first(day)
   s0 = f - cal_weekday(f)
   cy0 = hy + 34
-  ch = (y + h - 20 - cy0) / 6
+  ch = (y + h - ph - 20 - cy0) / 6
   for i 0 42
     d = s0 + i
     cx = gx + i % 7 * cwid
@@ -559,7 +564,7 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
     dcol = ink
     if here == 0
-      dcol = mix(mut, th_card(), 90)
+      dcol = mix(mut, th_card(), 40)
     end
     nx = cx + 10
     if d == today
@@ -570,7 +575,7 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
     n = uw_itoa(g1, 0, v % 100)
     ns = slice g1 0 n
-    dsc(F_BODY, cx + 7, cy + 9, ns, fit(28, dcol))
+    dsc(F_BODY, cx + 7, cy + 11, ns, fit(28, dcol))
     ; what is planned, one line, and how much more
     k = cal_nexti(0, d)
     cnt = 0
@@ -596,10 +601,16 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
     hit(10 + i, cx, cy, cwid, ch)
   end
   ; the chosen day
-  sx = x + w - side
-  rrect(sx, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
-  px = sx + 20
+  px = x + w - side + 20
   pw = side - 40
+  if ph != 0
+    px = gx
+    pw = gw
+    top = y + h - ph + 14
+    sep(x, top - 14, w)
+  else
+    rrect(px - 20, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
+  end
   dk(F_SMALL, px, top, AT_DAY0 + cal_weekday(day), mut)
   a = dnum(F_ROWT, px, top + 22, ymd % 100, ink)
   dk(F_ROWT, px + a + 8, top + 22, AT_MON1 + mon - 1, ink)
@@ -689,17 +700,6 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   if as_get(win, L_MSG) != 0
     dk(F_SMALL, px, fy - 36, as_get(win, L_MSG), th_acc_text())
-  end
-endfn
-
-fn cal_chevron x:i64 y:i64 right:i64 col:i64
-  ic_at(x, y, 18, col)
-  if right != 0
-    ic_l(9, 5, 16, 12)
-    ic_l(16, 12, 9, 19)
-  else
-    ic_l(15, 5, 8, 12)
-    ic_l(8, 12, 15, 19)
   end
 endfn
 

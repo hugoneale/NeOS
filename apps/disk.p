@@ -207,8 +207,10 @@ fn du_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   ; the line at the foot: the last check, or what the drive is doing
   fy = y + h - 36
-  sep(x + 1, fy - 9, w - 2)
   c = as_get(win, D_CHECKED)
+  if imax(c, real) > 0
+    sep(x + 1, fy - 9, w - 2)
+  end
   if c > 0
     bad = as_get(win, D_BAD)
     if bad == 0

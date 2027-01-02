@@ -85,8 +85,15 @@ def quad():
                     with s.If(k < STONE + .5): stone(s, res)
                     with s.Else():
                         with s.If(k < PICTURE + .5):                            # a piece of the sheet of pictures: r = where its first pixel lies, zoom %; a z, a w = that pixel in the sheet
-                            uv = s.floor((s.px - s.r.xy) * 100.0 / s.r.z) + s.a.zw
-                            s.set(res, s.vec(s.tex(4, (uv + 0.5) / s.const(1).zw).xyz, 1.0))
+                            with s.If(s.r.w < .5):
+                                uv = s.floor((s.px - s.r.xy) * 100.0 / s.r.z) + s.a.zw
+                                s.set(res, s.vec(s.tex(4, (uv + 0.5) / s.const(1).zw).xyz, 1.0))
+                            with s.Else():                                      # r w, m x: so many pixels it has from there: mixed from the four around (pix_soft)
+                                last = s.vec(s.r.w, s.m.x) - 1.0
+                                at = s.min(s.max((s.px - s.r.xy + 0.5) * 100.0 / s.r.z - 0.5, 0.0), last)
+                                lo = s.floor(at); f = at - lo; hi = s.min(lo + 1.0, last)
+                                four = [s.tex(4, (s.vec(x, y) + s.a.zw + 0.5) / s.const(1).zw).xyz for y in (lo.y, hi.y) for x in (lo.x, hi.x)]
+                                s.set(res, s.vec(s.mix(s.mix(four[0], four[1], f.x), s.mix(four[2], four[3], f.x), f.y), 1.0))
                         with s.Else():
                             with s.If(k < BUBBLE + .5): bubble(s, res)
                             with s.Else(): panel_kinds(s, k, res, put, op)
@@ -263,6 +270,12 @@ def show():
     s.out(0, s.vec(c, 1.0))
     return s
 
+def copy():
+    """one picture into another, for the drivers of real chips (gpu/intel.p). Constant 1 xy: 1 / size of the piece shown"""
+    s = fs(1)
+    s.out(0, s.vec(s.tex(0, s.p * s.const(1).xy).xyz, 1.0))
+    return s
+
 SHADERS = [('vs', vs()), ('quad', quad()), ('glass', glass()), ('down', down()), ('blurh', blur(0)), ('blurv', blur(1)), ('blurr', blur(1, True)),
            ('wave', wave()), ('ripple', ripple()), ('show', show()), ('trace', logo.trace()), ('flow', logo.flow()), ('lamp', logo.lamp()),
-           ('sway', logo.sway())]
+           ('sway', logo.sway()), ('copy', copy())]

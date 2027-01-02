@@ -1012,7 +1012,7 @@ endfn
 
 fn zip_empty x:i64 y:i64 w:i64 h:i64 k:i64
   cy = y + h / 2 - 70
-  icon(71, x + w / 2 - 28, cy, 56, PU_AMBER)
+  app_tile(A_ZIP, x + w / 2 - 36, cy - 16, 72)
   dkc(F_H2, x, w, cy + 72, AT_ZIP_E0 + k * 2, th_ink())
   dkc(F_SMALL, x, w, cy + 116, AT_ZIP_E0 + k * 2 + 1, th_muted())
 endfn

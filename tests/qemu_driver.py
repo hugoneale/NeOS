@@ -12,7 +12,7 @@ def prog_mark(name):
 
 class Q:
     gpu = False
-    def __init__(self, disk, kernel='build/neboot.bin', sock=None, extra=(), no_reboot=True, iso=None, mem='512', vga='std', gpu=False, log=None):
+    def __init__(self, disk, kernel='build/neboot.bin', sock=None, extra=(), no_reboot=True, iso=None, mem='512', vga='std', gpu=False, log=None, qemu=('qemu-system-x86_64',)):
         # paths carry the process id so that two tests can run side by side
         self.lock = threading.Lock()
         sock = sock or '/tmp/neboot-qmp-%d.sock' % os.getpid()
@@ -25,7 +25,7 @@ class Q:
         # gpu: virtio-gpu with 3D (virgl), drawn by the host through OpenGL into a window on $DISPLAY (tests/test_gpu.py starts one)
         self.gpu = gpu
         video = ['-vga', 'none', '-device', 'virtio-vga-gl', '-display', 'sdl,gl=on'] if gpu else ['-vga', vga, '-display', 'none']
-        self.p = subprocess.Popen(['qemu-system-x86_64', *boot, '-m', mem, *video, *drive, *(['-no-reboot'] if no_reboot else []),
+        self.p = subprocess.Popen([*qemu, *boot, '-m', mem, *video, *drive, *(['-no-reboot'] if no_reboot else []),
             '-qmp', 'unix:%s,server,nowait' % sock, '-debugcon', 'file:' + self.dbg_path, *extra])
         for _ in range(100):
             if os.path.exists(sock): break
@@ -87,7 +87,7 @@ class Q:
         self.key(*keys); self.wait_for('k', n); time.sleep(settle)
 
     def typ(self, text, gap=0.06):
-        names = {' ': ['spc'], '-': ['minus'], '.': ['dot'], '/': ['slash'], '>': ['shift', 'dot'], '_': ['shift', 'minus'],
+        names = {' ': ['spc'], '-': ['minus'], '=': ['equal'], '.': ['dot'], '/': ['slash'], '>': ['shift', 'dot'], '_': ['shift', 'minus'],
                  ':': ['shift', 'semicolon'], '"': ['shift', 'apostrophe'], '\\': ['backslash']}
         for ch in text:
             n = self.count('k') + 1

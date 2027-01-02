@@ -412,7 +412,7 @@ fn ts_hang d:i64
     gset(G_DOY, tbr_start(d) / 256 + b * td(TD_FRAC) / 256)
     ret
   end
-  gset(G_DOX, TS_LEFT + b * td(TD_FRAC) / 256)
+  gset(G_DOX, wt_left(d) + b * td(TD_FRAC) / 256)
   gset(G_DOY, 24)
 endfn
 ; a maximised or snapped window of tabs came off with its old size: the tabs stay under the pointer
@@ -485,7 +485,7 @@ fn ts_move x:i64 y:i64 -> i64
       tbr_seek(w)
       ret 1
     end
-    d = ts_tear(w, x - 60, imax(y - 24, TOPH))
+    d = ts_tear(w, x - 60, imax(y - 24, toph()))
     if d == 0
       ; fifteen windows are open already
       tbr_seek(w)
@@ -1227,11 +1227,11 @@ fn ts_bdraw
     ret
   end
   x = clamp(wget(w, W_X) + tgr(w, g, 8) / 256 - 8, 8, gget(G_W) - TBX_W - 8)
-  y = clamp(wget(w, W_Y) + TITLEH + 6, TOPH, gget(G_H) - TBX_H - 8)
+  y = clamp(wget(w, W_Y) + TITLEH + 6, toph(), gget(G_H) - TBX_H - 8)
   side = ts_side(w)
   if side != 0
     x = clamp(wget(w, W_X) + side + 8, 8, gget(G_W) - TBX_W - 8)
-    y = clamp(wget(w, W_Y) + tgr(w, g, 8) / 256, TOPH, gget(G_H) - TBX_H - 8)
+    y = clamp(wget(w, W_Y) + tgr(w, g, 8) / 256, toph(), gget(G_H) - TBX_H - 8)
   end
   raise(x, y, TBX_W, TBX_H, 14, 4)
   edged(x, y, TBX_W, TBX_H, 14)

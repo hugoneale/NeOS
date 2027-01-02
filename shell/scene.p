@@ -1,11 +1,12 @@
 ; scene.p: the desktop as a space, and what it costs to show it. See docs/DEPTH.md.
 ;
-; Two things live here.
+; Three things live here.
 ;   * What is seen. The lamp behind the desktop is the dearest thing on the screen. Every frame this file asks whether any of it is in
 ;     plain sight, how quick the machine is and whether a hand is moving a window, and from that says how often the lamp is worked out
 ;     anew. Between two such pictures the last one is laid back, which costs a twentieth.
 ;   * How high things float. A window has a height above the desktop that moves on a spring; its shadows come from that height
 ;     (raise_at in draw2.p), so a window that is picked up visibly leaves the ones under it.
+;   * When nothing needs drawing. The host asks rs_want every round, and a desktop on which nothing changes lets the processor rest.
 ; Compact P-Type (lowered by `p op`). Uses wm.p, motion.p, lava.p (lv_part) and the asset pack.
 
 ; cells of SCENE:
@@ -159,6 +160,10 @@ fn sc_frame ms:i64 real:i64
       v = v - (v - k) / 8
     end
     s.u64[19] = v
+  end
+  ; a desktop that rests between pictures is not slow: what a picture took counts, not how long ago the last one was
+  if rs(RS_ON) != 0
+    dr = rs(RS_COST)
   end
   sc_feed(dr)
 endfn
@@ -328,6 +333,7 @@ fn sc_due ms:i64 -> i64
     ; a window under the hand comes first
     p = imax(p, 96)
   end
+  p = imax(p, rs_lamp())
   s.u64[15] = p
   ; from real milliseconds to the clock's own
   if s.u64[19] != 0
@@ -339,6 +345,11 @@ fn sc_due ms:i64 -> i64
     s.u64[21] = 1
   end
   s.u64[20] = ms
+  if rs(RS_ON) != 0
+    ; the next picture may come before the next lamp: keep this one
+    s.u64[21] = 1
+  end
+  rs_set(RS_LAMP, 1)
   due = 0
   if s.u64[10] != ((gget(G_W) << 16) | gget(G_H)) + 1
     due = 1
@@ -360,6 +371,9 @@ fn sc_due ms:i64 -> i64
       due = 1
     end
   end
+  if ms == last
+    rs_set(RS_LAMP, 0)
+  end
   if due == 0
     s.u64[13] = s.u64[13] + 1
     ret 0
@@ -371,6 +385,7 @@ fn sc_due ms:i64 -> i64
   end
   s.u64[8] = ms
   s.u64[12] = s.u64[12] + 1
+  rs_set(RS_NEW, 1)
   ret 1
 endfn
 
@@ -404,6 +419,223 @@ fn sc_back fb:buf
   for i 0 n
     fb.u64[i] = d.u64[i]
   end
+endfn
+
+; ---------------------------------------------------------------- when the desktop rests
+; The host (boot/main.p) goes round all the time; rs_want says whether this round draws a picture, rs_drew hears what came of it. The
+; longer nobody has touched anything, the fewer pictures, and the smaller the share of the time they may take on a slow machine:
+;     a key, a button or the wheel in the last RS_PRESS ms, the pointer moving with a button held, or the
+;     pointer coming onto another control in the last RS_LIT ms every RS_PACE ms, or as fast as the machine can
+;     the pointer moving over things that do not answer         every 50 ms, half of the time at most. The pointer itself is laid over
+;                                                               the picture (boot/cursor.p) and keeps its own, quicker pace
+;     the first 20 seconds after that                           every 100 ms, a third at most
+;     up to 2 minutes                                           every 200 ms, a quarter at most
+;     after that                                                every 500 ms, a tenth at most, and the lamp stands still
+; Where no lamp is due and the last two pictures were the same, only a look every RS_LOOK ms (or the pace, when that is longer).
+; A program that drew (rs_news) is shown at once whatever the hour, so a film keeps its speed, and a game that fills the screen has
+; every picture. With a graphics card a picture costs the processor little: it keeps the quick pace.
+; The simulator never asks, so it draws as it always did.
+static RST 256
+const RS_ON 0
+; real ms: of the last key or movement, of the last lamp, of the last picture without a new lamp
+const RS_TH 1
+const RS_TS 2
+const RS_TL 3
+; the last picture without a new lamp differed from the one before; a program drew
+const RS_MOVES 4
+const RS_NEWS 5
+; the lamp is new in this picture; it is there and moves
+const RS_NEW 6
+const RS_LAMP 7
+; when the next quick picture may be, when the last one began, how long it took, the time of this round
+const RS_NEXT 8
+const RS_T0 9
+const RS_COST 10
+const RS_NOW 11
+; pictures drawn and rounds without one, since the start
+const RS_N 12
+const RS_SKIP 13
+; real ms of the last key, button or wheel; a button is held; the pointer moved and no picture has been drawn since
+const RS_TB 14
+const RS_HELD 15
+const RS_ASK 16
+; the control under the pointer in the last picture, and when it became another: what it does then is short, and runs quickly
+const RS_OVER 17
+const RS_TV 18
+
+const RS_PACE 16
+const RS_HAND 3000
+const RS_PRESS 1500
+const RS_LIT 300
+const RS_SLOW 20000
+const RS_STOP 120000
+const RS_LOOK 500
+
+fn rs k:i64 -> i64
+  s = static RST
+  ret s.u64[k]
+endfn
+fn rs_set k:i64 v:i64
+  s = static RST
+  s.u64[k] = v
+endfn
+
+; every event of the hand (shell_event, shell/input.p): 1 the pointer moved, 2 a button went down, 3 up, the rest are presses too
+fn rs_touch kind:i64
+  if kind == 1
+    ret
+  end
+  rs_set(RS_TB, rs(RS_NOW))
+  if kind == 2
+    rs_set(RS_HELD, 1)
+  end
+  if kind == 3
+    rs_set(RS_HELD, 0)
+  end
+endfn
+
+; the control under the pointer as this picture shows it (ux_draw, shell/ux.p), 0 for none
+fn rs_over k:i64
+  if k != rs(RS_OVER)
+    rs_set(RS_OVER, k)
+    rs_set(RS_TV, rs(RS_NOW))
+  end
+endfn
+
+; 1 when nothing needs the quick pace
+fn rs_calm -> i64
+  d = rs(RS_NOW) - rs(RS_TH)
+  if d < RS_HAND
+    if rs(RS_NOW) - rs(RS_TB) < RS_PRESS
+      ret 0
+    end
+    if rs(RS_NOW) - rs(RS_TV) < RS_LIT
+      ret 0
+    end
+    if rs(RS_HELD) != 0
+      if d < 300
+        ret 0
+      end
+    end
+  end
+  if gq_on() != 0
+    ret 0
+  end
+  if gf_win() != 0
+    ret 0
+  end
+  ret 1
+endfn
+
+; ms from one picture to the next at rest
+fn rs_pace -> i64
+  d = rs(RS_NOW) - rs(RS_TH)
+  c = rs(RS_COST)
+  if d > RS_STOP
+    ret imax(500, c * 10)
+  end
+  if d > RS_SLOW
+    ret imax(200, c * 4)
+  end
+  if d > RS_HAND
+    ret imax(100, c * 3)
+  end
+  ret imax(50, c * 2)
+endfn
+
+; the least ms between two pictures of the lamp when the processor draws it
+fn rs_lamp -> i64
+  if rs(RS_ON) == 0
+    ret 0
+  end
+  if gq_on() != 0
+    ret 0
+  end
+  if rs(RS_NOW) - rs(RS_TH) > RS_STOP
+    ret 1000000000
+  end
+  if rs_calm() == 0
+    ret 66
+  end
+  ret imax(66, rs_pace())
+endfn
+
+; something new waits to be shown: a program drew
+fn rs_news
+  rs_set(RS_NEWS, 1)
+endfn
+
+; now: real ms. hand: 1 when a key, a button or the pointer did something in this round. 1 when a picture is to be drawn
+fn rs_want now:i64 hand:i64 -> i64
+  if rs(RS_ON) == 0
+    rs_set(RS_ON, 1)
+    rs_set(RS_TH, now)
+    rs_set(RS_TB, now)
+  end
+  rs_set(RS_NOW, now)
+  if hand != 0
+    rs_set(RS_TH, now)
+    rs_set(RS_ASK, 1)
+  end
+  w = 0
+  quick = 1 - rs_calm()
+  if rs(RS_NEWS) != 0
+    quick = 1
+  end
+  if quick != 0
+    if now >= rs(RS_NEXT)
+      w = 1
+    end
+  else
+    pace = rs_pace()
+    if now - rs(RS_T0) >= pace
+      if (rs(RS_MOVES) | rs(RS_ASK)) != 0
+        w = 1
+      end
+      if now - rs(RS_TL) >= imax(RS_LOOK, pace)
+        w = 1
+      end
+      if rs(RS_LAMP) != 0
+        if now - rs(RS_TS) >= sc_get(15)
+          w = 1
+        end
+      end
+    end
+  end
+  if w == 0
+    rs_set(RS_SKIP, rs(RS_SKIP) + 1)
+    ret 0
+  end
+  rs_set(RS_NEXT, imax(rs(RS_NEXT) + RS_PACE, now))
+  rs_set(RS_T0, now)
+  rs_set(RS_NEWS, 0)
+  rs_set(RS_ASK, 0)
+  rs_set(RS_NEW, 0)
+  rs_set(RS_LAMP, 0)
+  ret 1
+endfn
+
+; the picture is on the screen at now; differs: 1 when it was not the one before
+fn rs_drew now:i64 differs:i64
+  if rs(RS_ON) == 0
+    ret
+  end
+  rs_set(RS_COST, now - rs(RS_T0))
+  rs_set(RS_N, rs(RS_N) + 1)
+  if rs(RS_NEW) != 0
+    rs_set(RS_TS, rs(RS_T0))
+    ret
+  end
+  rs_set(RS_TL, now)
+  rs_set(RS_MOVES, differs)
+endfn
+
+; how many ticks of 10 ms the host may sleep when it drew nothing
+fn rs_nap -> i64
+  if rs(RS_NOW) - rs(RS_TH) > RS_HAND
+    ret 3
+  end
+  ret 1
 endfn
 
 ; ---------------------------------------------------------------- how high things float

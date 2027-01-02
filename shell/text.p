@@ -318,19 +318,43 @@ const T_MD_DESK 314
 const T_MD_GAMES 315
 const T_MD_MEDIA 316
 const T_MD_AI 317
-const T_MD_HERE 318
-const T_MD_READY 319
-const T_MD_COLD 320
-const T_MG_LIB 321
-const T_MG_MENU 322
-const T_MG_NOW 323
-const T_MG_BACK 324
-const T_MG_LIBN 325
-const T_MG_LEAVE 326
-const T_MG_LEAVEN 327
-const T_MG_END 328
-const T_MG_VOL 329
-const T_MG_HOW 330
+const T_MD_TAB 318
+const T_MD_HERE 319
+const T_MD_READY 320
+const T_MD_COLD 321
+const T_TB_HOME 322
+const T_TB_KEYS 323
+const T_TB_BACK 324
+const T_TB_CHOOSE 325
+const T_TB_DEL 326
+const T_TB_ENTER 327
+const T_TB_TAB 328
+const T_TB_ESC 329
+const T_TB_HIDE 330
+const T_TB_NUM 331
+const T_TB_ABC 332
+const T_TB_SHIFT 333
+const T_TB_G1 334
+const T_TB_G2 335
+const T_TB_G3 336
+const T_TB_G4 337
+const T_TB_G5 338
+const T_TB_L0 339
+const T_TB_L1 340
+const T_TB_L2 341
+const T_TB_N0 342
+const T_TB_N1 343
+const T_TB_N2 344
+const T_MG_LIB 345
+const T_MG_MENU 346
+const T_MG_NOW 347
+const T_MG_BACK 348
+const T_MG_LIBN 349
+const T_MG_LEAVE 350
+const T_MG_LEAVEN 351
+const T_MG_END 352
+const T_MG_VOL 353
+const T_MG_HOW 354
 ; put text number k into TXT; returns its length. From 65536 (T_PKG0) on it is the name of an app in a folder of its own, 256 further its short name (tools/genapps.py)
 fn text k:i64 -> i64
   if uge k 65536
@@ -574,10 +598,10 @@ fn text k:i64 -> i64
     st64 b 1 0x65
     n = 9
   end
-  ; 'neosh 0.16'
+  ; 'neosh 0.17'
   if eq k T_SHELLV
     st64 b 0 0x2e302068736f656e
-    st64 b 1 0x3631
+    st64 b 1 0x3731
     n = 10
   end
   ; 'Offline'
@@ -772,10 +796,10 @@ fn text k:i64 -> i64
     st64 b 1 0x612d20656d61
     n = 14
   end
-  ; 'NeOS 0.16.0 x86_64 P-Type'
+  ; 'NeOS 0.17.0 x86_64 P-Type'
   if eq k T_TERM2
     st64 b 0 0x312e3020534f654e
-    st64 b 1 0x5f36387820302e36
+    st64 b 1 0x5f36387820302e37
     st64 b 2 0x7079542d50203436
     st64 b 3 0x65
     n = 25
@@ -896,10 +920,10 @@ fn text k:i64 -> i64
     st64 b 0 0x2d
     n = 1
   end
-  ; 'NeOS 0.16.0 lava lamp liquid'
+  ; 'NeOS 0.17.0 lava lamp liquid'
   if eq k T_SHUT
     st64 b 0 0x312e3020534f654e
-    st64 b 1 0x6176616c20302e36
+    st64 b 1 0x6176616c20302e37
     st64 b 2 0x696c20706d616c20
     st64 b 3 0x64697571
     n = 28
@@ -2426,17 +2450,20 @@ fn text k:i64 -> i64
     st64 b 0 0x73656d6147
     n = 5
   end
-  ; 'Films and music'
+  ; 'Media'
   if eq k T_MD_MEDIA
-    st64 b 0 0x6e6120736d6c6946
-    st64 b 1 0x636973756d2064
-    n = 15
+    st64 b 0 0x616964654d
+    n = 5
   end
-  ; 'AI and projects'
+  ; 'Project'
   if eq k T_MD_AI
-    st64 b 0 0x7020646e61204941
-    st64 b 1 0x737463656a6f72
-    n = 15
+    st64 b 0 0x7463656a6f7250
+    n = 7
+  end
+  ; 'Tablet'
+  if eq k T_MD_TAB
+    st64 b 0 0x74656c626154
+    n = 6
   end
   ; 'You are here'
   if eq k T_MD_HERE
@@ -2455,6 +2482,155 @@ fn text k:i64 -> i64
     st64 b 0 0x64616f6c20746f4e
     st64 b 1 0x6465
     n = 10
+  end
+  ; 'Home'
+  if eq k T_TB_HOME
+    st64 b 0 0x656d6f48
+    n = 4
+  end
+  ; 'Keyboard'
+  if eq k T_TB_KEYS
+    st64 b 0 0x6472616f6279654b
+    n = 8
+  end
+  ; 'Back'
+  if eq k T_TB_BACK
+    st64 b 0 0x6b636142
+    n = 4
+  end
+  ; 'Choose an app for this side'
+  if eq k T_TB_CHOOSE
+    st64 b 0 0x612065736f6f6843
+    st64 b 1 0x6f6620707061206e
+    st64 b 2 0x7320736968742072
+    st64 b 3 0x656469
+    n = 27
+  end
+  ; 'Delete'
+  if eq k T_TB_DEL
+    st64 b 0 0x6574656c6544
+    n = 6
+  end
+  ; 'Enter'
+  if eq k T_TB_ENTER
+    st64 b 0 0x7265746e45
+    n = 5
+  end
+  ; 'Tab'
+  if eq k T_TB_TAB
+    st64 b 0 0x626154
+    n = 3
+  end
+  ; 'Esc'
+  if eq k T_TB_ESC
+    st64 b 0 0x637345
+    n = 3
+  end
+  ; 'Hide'
+  if eq k T_TB_HIDE
+    st64 b 0 0x65646948
+    n = 4
+  end
+  ; '123'
+  if eq k T_TB_NUM
+    st64 b 0 0x333231
+    n = 3
+  end
+  ; 'abc'
+  if eq k T_TB_ABC
+    st64 b 0 0x636261
+    n = 3
+  end
+  ; 'Shift'
+  if eq k T_TB_SHIFT
+    st64 b 0 0x7466696853
+    n = 5
+  end
+  ; 'Home shows every app, and the search'
+  if eq k T_TB_G1
+    st64 b 0 0x6f687320656d6f48
+    st64 b 1 0x7972657665207377
+    st64 b 2 0x6e61202c70706120
+    st64 b 3 0x6573206568742064
+    st64 b 4 0x68637261
+    n = 36
+  end
+  ; 'The button beside Close puts two apps side by side'
+  if eq k T_TB_G2
+    st64 b 0 0x7474756220656854
+    st64 b 1 0x6469736562206e6f
+    st64 b 2 0x2065736f6c432065
+    st64 b 3 0x6f77742073747570
+    st64 b 4 0x6973207370706120
+    st64 b 5 0x6973207962206564
+    st64 b 6 0x6564
+    n = 50
+  end
+  ; 'Drag the handle between two apps to share the screen'
+  if eq k T_TB_G3
+    st64 b 0 0x6568742067617244
+    st64 b 1 0x20656c646e616820
+    st64 b 2 0x206e656577746562
+    st64 b 3 0x73707061206f7774
+    st64 b 4 0x72616873206f7420
+    st64 b 5 0x6373206568742065
+    st64 b 6 0x6e656572
+    n = 52
+  end
+  ; 'The keyboard is at the end of the dock'
+  if eq k T_TB_G4
+    st64 b 0 0x6279656b20656854
+    st64 b 1 0x207369206472616f
+    st64 b 2 0x6520656874207461
+    st64 b 3 0x687420666f20646e
+    st64 b 4 0x6b636f642065
+    n = 38
+  end
+  ; 'The logo in the corner goes back to the desktop'
+  if eq k T_TB_G5
+    st64 b 0 0x6f676f6c20656854
+    st64 b 1 0x20656874206e6920
+    st64 b 2 0x672072656e726f63
+    st64 b 3 0x6b6361622073656f
+    st64 b 4 0x20656874206f7420
+    st64 b 5 0x706f746b736564
+    n = 47
+  end
+  ; 'qwertyuiop'
+  if eq k T_TB_L0
+    st64 b 0 0x6975797472657771
+    st64 b 1 0x706f
+    n = 10
+  end
+  ; 'asdfghjkl'
+  if eq k T_TB_L1
+    st64 b 0 0x6b6a686766647361
+    st64 b 1 0x6c
+    n = 9
+  end
+  ; 'zxcvbnm,.'
+  if eq k T_TB_L2
+    st64 b 0 0x2c6d6e627663787a
+    st64 b 1 0x2e
+    n = 9
+  end
+  ; '1234567890'
+  if eq k T_TB_N0
+    st64 b 0 0x3837363534333231
+    st64 b 1 0x3039
+    n = 10
+  end
+  ; '@#$%&*()''
+  if eq k T_TB_N1
+    st64 b 0 0x29282a2625242340
+    st64 b 1 0x27
+    n = 9
+  end
+  ; '-/:;+=!?"'
+  if eq k T_TB_N2
+    st64 b 0 0x3f213d2b3b3a2f2d
+    st64 b 1 0x22
+    n = 9
   end
   ; 'NeoGames'
   if eq k T_MG_LIB

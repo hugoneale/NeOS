@@ -94,7 +94,24 @@ fn fw_mode w:i64 h:i64 !hw
 endfn
 
 ; the pixels x0 to x1 of line y of the frame, which start at src[base], to the screen
+; but for the pointer's place (boot/cursor.p, cur_gap)
 fn fw_row src:buf base:i64 y:i64 x0:i64 x1:i64 !hw
+  g = call cur_gap y
+  a = shr g 32
+  b = and g 0xffffffff
+  ; the part left of the pointer, and the part right of it; without a pointer in this line the second is all of it
+  e = call imin x1 a
+  if lt x0 e
+    call fw_put src base y x0 e
+  end
+  s = call imax x0 b
+  if lt s x1
+    call fw_put src base y s x1
+  end
+endfn
+
+; the same with nothing left out
+fn fw_put src:buf base:i64 y:i64 x0:i64 x1:i64 !hw
   s = static FWS
   va = ld64 s 1
   p = ld64 s 2
@@ -203,7 +220,8 @@ fn fw_rect fb:buf x:i64 y:i64 w:i64 h:i64 !hw
 endfn
 
 ; only the lines that differ from the shadow, from the first to the last pixel that does
-fn fw_diff fb:buf sd:buf !hw
+fn fw_diff fb:buf sd:buf -> i64 !hw
+  ch = 0
   w = call fws 8
   h = call fws 9
   hw = shr w 1
@@ -228,7 +246,9 @@ fn fw_diff fb:buf sd:buf !hw
       lo = mul lo 2
       hi = mul hi 2
       call fw_row fb b r lo hi
+      ch = 1
     end
   end
+  ret ch
 endfn
 

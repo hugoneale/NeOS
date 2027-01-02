@@ -524,10 +524,14 @@ fn calc_draw win:i64 x:i64 y:i64 w:i64 h:i64
   appcard(x, y, w, h)
   ink = th_ink()
   mode = as_get(win, C_MODE)
-  px = x + 28
-  pw = 364
+  ; as far from the title bar as from the sides, where there is room
+  if h >= 624
+    y += 16
+  end
+  px = x + 24
+  pw = 368
   if w < 600
-    pw = w - 56
+    pw = w - 48
   end
   ; display
   edged(px, y + 52, pw, 128, 10)
@@ -596,11 +600,11 @@ fn calc_draw win:i64 x:i64 y:i64 w:i64 h:i64
     calc_row(win, px, ky + r * 70, bw, 62, r)
   end
   if h >= 600
-    segs(340, px, y + 556, 4 << 32 | ((w - 56) / 4), AT_CALC_M0 << 8 | mode)
+    segs(340, px, y + 556, 4 << 32 | ((w - 48) / 4), AT_CALC_M0 << 8 | mode)
   end
   if w >= 600
-    hx = px + pw + 28
-    hw = w - hx + x - 28
+    hx = px + pw + 24
+    hw = w - hx + x - 24
     if mode == 0
       calc_side0(win, hx, y, hw)
     end
