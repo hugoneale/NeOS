@@ -314,6 +314,10 @@ fn fsize n:i64 dst:buf -> i64
     u = 77
     v = n * 10 / 1048576
   end
+  if n >= 1073741824
+    u = 71
+    v = n / 1048576 * 10 / 1024
+  end
   p = uw_utoa(dst, 0, v / 10)
   dst[p] = 46
   dst[p + 1] = 48 + v % 10

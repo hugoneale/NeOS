@@ -2,7 +2,7 @@
 ; @place), hands what one command says to the next one (|) or to a file (>), and runs scripts. The commands themselves are apps/cm_*.p, and the older
 ; ones in apps/terminal.p; their names and their help come from apps/cmds.txt (tools/gencmds.py). docs/COMMANDS.md says how it is used.
 ; Everything here runs at once, in the round of the desktop that brought the key. What has to wait (wait, every, timer, ping) is a job of the
-; Terminal's part (NSHW), looked at on every tick.
+; Terminal (NSHW), looked at on every tick.
 
 ; what comes in and what goes out of a command: two halves, which change places between the commands of a pipe
 const NSH_HALF 1048576
@@ -26,7 +26,9 @@ static NSHV 24576
 static NSHES 65536
 static NSHSC 131072
 static NSHT 4096
-static NSHQ 512
+static NSHQ 536
+; what a script says on its way into a file or to another command
+static NSHSK 1048576
 const NQ_ON 0         ; 1: what an older command says goes into the output and not on the screen
 const NQ_IN 1         ; the input: where it starts in NSHIO, and how long it is
 const NQ_INL 2
@@ -60,8 +62,11 @@ const NQ_ELSE 29
 const NQ_ELSEE 30
 const NQ_BACK 31      ; 31 to 62: the folder each part was in before, for `back`
 const NQ_WIN 63       ; the part the command was typed in
+const NQ_RAW 64       ; 1: files are put together as they are, without an end of line between them
+const NQ_SINK 65      ; how much is in NSHSK, + 1; 0: what is said goes on the screen
+const NQ_GIVEN 66     ; how much stands in the input before the first command of a pipe, + 1
 const NSH_ROUNDS 20000
-; what a part of a window waits for: 32 of 512 bytes
+; what a Terminal waits for: 32 of 512 bytes
 const NJ_KIND 0      ; 0 nothing, 1 the rest of a line, 2 the rest of a script, 3 a command again and again, 4 a timer, 5 an answer of the network
 const NJ_DUE 1
 const NJ_STEP 2
@@ -69,9 +74,10 @@ const NJ_LEFT 3
 const NJ_LEN 4
 const NJ_INO 5
 const NJ_POS 6
-const NJ_FROM 7
+const NJ_ID 7        ; the number the part knows it by, 0 when nobody has it
 const NJ_TEXT 64
 static NSHW 16384
+static NSHJ 8
 
 fn nq k:i64 -> i64
   q = static NSHQ
@@ -81,13 +87,72 @@ fn nq_set k:i64 v:i64
   q = static NSHQ
   q.u64[k] = v
 endfn
-fn njob_get win:i64 k:i64 -> i64
+; the place of the job whose number a Terminal carries in its cell T_JB, so that it goes with its tab; -1 when there is none
+fn njob_at id:i64 -> i64
+  if id == 0
+    ret 0 - 1
+  end
   w = static NSHW
-  ret w.u64[win * 64 + k]
+  j = id & 31
+  if w.u64[j * 64 + NJ_ID] != id
+    ret 0 - 1
+  end
+  ret j
+endfn
+fn njob_get win:i64 k:i64 -> i64
+  j = njob_at(tq_get(win, T_JB))
+  if j < 0
+    ret 0
+  end
+  w = static NSHW
+  ret w.u64[j * 64 + k]
 endfn
 fn njob_set win:i64 k:i64 v:i64
   w = static NSHW
-  w.u64[win * 64 + k] = v
+  j = njob_at(tq_get(win, T_JB))
+  if j < 0
+    if v == 0
+      ret
+    end
+    ; a free place, or the one whose job should have gone on longest ago: its tab was closed
+    j = 0
+    for i 0 32
+      if w.u64[i * 64 + NJ_KIND] == 0
+        j = i
+        break
+      end
+      if w.u64[i * 64 + NJ_DUE] < w.u64[j * 64 + NJ_DUE]
+        j = i
+      end
+    end
+    for i 0 NJ_ID
+      w.u64[j * 64 + i] = 0
+    end
+    c = static NSHJ
+    c.u64[0] = c.u64[0] + 1
+    id = (tick_real() & 0xffffff) << 24 | (c.u64[0] & 0xffff) << 8 | 128 | j
+    w.u64[j * 64 + NJ_ID] = id
+    tq_set(win, T_JB, id)
+  end
+  w.u64[j * 64 + k] = v
+  if k == NJ_KIND
+    if v == 0
+      w.u64[j * 64 + NJ_ID] = 0
+      tq_set(win, T_JB, 0)
+    end
+  end
+endfn
+; is it time for the job with this number? A tab that does not show asks (apps/termwin.p)
+fn nsh_due id:i64 -> i64
+  j = njob_at(id)
+  if j < 0
+    ret 0
+  end
+  w = static NSHW
+  if w.u64[j * 64 + NJ_KIND] == 5
+    ret 1
+  end
+  ret is_ge(tick_real(), w.u64[j * 64 + NJ_DUE])
 endfn
 
 ; ---------------------------------------------------------------- what a command says
@@ -662,7 +727,7 @@ fn inp_add ino:i64 -> i64
   at = nq(NQ_INL)
   n = afs_size(ino)
   if at > 0
-    if o[inp_s() + at - 1] != 10
+    if is_ne(o[inp_s() + at - 1], 10) * is_eq(nq(NQ_RAW), 0) != 0
       if at < NSH_HALF
         o[inp_s() + at] = 10
         at += 1
@@ -1433,8 +1498,9 @@ fn njob_line win:i64 kind:i64 d:i64 a:i64 e:i64
   n = clamp(e - a, 0, 440)
   njob_set(win, NJ_KIND, kind)
   njob_set(win, NJ_LEN, n)
+  j = imax(njob_at(tq_get(win, T_JB)), 0)
   for i 0 n
-    w[win * 512 + NJ_TEXT + i] = l[d * NSH_LINE + a + i]
+    w[j * 512 + NJ_TEXT + i] = l[d * NSH_LINE + a + i]
   end
 endfn
 ; the letters of s become line d
@@ -1601,6 +1667,11 @@ fn nsh_pipe win:i64 d:i64 a:i64 e:i64
   nq_set(NQ_INL, 0)
   nq_set(NQ_PIPE, 0)
   nq_set(NQ_CUT, 0)
+  if nq(NQ_GIVEN) > 0
+    nq_set(NQ_INL, nq(NQ_GIVEN) - 1)
+    nq_set(NQ_PIPE, 1)
+    nq_set(NQ_GIVEN, 0)
+  end
   loop
     q = nsh_sep(d, a, e, 1)
     a = nsh_skip(d, a, q)
@@ -1650,7 +1721,7 @@ fn nsh_pipe win:i64 d:i64 a:i64 e:i64
     red = nq(NQ_RED)
     rs = nq(NQ_REDS) << 16 | nq(NQ_REDL)
     nq_set(NQ_TTY, 0)
-    if is_ge(q, e) * is_eq(red, 0) != 0
+    if is_ge(q, e) * is_eq(red, 0) * is_eq(nq(NQ_SINK), 0) != 0
       nq_set(NQ_TTY, 1)
     end
     if red != 0
@@ -1724,6 +1795,16 @@ const NSH_SEEN 110
 fn nsh_show win:i64
   o = static NSHIO
   a = nq(NQ_OUT)
+  if nq(NQ_SINK) > 0
+    k = static NSHSK
+    at = nq(NQ_SINK) - 1
+    n = imin(nq(NQ_OUTL), NSH_HALF - at)
+    for i 0 n
+      k[at + i] = o[a + i]
+    end
+    nq_set(NQ_SINK, at + n + 1)
+    ret
+  end
   b = nq(NQ_IN)
   n = nq(NQ_OUTL)
   rich = nq(NQ_RICH)
@@ -2019,8 +2100,7 @@ fn nsh_own win:i64 d:i64 a:i64 e:i64
     ret
   end
   if c == CM_SCRIPT
-    nsh_args(d, a, e, 0)
-    nsh_script(win, d)
+    nsh_caught(win, d, a, e)
     ret
   end
   if c == CM_CLOCK
@@ -2229,6 +2309,54 @@ endfn
 
 ; ---------------------------------------------------------------- scripts
 ; word 0 of the command is the file, the others are $1, $2 ...; its text is kept in NSHSC while it runs
+; script and what stands behind it. With > or | there, what the script says is caught first (NSHSK: the name of the file, then what was said)
+fn nsh_caught win:i64 d:i64 a:i64 e:i64
+  q = nsh_sep(d, a, e, 1)
+  nsh_args(d, a, q, 0)
+  red = nq(NQ_RED)
+  if is_ge(q, e) * is_eq(red, 0) != 0
+    nsh_script(win, d)
+    ret
+  end
+  k = static NSHSK
+  p = static NSHAP
+  was = nq(NQ_SINK)
+  at = imax(was, 1) - 1
+  nl = 0
+  if red != 0
+    nl = nq(NQ_REDL)
+    if at + nl > NSH_HALF
+      ret
+    end
+    for i 0 nl
+      k[at + i] = p[nq(NQ_REDS) + i]
+    end
+  end
+  nq_set(NQ_SINK, at + nl + 1)
+  nsh_script(win, d)
+  n = nq(NQ_SINK) - 1 - at - nl
+  nq_set(NQ_SINK, was)
+  o = static NSHIO
+  to = 0
+  if red != 0
+    to = NSH_HALF
+  end
+  for i 0 n
+    o[to + i] = k[at + nl + i]
+  end
+  if red != 0
+    for i 0 nl
+      p[i] = k[at + i]
+    end
+    nq_set(NQ_OUT, NSH_HALF)
+    nq_set(NQ_OUTL, n)
+    nsh_tofile(red, 0, nl)
+    nq_set(NQ_OUTL, 0)
+    ret
+  end
+  nq_set(NQ_GIVEN, n + 1)
+  nsh_pipe(win, d, q + 1, e)
+endfn
 fn nsh_script win:i64 d:i64
   p = static NSHAP
   if arg_n() < 1
@@ -2266,7 +2394,7 @@ fn nsh_runfile win:i64 d:i64 f:i64 from:i64
   end
   nq_set(NQ_SC, at + n)
   root = 0
-  if d == 0
+  if d + nq(NQ_SINK) == 0
     root = f << 20 | at
   end
   nsh_block(win, d + 1, at + imin(from, n), at + n, root)
@@ -2425,6 +2553,8 @@ fn nsh_begin win:i64
     end
   end
   nq_set(NQ_BODY, 0)
+  nq_set(NQ_SINK, 0)
+  nq_set(NQ_GIVEN, 0)
   nq_set(NQ_WIN, win)
   if nq(NQ_KEPT) == 0
     nq_set(NQ_KEPT, 1)
@@ -2585,20 +2715,22 @@ fn nsh_tick win:i64
   end
   w = static NSHW
   nsh_begin(win)
-  s = slice(w, win * 512 + NJ_TEXT, njob_get(win, NJ_LEN))
+  s = slice(w, imax(njob_at(tq_get(win, T_JB)), 0) * 512 + NJ_TEXT, njob_get(win, NJ_LEN))
   if k == 1
     njob_set(win, NJ_KIND, 0)
     r = nsh_put(0, 0, s)
     nsh_do(win, 0)
   end
   if k == 2
-    njob_set(win, NJ_KIND, 0)
     f = njob_get(win, NJ_INO)
+    at = njob_get(win, NJ_POS)
+    njob_set(win, NJ_KIND, 0)
     if vfs_kind(f) == VKIND_FILE
-      nsh_runfile(win, 0, f, njob_get(win, NJ_POS))
+      nsh_runfile(win, 0, f, at)
     end
   end
   if k == 3
+    njob_set(win, NJ_DUE, now + njob_get(win, NJ_STEP))
     l = njob_get(win, NJ_LEFT)
     if l > 0
       njob_set(win, NJ_LEFT, l - 1)
@@ -2606,7 +2738,6 @@ fn nsh_tick win:i64
         njob_set(win, NJ_KIND, 0)
       end
     end
-    njob_set(win, NJ_DUE, now + njob_get(win, NJ_STEP))
     r = nsh_put(0, 0, s)
     nsh_do(win, 0)
   end
@@ -2632,10 +2763,6 @@ fn nsh_stop win:i64 -> i64
   nsh_begin(win)
   nsh_note("stopped")
   ret 1
-endfn
-; the part shows another Terminal now: nothing of the old one goes on in it
-fn nsh_gone win:i64
-  njob_set(win, NJ_KIND, 0)
 endfn
 
 ; ---------------------------------------------------------------- Tab

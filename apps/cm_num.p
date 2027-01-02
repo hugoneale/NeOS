@@ -1566,6 +1566,9 @@ fn cm_morse win:i64
   for i 0 n
     c = files_lower(inp_at(i))
     k = 0 - 1
+    if is_gt(i, 0) * is_ge(c, 32) != 0
+      out_c(32)
+    end
     if btw(c, 'a', 'z') != 0
       k = c - 'a'
     end
@@ -1584,10 +1587,9 @@ fn cm_morse win:i64
         out_c(t[p])
         p += 1
       end
-      out_c(32)
     end
     if c == 32
-      out("/ ")
+      out_c(47)
     end
   end
   out_nl()

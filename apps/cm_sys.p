@@ -1269,7 +1269,7 @@ fn cm_help win:i64
       cm_helpone(r >> 2)
       found = 1
     end
-    if found == 0
+    for z 0 1
       for g 0 CMG_N
         v = cm_group(g, 0)
         if uw_eq(slice(t, v >> 16, v & 65535), v & 65535, s, len(s)) != 0

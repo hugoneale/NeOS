@@ -14,5 +14,6 @@ fn nsh_stop win:i64 -> i64
 endfn
 fn nsh_tick win:i64
 endfn
-fn nsh_gone win:i64
+fn nsh_due id:i64 -> i64
+  ret 0
 endfn

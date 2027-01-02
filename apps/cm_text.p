@@ -136,7 +136,7 @@ fn cm_say win:i64
 endfn
 
 ; ---------------------------------------------------------------- patterns
-; A pattern (sift -pattern): . one letter, [abc] [a-z] [^a] one of them, \d a digit, \w a letter or digit, \s a blank, ^ the start, $ the end; behind
+; A pattern (sift -pattern): . one letter, [abc] [a-z] [^a] one of them, \d a digit, \w a letter or digit, \s a blank, ^ the start, $ the end; one|two either of them; behind
 ; one of these * any number of it, + one or more, ? one or none. CMR: 0 where the pattern is in NSHAP, 1 its length, 2 steps taken, 3 exact
 static CMR 64
 ; the end of the one thing that starts at p of pattern s
@@ -270,7 +270,41 @@ fn cmr_here s:buf p:i64 t:buf i:i64 -> i64
   ret 0 - 1
 endfn
 ; where pattern s is in line t from place at on: start << 32 | end, or -1
+; one|two: the one that fits first
 fn cmr_find s:buf t:buf at:i64 -> i64
+  n = len(s)
+  a = 0
+  best = 0 - 1
+  i = 0
+  while i <= n
+    c = 124
+    if i < n
+      c = s[i]
+    end
+    if c == 92
+      i += 2
+      cont
+    end
+    if c == 91
+      i = cmr_one(s, i)
+      cont
+    end
+    if c == 124
+      if i > a
+        r = cmr_find1(slice(s, a, i - a), t, at)
+        if r >= 0
+          if either(best, 0 - 1, r) + is_lt(r >> 32, best >> 32) != 0
+            best = r
+          end
+        end
+      end
+      a = i + 1
+    end
+    i += 1
+  end
+  ret best
+endfn
+fn cmr_find1 s:buf t:buf at:i64 -> i64
   r = static CMR
   r.u64[2] = 0
   m = len(t)

@@ -80,7 +80,6 @@ fn tn_take win:i64 s:buf at:i64 -> i64
     ret 0
   end
   end_ += at
-  nsh_gone(win)
   a = at + 8
   for k 0 18
     tq_set(win, k, s.u64[a / 8 + k])
@@ -229,7 +228,7 @@ fn term_tabname win:i64 o:buf -> i64
   end
   ret n + m
 endfn
-; a tab that does not show may wait for the compiler or the transfer drive: then it is fetched for a moment, hears the answer and goes back,
+; a tab that does not show may wait for the compiler, the transfer drive or a job of its own (wait, every, timer): then it is fetched for a moment, hears the answer and goes back,
 ; with a green or a red point on it. 1 when one was
 static TNW 8
 fn tn_behind win:i64 -> i64
@@ -248,10 +247,10 @@ fn tn_behind win:i64 -> i64
       n = tk_rec(win, s, 1) - 8
       if n >= 32 + TN_FIX
         a = (tk_rec(win, s, 0) + 8) / 8
-        wait = b.u64[a + 5 + T_PC] + b.u64[a + 5 + T_XF]
+        wait = b.u64[a + 5 + T_PC] + b.u64[a + 5 + T_XF] + nsh_due(b.u64[a + 5 + T_JB])
         if b.u64[a + 1] == 1
           k = a + 4 + b.u64[a + 4] / 8
-          wait += b.u64[k + 1 + T_PC] + b.u64[k + 1 + T_XF]
+          wait += b.u64[k + 1 + T_PC] + b.u64[k + 1 + T_XF] + nsh_due(b.u64[k + 1 + T_JB])
         end
         if wait != 0
           if tabs_out(win) == 0

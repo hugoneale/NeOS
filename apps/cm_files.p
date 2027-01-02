@@ -561,7 +561,10 @@ fn cm_show win:i64
   if nsh_ok(0, NSH_ARGS) == 0
     ret
   end
-  if nsh_gather(1) == 0
+  nq_set(NQ_RAW, is_eq(num, 0))
+  ok = nsh_gather(1)
+  nq_set(NQ_RAW, 0)
+  if ok == 0
     ret
   end
   if num == 0
@@ -765,6 +768,19 @@ fn cm_rename win:i64
   end
   c = arg_s(2)
   m = arg_l(2)
+  ; the folder may be named again: rename a/*.txt a/*.md
+  f = 0
+  q = imin(n, m)
+  for i 0 q
+    if p[a + i] != p[c + i]
+      break
+    end
+    if p[a + i] == 47
+      f = i + 1
+    end
+  end
+  c += f
+  m -= f
   sc = 0 - 1
   for i 0 m
     if p[c + i] == 42

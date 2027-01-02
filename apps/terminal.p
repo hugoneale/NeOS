@@ -10,6 +10,8 @@ const T_HSEL 5
 ; 1 while this Terminal waits for the compiler (shell/pcrun.p), and for the transfer drive (shell/xfer.p)
 const T_PC 6
 const T_XF 7
+; what goes on in this Terminal by itself (apps/neosh.p): the number of its job, 0 none
+const T_JB 11
 ; what is selected of the lines it said: where it begins and where it ends, as line << 8 | letter, + 1; 0: nothing. Then how the page was
 ; drawn last, for the pointer: its first line, the line after its last, the top, the left edge, and where the line that is typed stands
 const T_SA 8
@@ -86,7 +88,6 @@ endfn
 
 ; a Terminal with nothing said in it yet
 fn term_new win:i64
-  nsh_gone(win)
   for k 0 18
     tq_set(win, k, 0)
   end
