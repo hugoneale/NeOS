@@ -13,8 +13,8 @@ about|Writes letters and reports with typefaces, colours, lists and pages.
 18|The size of the paper: A4 or US Letter. Press to change.
 19|Finds words in this document. (Ctrl+F)
 20|The typeface of the chosen text. Press to see them all.
-21|Smaller letters|Makes the chosen text smaller.
-22|Larger letters|Makes the chosen text larger.
+21|Smaller|Makes the chosen text or picture smaller.
+22|Larger|Makes the chosen text or picture larger.
 23|Bold|Makes the chosen text thick. (Ctrl+B)
 24|Italic|Makes the chosen text lean. (Ctrl+I)
 25|Underline|Draws a line under the chosen text. (Ctrl+U)
@@ -37,4 +37,7 @@ about|Writes letters and reports with typefaces, colours, lists and pages.
 99|Choose something here first, or press Esc to close it.
 100-149|Gives the chosen text this typeface.
 150-189|Gives the chosen text this colour.
+190|Leaves the pasted text as it looked where it comes from. (Ctrl+K)
+191|Gives the pasted text the typeface, size and colour of this document. (Ctrl+M)
+192|Gives the pasted text the look of the text around it. (Ctrl+T)
 200-299|Opens this document.

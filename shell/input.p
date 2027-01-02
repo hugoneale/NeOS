@@ -1351,7 +1351,10 @@ fn shell_middle x:i64 y:i64
     s = 1
   end
   if eq s 0
-    call ts_middle x y
+    k = call cy_middle x y
+    if eq k 0
+      call ts_middle x y
+    end
   end
 endfn
 
@@ -1848,6 +1851,7 @@ fn shell_tick
   call wm_clients
   call wm_reap
   call ts_tick
+  call cy_tick
   call tab_tick
   call vega_tick
   call vega_reflex_tick

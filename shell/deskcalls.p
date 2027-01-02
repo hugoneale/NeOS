@@ -427,7 +427,7 @@ fn ud_clip_form how:i64 off:i64 s:buf -> i64
   end
   c.u64[1] = (how & 255) % 3
   c.u64[2] = off + n
-  c.u64[3] = (how >> 8) & 0x1ffffff
+  c.u64[3] = (how >> 8) & 0x1ffffffff
   cc = static UDCC
   cc.u64[0] = cc.u64[0] + 1
   ret 1

@@ -8,7 +8,7 @@ fn app_key win:i64 c:i64 mods:i64
 endfn
 
 fn app_click win:i64 hit:i64 x:i64 y:i64
-  nt_click(win, hit, x)
+  nt_held(win, hit, x, y)
 endfn
 
 fn app_tick win:i64

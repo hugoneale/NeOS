@@ -1246,6 +1246,11 @@ fn drag_area id:i64 x:i64 y:i64 w:i64 h:i64
   ux_drag_area((cw() << 12) | id, x, y, w, h)
 endfn
 
+; lines of text, n regions from id on (each has its hit): a press and the held pointer are told as for drag_area, with the line that was pressed
+fn drag_rows id:i64 n:i64 x:i64 y:i64 w:i64 h:i64
+  ux_drag_rows((cw() << 12) | id, n, x, y, w, h)
+endfn
+
 fn slider_val x0:i64 w:i64 x:i64 -> i64
   v = (x - x0) * 100 / w
   ret clamp(v, 0, 100)
@@ -1288,6 +1293,11 @@ fn clip_set s:buf
   end
   cc = static UDCC
   cc.u64[0] = cc.u64[0] + 1
+endfn
+; what the app that copied said about its look: a colour in bits 0 to 23, that app's number + 1 from bit 24 on
+fn clip_look -> i64
+  c = static CLIPN
+  ret c.u64[3]
 endfn
 ; the second form is in CLIPR: its length. A program fetches it only now (prog/sdk.p)
 fn clip_rich -> i64

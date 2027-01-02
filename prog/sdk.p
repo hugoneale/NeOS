@@ -319,6 +319,9 @@ endfn
 fn ux_drag_area k:i64 x:i64 y:i64 w:i64 h:i64
   pl_put(29 | ((k & 4095) << 32), x, y, (imin(w, 65535) << 16) | imin(h, 65535), 0)
 endfn
+fn ux_drag_rows k:i64 n:i64 x:i64 y:i64 w:i64 h:i64
+  pl_put(29 | ((k & 4095) << 32), x, y, (imin(w, 65535) << 16) | imin(h, 65535), n)
+endfn
 
 ; an area files can be picked up from (1) or let go over (2, a whole list 6): app_drag and app_drop hear of it
 fn carry_area id:i64 x:i64 y:i64 w:i64 h:i64 what:i64
@@ -328,6 +331,11 @@ endfn
 ; what is carried: file ino and n - 1 more, picked with fop_pick
 fn carry_give win:i64 ino:i64 n:i64
   d_carry(ino, n)
+endfn
+
+; what is dragged has been put on the clipboard: it hangs at the pointer until the button comes up
+fn carry_clip win:i64
+  d_carry_clip()
 endfn
 
 ; a control that cannot be used yet, with the desktop's own words for why

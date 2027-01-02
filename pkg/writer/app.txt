@@ -5,9 +5,10 @@ name Writer
 size 1060 780
 icon 111 blue
 prefix wri
-rights fr,fw
+rights fr,fw,px
 folder /
 tick 0
 group work
-uses type/tt.p
+uses type/tt.p apps/pic.p apps/viewer.p apps/pngz.p
+room VD 6291456 AMEM 33554432 VIMG 8388608
 opens rtf

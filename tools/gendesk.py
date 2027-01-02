@@ -290,7 +290,7 @@ def shell():
         o.append('  if eq op %d' % k)
         if mask(right): o += ['    m = and may %d' % mask(right), '    if eq m 0', '      ret 0', '    end']
         # what every program may ask, but not the one that shares its memory with a stranger's (prog/box.p)
-        if name.startswith('d_clip_') or name == 'd_acct_name': o += ['    m = and may %d' % RIGHTS['bx'], '    if ne m 0', '      ret 0', '    end']
+        if name.startswith('d_clip_') or name == 'd_carry_clip' or name == 'd_acct_name': o += ['    m = and may %d' % RIGHTS['bx'], '    if ne m 0', '      ret 0', '    end']
         call, ni = [], 0
         for a in args:
             if a == 's': call.append('s')

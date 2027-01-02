@@ -607,7 +607,7 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
       if what == UL_CARRY
         ew = imin(ew, rig - ex)
         eh = imin(eh, bot - ey)
-        cy_area((win << 12) | imin(ax & 1023, 998), x + ex, y + ey, ew, eh, (ax >> 12) & 7)
+        cy_area((win << 12) | imin(ax & 1023, 998), x + ex, y + ey, ew, eh, (ax >> 12) & 31)
       end
       if what == UL_SLIDER
         ew = imin(ew, rig - ex)
@@ -636,7 +636,8 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
         eh = imin(eh, bot - ey)
         if ew > 0
           if eh > 0
-            ux_drag_area((win << 12) | imin(ax & 1023, 998), x + ex, y + ey, ew, eh)
+            uk = imin(ax & 1023, 998)
+            ux_drag_rows((win << 12) | uk, clamp(c, 0, 999 - uk), x + ex, y + ey, ew, eh)
           end
         end
       end

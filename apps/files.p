@@ -975,6 +975,22 @@ fn files_hold win:i64 n:i64 cut:i64
   clip_form(2, s, 0)
 endfn
 static FLB 18432
+; the n files that window win carries are to be pasted into another app: they go on the clipboard. 0 when they are gone
+fn files_clip win:i64 n:i64 -> i64
+  fop_offer(win, n)
+  q = static FOQ
+  w = static FOW
+  n = imin(w.u64[1], 2048)
+  w.u64[1] = 0
+  p = static FPK
+  for i 0 n
+    p.u16[i] = q.u16[i]
+  end
+  if n > 0
+    files_hold(win, n, 0)
+  end
+  ret n
+endfn
 ; a number that says what text is on the clipboard
 fn files_clipno -> i64
   t = static CLIP
@@ -2466,7 +2482,7 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_BODY, mx + 44, ly + 12, none, mut)
   end
   if as_get(win, F_QLEN) == 0
-    carry_area(60, lx, ly, lw, y + h - 48 - ly, 6)
+    carry_area(60, lx, ly, lw, y + h - 48 - ly, 14)
   end
   nm = static FTMP
   marks = as_get(win, F_MARKS)

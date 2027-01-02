@@ -1729,6 +1729,7 @@ CL_CLEAR|Clear all
 CL_NONE|Nothing copied yet
 CL_HOW|What you copy is listed here.
 CL_BLANK|Only spaces
+CL_PUT|Put a copy here
 EM_FIND|Search emoji and letters
 EM_NONE|Nothing found
 EM_FRESH|The ones you use appear here

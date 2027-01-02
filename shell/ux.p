@@ -108,6 +108,15 @@ endfn
 fn ux_drag_area k:i64 x:i64 y:i64 w:i64 h:i64
   ux_slider(k, x, y, w, h | (1 << 32))
 endfn
+; the same for lines of text, n regions from k on, each told apart when it is pressed: the pointer is followed over all of them
+fn ux_drag_rows k:i64 n:i64 x:i64 y:i64 w:i64 h:i64
+  ux_slider(k, x, y, w, h | (1 << 32) | ((n & 0xfff) << 40))
+endfn
+; the drag that has begun goes on as something else (shell/carry.p): its area hears no more of it
+fn ux_undrag
+  s = static UXS
+  s.u64[81] = 0
+endfn
 ; the button is down: when it went down on a slider, set that to where the pointer is and say 1
 fn ux_slide px:i64 -> i64
   k = gget(G_PRESS)
@@ -124,7 +133,7 @@ fn ux_slide px:i64 -> i64
   s = static UXS
   for i 0 s.u64[0]
     o = i * 5 + 1
-    if s.u64[o] == k
+    if k - s.u64[o] u< imax((s.u64[o + 4] >> 40) & 0xfff, 1)
       x = clamp(px, s.u64[o + 1], s.u64[o + 1] + s.u64[o + 3] - 1)
       if win == 0
         ret vol_click(k & 4095, x)

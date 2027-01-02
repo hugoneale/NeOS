@@ -459,13 +459,13 @@ fn pic_copy base:i64 wh:i64 ino:i64 swh:i64 -> i64
   if clip_pic_open(swh >> 16, swh & 65535) == 0
     ret 0
   end
-  im = static VIMG
   if own != 0
     r = clip_pic_file(ino)
   else
     if pnz_begin(w, h) == 0
       ret 0
     end
+    im = static VIMG
     z = static PNZO
     m = h + 1
     for y 0 m
@@ -488,7 +488,17 @@ fn pic_copy base:i64 wh:i64 ino:i64 swh:i64 -> i64
       end
     end
   end
-  ; the small one: the middle of the picture, 128 x 80
+  pic_small(base, wh)
+  if clip_pic_end() == 0
+    ret 0
+  end
+  ret 1
+endfn
+; the small one the history shows: the middle of the picture, 128 x 80
+fn pic_small base:i64 wh:i64
+  w = wh >> 16
+  h = wh & 65535
+  im = static VIMG
   cw_ = w
   ch = h
   if w * 80 > h * 128
@@ -521,10 +531,6 @@ fn pic_copy base:i64 wh:i64 ino:i64 swh:i64 -> i64
     end
   end
   clip_pic_small(0, t)
-  if clip_pic_end() == 0
-    ret 0
-  end
-  ret 1
 endfn
 ; the picture on the clipboard is worked out, as pic_open does it for a file: 0 when it can be taken with pix_take or pix_keep
 fn pic_clip -> i64

@@ -1055,6 +1055,7 @@ fn pnt_draw win:i64 x:i64 y:i64 w:i64 h:i64
       as_set(win, PNT_CY, cy)
       pix_draw(s, cx, cy, (vw << 16) | vh, (ox << 32) | oy, z)
       drag_area(30, cx, cy, vw, vh)
+      carry_area(30, cx, cy, vw, vh, 8)
     end
   end
   ; the colour in use, the palette, and what there is to say
