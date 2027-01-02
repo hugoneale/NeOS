@@ -31,38 +31,17 @@ about|Your agents: what each is doing, what it did, and what waits for your yes.
 
 app A_RES
 about|How busy this PC is right now: processor, memory, network, drive and warmth.
-1|Type a name to find a task.
 2|Opens the Task Manager, with more about each app.
-3|Back up|Shows the tasks before these.
-4|Further down|Shows the tasks after these.
-5|Closes every open app. It asks once more first. What is not saved is lost.
-10|Everything at a glance.
-11|How busy each part of the processor is.
-12|How much memory is in use, and how much is free.
-13|How much is sent and received.
-14|How much the drive reads and writes.
-20|Shows all tasks.
-21|Shows only the apps you opened.
-22|Shows only what NeOS itself runs.
-100-199|Chooses this task and shows more about it.
-200-299|Ends this task at once. What is not saved in it is lost.
-~1|The last minute. The newest moment is at the right.
-~2|Processor|How busy the processor is. Near 100% everything gets slower.
+3|Shows or hides lines of this panel. Press Done when it is as you like it.
+40-45|Shows or hides this line.
+~1|What keeps the processor busiest now. The longest bar is the busiest.
+~2|Processor|How busy the processor is. Near 100% everything gets slower. The newest moment is at the right.
 ~3|Memory|How much memory your apps use. When it is full, close an app you do not need.
-~4|Network|How much comes in and goes out each second.
-~5|Drive|How full your drive is, and how much it reads and writes.
-~6|How this PC is doing, in a word.
-~@AT_PN_NOW|How busy the processor is at this moment.
-~@AT_PN_CPUS|How many things this PC can work on at the very same time.
-~@AT_PN_CLOCK|How many steps each processor takes in a second.
-~@AT_PN_USED|The memory your apps and NeOS use now.
-~@AT_PN_FREE|What is still free.
-~@AT_PN_ALL|All the memory in this PC.
-~@AT_PN_RECV|How much comes in from the network each second.
-~@AT_PN_SENT|How much goes out to the network each second.
-~@AT_PN_CABLE|Whether this PC is on a network.
-~@AT_PN_READ|How much is read from the drive each second.
-~@AT_PN_WRITE|How much is written to the drive each second.
+~4|Drive|How full your drive is, and how much it reads and writes.
+~5|Network|How much comes in and goes out each second.
+~6|Screen|How long the last pictures took to draw. Under 17 ms feels smooth.
+~8|How this PC is doing, in a word.
+~7|Battery|How full the battery is, and how long it lasts.
 
 app A_JEPA
 about|What the small model in the kernel sees and expects, and how the kernel is doing. It only shows.

@@ -11,6 +11,14 @@ UX_MENUT+5|The short guide for new users, and the search.
 UX_MENUT+6|Power|Lock, sleep, restart or shut down. Unsaved work is asked about first.
 UX_SCR-UX_SCR+7|Desktop|Goes to this desktop and the windows open on it.
 UX_HIVE|Hive|Your agents: what each one is doing, and any question that waits for your answer.
+UX_PFB|Processor|How busy this PC is, with the last minute. Press for more.
+UX_PFR|Recording|How long the performance recording runs. Press to mark a moment or to stop.
+UX_PFMARK|Notes this moment, so that the report looks at it closely.
+UX_PFSTOP|Ends the recording. The Task Manager then shows what was slow and why.
+UX_PFKEEP|Puts this message away.
+UX_PFSEE|Opens the Task Manager with the report.
+UX_PFX|Take away|Takes the strip away. It comes back in the Task Manager, under Options.
+UX_PFS|Hold and drag to move this. Press to open the Task Manager.
 UX_BATT|Battery|How full it is. Press to open the power settings.
 UX_CTL|Quick settings|Sound, brightness, dark mode and the other switches you use most.
 UX_NET|Network|Shows if this PC is connected. Press to open the network settings.

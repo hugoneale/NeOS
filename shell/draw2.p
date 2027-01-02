@@ -41,9 +41,16 @@ fn spark_cpu x:i64 y:i64 whc:i64 v:buf64 nm:i64
   cx1 = clx(x + w)
   cy0 = cly(y)
   cy1 = cly(y + h)
+  ; how fast the line falls or climbs here: a steep piece is measured across the line, or it would come apart into dots
+  was = 0 - 1
   for px 0 w
-    if x + px >= cx0
+    ; the column before the first one is only worked out: how steep the line is there depends on it
+    if x + px + 1 >= cx0
       if x + px < cx1
+        ph = h
+        if x + px < cx0
+          ph = 0
+        end
         ; the value here, between its two neighbours, eased so the line has no corners; ty is its height in 1/16 px
         t = px * (n - 1) * 256 / imax(w - 1, 1)
         i = imin(t >> 8, n - 2)
@@ -53,7 +60,13 @@ fn spark_cpu x:i64 y:i64 whc:i64 v:buf64 nm:i64
         b = imin(v.u64[i + 1], mx)
         val = a * (256 - f) + b * f
         ty = (h - 2) * 16 - val * (h - 4) / mx / 16
-        for py 0 h
+        if was < 0
+          was = ty
+        end
+        st = iabs(ty - was)
+        st = imax(st, 16) + imin(st, 16) * 3 / 8 - 6 * imin(st, 1)
+        was = ty
+        for py 0 ph
           yy = y + py
           if yy >= cy0
             if yy < cy1
@@ -66,7 +79,7 @@ fn spark_cpu x:i64 y:i64 whc:i64 v:buf64 nm:i64
               if e < 0
                 e = 0 - e
               end
-              e = clamp((22 - e) * 16, 0, 256)
+              e = clamp((22 - e * 16 / st) * 16, 0, 256)
               al = imax(al, e)
               if al > 0
                 o = yy * W + x + px

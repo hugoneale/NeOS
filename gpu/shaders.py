@@ -115,10 +115,11 @@ def panel_kinds(s, k, res, put, op):
             put(s.tex(5, ((s.px - s.r.xy + 0.5) * k2 + s.vec(s.a.w, s.a.z)) * (1 / 1080.0, 1 / 1376.0)).xyz, cover(s, sdf(s, s.p, s.r, s.m.x)))
         with s.If((k > GRAD + .5) & (k < SPARK + .5)):                          # one piece of the line. a y, a z: its two heights in 1/16 px, a w: which piece, m x: how many
             f = s.clamp((s.px.x - s.r.x) * s.m.x / (s.r.z - 1.0) - s.a.w, 0.0, 1.0)
+            st = s.abs(s.a.z - s.a.y) * (1 / 16.0) * 6.0 * f * (1.0 - f) * s.m.x / (s.r.z - 1.0)   # how steep it is here: a steep piece is measured across the line
             f = f * f * (3.0 - f * 2.0)
             d = s.p.y - s.r.y - s.mix(s.a.y, s.a.z, f) * (1 / 16.0)
             fill = s.sel(d > 0.0, (s.r.w - (s.px.y - s.r.y)) / s.r.w * (90 / 256.0), 0.0)
-            put(s.col.xyz, s.max(fill, s.clamp(1.375 - s.abs(d), 0.0, 1.0)))
+            put(s.col.xyz, s.max(fill, s.clamp(1.375 - s.abs(d) / (s.max(st, 1.0) + s.min(st, 1.0) * 0.375 - s.min(st * 16.0, 1.0) * 0.375), 0.0, 1.0)))
 
 def bubble(s, res):
     """lv_bubble: r = centre in quarters of a pixel, radius. Gas in soda: lighter inside, darker at its rim, a white glint above, a soft light below"""

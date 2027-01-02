@@ -49,6 +49,7 @@ const UL_GRAD 20
 const UL_ART 25
 const UL_CURVE 21
 const UL_ICRING 22
+const UL_GRAPH 26
 const UL_AGENT 23
 const UL_RUN 36
 const UL_GLIDE 37
@@ -731,6 +732,21 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
                 end
                 spark(x + ex, y + ey, (ew << 40) | (eh << 24) | ua_col(c & 0x1ffffff), hv, (60 << 40) | imax(top, 1))
               end
+            end
+          end
+        end
+      end
+      ; a curve through values of the program's own: 16 bits each in the entry's text, 0 to 1000, as far apart as they fit
+      if what == UL_GRAPH
+        gn = imin(len(s) / 2, 60)
+        if imin(imin(gn - 2, ew - 4), eh - 5) >= 0
+          if ex + ew <= rig
+            if ey + eh <= bot
+              hv = static UAH
+              for j 0 gn
+                hv.u64[j] = imin(s[j * 2] | s[j * 2 + 1] << 8, 1000)
+              end
+              spark(x + ex, y + ey, (ew << 40) | (eh << 24) | ua_col(c & 0x1ffffff), hv, (gn << 40) | 1000)
             end
           end
         end

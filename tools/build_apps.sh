@@ -25,8 +25,9 @@ PARTS=$(sed 's#^#apps/#' apps/PARTS | grep -v '^apps/apps.p$')
 [ -z "$PKG_INLINE" ] || PARTS="$PARTS $(python3 tools/genapps.py parts)"
 # organising files, and the search inside files, are in Files alone. The search needs Zip's unpacking: it is where that is (here, and in Files as a program)
 if [ -n "$PKG_INLINE" ]; then PARTS="$PARTS apps/seek.p apps/organise.p apps/sorting.p"; else PARTS="$PARTS apps/seek_none.p apps/sorting_none.p"; fi
+# PRF: the file that answers for the performance monitor (prf_get, prf_do), when the image has one
 # the calls into the apps in folders (build/pkgapps.p) come before apps/apps.p, which makes them
-for f in $PARTS build/pkgapps.p shell/tip.p apps/apps.p; do
+for f in $PARTS ${PRF:-apps/perf_none.p} build/pkgapps.p shell/tip.p apps/apps.p; do
   # raw:path is core P-Type already (an app's generated tables)
   case $f in raw:*) cat ${f#raw:} >> build/apps.p; continue ;; esac
   # the NeOS image never reads a stranger's program inside the desktop: there Program Check is only the program of its own

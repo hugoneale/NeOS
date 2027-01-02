@@ -1,10 +1,7 @@
-; apps/taskmgr.p: Task Manager. Processes tab: every open window with its app, the pixels it painted in its last frame
-; ("Paint", counted by the SDK's rrect), the memory its state buffers hold, and its state; select one and End task closes
-; it. Performance tab: paint load over the last minute, window count, uptime and the RAM file system.
-const K_TAB 0
-const K_SEL 1
-const K_N 2
-const K_LAST 3
+; apps/taskmgr.p: the Task Manager: the list of its pages at the left, what a click and a key do on each, the Options, and the two pages
+; about the agents: Agents and Circuits. The pages with measurements are in apps/tmpages.p, the recorder in apps/tmrec.p, the numbers
+; themselves in apps/perf.p (docs/APPS.md, "Task Manager").
+const K_TAB 0          ; the page (tm_page1)
 ; the Circuits tab: the job picked in the list, the length of the request being typed, what the last try to start one answered
 const K_CSEL 4
 const K_QN 5
@@ -15,16 +12,16 @@ const K_BEND 8
 ; 1 once the window has turned to the tab the waiting message is on
 const K_BSEEN 9
 static TMQ 128
-static TMH 512
-static TMT 64
-static TMR 16
 static TMN 64
 static TMB 2048
 
 fn task_init win:i64
-  for k 0 10
+  for k 0 64
     as_set(win, k, 0)
   end
+  op_load()
+  as_set(win, K_TAB, op_get(OP_PAGE) - 1)
+  tr_init(win)
 endfn
 
 ; bytes of state an app window keeps in RAM (the sizes of its static buffers, per window)
@@ -50,17 +47,6 @@ fn app_mem a:i64 win:i64 -> i64
   ret 512
 endfn
 
-fn task_total_paint -> i64
-  t = 0
-  for i 1 WMAXW
-    if wget(i, W_USED) != 0
-      t += as_get(i, 126)
-    end
-  end
-  ret t
-endfn
-
-; one sample every 6 ticks into the ring (60 samples = about 12 s at 30 fps)
 fn task_tick win:i64
   if bridge_state() == 1
     if as_get(win, K_BSEEN) == 0
@@ -71,27 +57,67 @@ fn task_tick win:i64
   else
     as_set(win, K_BSEEN, 0)
   end
-  n = as_get(win, K_N)
-  if gget(G_TICK) % 6 != 0
-    ret
-  end
-  h = static TMH
-  h.u64[n % 60] = task_total_paint()
-  as_set(win, K_N, n + 1)
+  r = pf_load()
+  tr_tick(win)
+endfn
+
+; the pages, as K_TAB holds them: 0 Processes, 1 Performance, 2 Agents, 3 Circuits, 4 Overview, 5 Services, 6 History, 7 Recordings,
+; 8 Options. In the list at the left they stand in the order of use
+const TM_PAGES 9
+fn tm_page1 i:i64 -> i64
+  ret 0x876325104 >> (i * 4) & 15
 endfn
 
 fn task_click win:i64 hit:i64 x:i64 y:i64
-  if hit == 1
-    as_set(win, K_TAB, 0)
+  ph = hit >> 12
+  if ph != 0
+    tv_drag(win, hit & 4095, ph, x, y)
+    ret
   end
-  if hit == 2
-    as_set(win, K_TAB, 1)
+  if hit >= 30
+    if hit <= 38
+      as_set(win, K_TAB, hit - 30)
+      as_set(win, K_POP, 0)
+      as_set(win, K_EDIT, 0)
+      as_set(win, K_DRAG, 0)
+      if hit == 37
+        as_set(win, K_RV, 0)
+      end
+      ret
+    end
   end
-  if hit == 4
-    as_set(win, K_TAB, 2)
+  tab = as_get(win, K_TAB)
+  if tab == 0
+    pr_click(win, hit)
+    ret
   end
-  if hit == 7
-    as_set(win, K_TAB, 3)
+  if tab == 1
+    if hit >= 400
+      if hit <= 405
+        as_set(win, K_MET, hit - 400)
+      end
+    end
+    if hit >= 410
+      if hit <= 412
+        as_set(win, K_RANGE, hit - 410)
+      end
+    end
+    if hit == 413
+      me_copy(win)
+    end
+    ret
+  end
+  if tab == 4
+    tv_click(win, hit)
+    ret
+  end
+  if tab == 7
+    tr_click(win, hit)
+    ret
+  end
+  if tab == 8
+    to_click(win, hit)
+    ret
   end
   if hit == 5
     agx_approve(1)
@@ -119,34 +145,81 @@ fn task_click win:i64 hit:i64 x:i64 y:i64
   end
   if hit >= 200
     agx_ask_default(hit - 200)
-    ret
-  end
-  if hit == 3
-    id = as_get(win, K_SEL)
-    if id > 0
-      if wget(id, W_USED) != 0
-        wm_close(id)
-      end
-    end
-  end
-  if hit >= 100
-    if hit < 200
-      as_set(win, K_SEL, hit - 100)
-    end
   end
 endfn
 
 fn task_key win:i64 c:i64 mods:i64
+  tab = as_get(win, K_TAB)
   if c == 9
-    as_set(win, K_TAB, (as_get(win, K_TAB) + 1) % 4)
+    ; the next page, or with Shift the one before
+    at = 0
+    for i 0 TM_PAGES
+      if tm_page1(i) == tab
+        at = i
+      end
+    end
+    d = 1
+    if mods & 8 != 0
+      d = TM_PAGES - 1
+    end
+    task_click(win, 30 + tm_page1((at + d) % TM_PAGES), 0, 0)
     ret
   end
-  if as_get(win, K_TAB) == 3
+  if tab == 0
+    pr_keyed(win, c, mods)
+    ret
+  end
+  if tab == 1
+    m = as_get(win, K_MET)
+    if c == 202
+      as_set(win, K_MET, imax(m - 1, 0))
+    end
+    if c == 203
+      as_set(win, K_MET, imin(m + 1, 4 + me_has(5)))
+    end
+    if c >= 49
+      if c <= 51
+        as_set(win, K_RANGE, c - 49)
+      end
+    end
+    if mods & 4 != 0
+      if c == 99
+        me_copy(win)
+      end
+    end
+    ret
+  end
+  if tab == 4
+    tv_key(win, c, mods)
+    ret
+  end
+  if tab == 6
+    hs = as_get(win, K_HSCR)
+    if c == 212
+      hs -= (mods >> 8) * 3
+    end
+    if c == 213
+      hs += (mods >> 8) * 3
+    end
+    if c == 202
+      hs -= 1
+    end
+    if c == 203
+      hs += 1
+    end
+    as_set(win, K_HSCR, imax(hs, 0))
+    ret
+  end
+  if tab == 7
+    tr_key(win, c, mods)
+    ret
+  end
+  if tab == 3
     task_ckey(win, c, mods)
     ret
   end
-  if as_get(win, K_TAB) == 2
-    ; Agents tab: 1..5 run an agent, A allows and D denies the question that waits
+  if tab == 2
+    ; Agents: 1..5 run an agent, A allows and D denies the question that waits
     if c >= 49
       if c <= 53
         agx_ask_default(c - 49)
@@ -158,209 +231,182 @@ fn task_key win:i64 c:i64 mods:i64
     if c == 100
       agx_approve(0)
     end
-    ret
-  end
-  if c == 202
-    task_step(win, 0 - 1)
-  end
-  if c == 203
-    task_step(win, 1)
-  end
-  if c == 127
-    task_click(win, 3, 0, 0)
   end
 endfn
 
-fn task_step win:i64 d:i64
-  id = as_get(win, K_SEL)
-  for k 1 WMAXW
-    j = id + d * k
-    if j > 0
-      if j < WMAXW
-        if wget(j, W_USED) != 0
-          as_set(win, K_SEL, j)
-          ret
-        end
-      end
-    end
+fn tm_gl p:i64 -> i64
+  if p == 0
+    ret 84
   end
+  if p == 1
+    ret 44
+  end
+  if p == 2
+    ret 35
+  end
+  if p == 3
+    ret 130
+  end
+  if p == 4
+    ret 22
+  end
+  if p == 5
+    ret 133
+  end
+  if p == 6
+    ret 24
+  end
+  ret 4
+endfn
+
+; the list of pages at the left: words when there is room, else the pictures alone
+fn tm_rail win:i64 x:i64 y:i64 wh:i64
+  w = wh >> 16
+  h = wh & 65535
+  tab = as_get(win, K_TAB)
+  for i 0 TM_PAGES
+    p = tm_page1(i)
+    yy = y + 14 + i * 42
+    if p == 8
+      yy = y + h - 50
+    end
+    on = 0
+    if tab == p
+      on = 1
+    end
+    row_bg(x + 10, yy, w - 20, 38, on)
+    col = th_muted()
+    if on != 0
+      col = th_acc_text()
+    end
+    if p == 7
+      rrect(x + 26, yy + 14, 10, 10, pk(5, pu_bar(PU_ROSE), 256))
+      if rc_state() == 1
+        rrect(x + 22, yy + 10, 18, 18, pk(9, pu_bar(PU_ROSE), 70))
+      end
+    else
+      ic(tm_gl(p), x + 21, yy + 10, 18, col)
+    end
+    if w > 100
+      tx_open()
+      tx_k(AT_TM_N0 + p)
+      tx_at(F_BTN, x + 50, yy + 9, fit(w - 64, th_ink()))
+    end
+    hit(30 + p, x + 10, yy, w - 20, 38)
+  end
+  rrect(x + w - 1, y, 1, h, pk(0, th_line(), 256))
 endfn
 
 fn task_draw win:i64 x:i64 y:i64 w:i64 h:i64
   appcard(x, y, w, h)
-  ink = th_ink()
-  mut = th_muted()
-  top = y + TITLEH + 12
+  r = pf_load()
   tab = as_get(win, K_TAB)
-  bx = x + 24
-  track(bx, top, 546, 36, 9)
+  rw = 176
+  if w < 980
+    rw = 58
+  end
+  py = y + TITLEH + 1
+  ph = h - TITLEH - 1
+  tm_rail(win, x, py, rw << 16 | ph)
+  px = x + rw
+  pw = w - rw
   if tab == 0
-    seg_pill(bx, top, bx, 138)
+    pg_procs(win, px, py, pw, ph)
   end
   if tab == 1
-    seg_pill(bx, top, bx + 138, 150)
+    pg_perf(win, px, py, pw, ph)
   end
+  if tab == 4
+    pg_over(win, px, py, pw, ph)
+  end
+  if tab == 5
+    pg_serv(win, px, py, pw, ph)
+  end
+  if tab == 6
+    pg_hist(win, px, py, pw, ph)
+  end
+  if tab == 7
+    pg_rec(win, px, py, pw, ph)
+  end
+  if tab == 8
+    pg_opts(win, px, py, pw, ph)
+  end
+  ; the two below begin under a line of tabs that is no longer there
   if tab == 2
-    seg_pill(bx, top, bx + 288, 128)
+    dk(F_H2, px + 24, py + 16, AT_TM_AGENTS, th_ink())
+    task_agents(win, px, y, pw, h)
   end
   if tab == 3
-    seg_pill(bx, top, bx + 416, 130)
-  end
-  seg(1, bx, top, 138, AT_TM_PROC << 1 | sel_flag(tab, 0))
-  seg(2, bx + 138, top, 150, AT_TM_PERF << 1 | sel_flag(tab, 1))
-  seg(4, bx + 288, top, 128, AT_TM_AGENTS << 1 | sel_flag(tab, 2))
-  seg(7, bx + 416, top, 130, AT_TM_CIRCUITS << 1 | sel_flag(tab, 3))
-  if tab == 0
-    task_procs(win, x, y, w, h)
-  end
-  if tab == 1
-    task_perf(win, x, y, w, h)
-  end
-  if tab == 2
-    task_agents(win, x, y, w, h)
-  end
-  if tab == 3
-    task_circuits(win, x, y, w, h)
+    dk(F_H2, px + 24, py + 16, AT_TM_CIRCUITS, th_ink())
+    task_circuits(win, px, y, pw, h)
   end
 endfn
 
-fn task_procs win:i64 x:i64 y:i64 w:i64 h:i64
-  ink = th_ink()
-  mut = th_muted()
-  top = y + TITLEH + 12
+; ---------------------------------------------------------------- Options: which page comes first, and how the list looks
+fn pg_opts win:i64 x:i64 y:i64 w:i64 h:i64
   bx = x + 24
-  tw = w - 48
-  hy = top + 52
-  dk(F_SMALL, bx + 44, hy, AT_TM_NAME, mut)
-  dk(F_SMALL, bx + tw - 430, hy, AT_TM_WIN, mut)
-  dk(F_SMALL, bx + tw - 350, hy, AT_TM_PAINT, mut)
-  dk(F_SMALL, bx + tw - 230, hy, AT_TM_MEM, mut)
-  dk(F_SMALL, bx + tw - 110, hy, AT_TM_STATE, mut)
-  sep(bx, hy + 26, tw)
-  tip_area(1, bx, hy - 4, tw, 28)
-  btn(3, x + w - 24 - 130, top, 130, AT_TM_END)
-  nm = static TMT
-  sel = as_get(win, K_SEL)
-  if sel > 0
-    if wget(sel, W_USED) == 0
-      sel = 0
-    end
-  end
-  if sel <= 0
-    ux_off(x + w - 24 - 130, top, 130, 36, T_W_NOTASK)
-  end
-  ry = hy + 34
-  n = 0
-  for i 1 WMAXW
-    if wget(i, W_USED) != 0
-      a = wget(i, W_APP)
-      selflag = 0
-      if i == sel
-        selflag = 1
+  bw = imin(w - 48, 640)
+  dk(F_H2, bx, y + 16, AT_TM_N0 + 8, th_ink())
+  tm_card(bx, y + 70, bw, 200)
+  dk(F_BTN, bx + 18, y + 84, AT_TM_OPENS, th_ink())
+  for i 0 7
+    p = tm_page1(i)
+    if p != 7
+      cw0 = (bw - 36) / 3
+      cx = bx + 18 + i % 3 * cw0
+      cy = y + 116 + i / 3 * 46
+      on = 0
+      if op_get(OP_PAGE) == p + 1
+        on = 1
       end
-      row_bg(bx - 6, ry, tw + 12, 36, selflag)
-      nn = app_name(a, nm)
-      ns = slice nm 0 nn
-      app_tile(a, bx, ry + 6, 24)
-      dt(F_BODY, bx + 44, ry + 6, ns, ink)
-      dnum(F_BODY, bx + tw - 430, ry + 6, i, mut)
-      pnt = as_get(i, 126)
-      pa = dmpx(F_BODY, bx + tw - 350, ry + 6, pnt, mut)
-      mem = app_mem(a, i)
-      mb = dnum(F_BODY, bx + tw - 230, ry + 6, (mem + 1023) / 1024, mut)
-      dk(F_BODY, bx + tw - 230 + mb, ry + 6, AT_TM_KB, mut)
-      ks = AT_TM_RUNNING
-      if wget(i, W_MIN) != 0
-        ks = AT_TM_MINIMISED
+      if on != 0
+        rrect(cx, cy, cw0 - 8, 38, pk(8, th_acc_text(), 256))
+        rrect(cx + 2, cy + 2, cw0 - 12, 34, pk(6, th_card(), 256))
+      else
+        edged(cx, cy, cw0 - 8, 38, 8)
       end
-      dk(F_BODY, bx + tw - 110, ry + 6, ks, mut)
-      hit(100 + i, bx - 6, ry, tw + 12, 36)
-      ry += 38
-      n += 1
+      ic(tm_gl(p), cx + 12, cy + 10, 18, th_muted())
+      dk(F_BTN, cx + 40, cy + 9, AT_TM_N0 + p, th_ink())
+      hit(420 + p, cx, cy, cw0 - 8, 38)
     end
   end
-  ; footer
-  fy = y + h - 64
-  sep(bx, fy - 8, tw)
-  a = dnum(F_SMALL, bx, fy, n, mut)
-  k2 = AT_TM_APPS
-  if n == 1
-    k2 = AT_TM_APP
-  end
-  dk(F_SMALL, bx + a, fy, k2, mut)
-  dk(F_SMALL, bx, fy + 22, AT_TM_NOTE, mut)
+  tm_card(bx, y + 284, bw, 108)
+  dk(F_BODY, bx + 18, y + 302, AT_TM_OGROUP, th_ink())
+  toggle(90, bx + bw - 64, y + 300, op_get(OP_GROUP))
+  sep(bx + 18, y + 338, bw - 36)
+  dk(F_BODY, bx + 18, y + 354, AT_TM_OTIGHT, th_ink())
+  toggle(91, bx + bw - 64, y + 352, op_get(OP_TIGHT))
+  tm_card(bx, y + 406, bw, 108)
+  dk(F_BODY, bx + 18, y + 424, AT_TM_OBAR, th_ink())
+  toggle(92, bx + bw - 64, y + 422, ss_get(S_PERF) & 1)
+  sep(bx + 18, y + 460, bw - 36)
+  dk(F_BODY, bx + 18, y + 476, AT_TM_OSTRIP, th_ink())
+  toggle(93, bx + bw - 64, y + 474, (ss_get(S_PERF) >> 1) & 1)
+  tx_open()
+  tx_k(AT_TM_OPTSAY)
+  tx_wrap(F_SMALL, bx, y + 530, fit(bw, th_muted()), 20 << 32 | 3)
 endfn
-
-; paint pixels as "1.3 Mpx": returns the width
-fn dmpx f:i64 x:i64 y:i64 px:i64 col:i64 -> i64
-  b = static TMR
-  v = px / 10000
-  n = uw_utoa(b, 0, v / 100)
-  b[n] = 46
-  b[n + 1] = 48 + v / 10 % 10
-  b[n + 2] = 48 + v % 10
-  n3 = n + 3
-  s = slice b 0 n3
-  w2 = dt(f, x, y, s, col)
-  ret w2
-endfn
-
-fn task_perf win:i64 x:i64 y:i64 w:i64 h:i64
-  ink = th_ink()
-  mut = th_muted()
-  top = y + TITLEH + 12
-  bx = x + 24
-  tw = w - 48
-  ; paint load chart
-  dk(F_ROWT, bx, top + 52, AT_TM_PAINTL, ink)
-  cy = top + 92
-  ch = 150
-  rrect(bx, cy, tw, ch, pk(8, th_ink(), 12))
-  tip_area(2, bx, cy - 40, tw, ch + 40)
-  tip_area(5, bx, cy + ch + 24, 220, 70)
-  tip_area(6, bx + 230, cy + ch + 24, 220, 70)
-  tip_area(7, bx + 460, cy + ch + 24, 170, 70)
-  tip_area(8, bx + 640, cy + ch + 24, 170, 70)
-  hist = static TMH
-  n = as_get(win, K_N)
-  bw = (tw - 20) / 60
-  mx = 1
-  for i 0 60
-    mx = imax(mx, hist.u64[i])
+fn to_click win:i64 hit:i64
+  if hit == 90
+    op_set(OP_GROUP, 1 - op_get(OP_GROUP))
+    op_save()
   end
-  mx = imax(mx, 400000)
-  cnt = imin(n, 60)
-  for i 0 cnt
-    idx = n - cnt + i
-    v = hist.u64[idx % 60]
-    bh = v * (ch - 20) / mx
-    sl = 60 - cnt + i
-    rrect(bx + 10 + sl * bw, cy + ch - 10 - bh, bw - 1, imax(bh, 1), pk(2, pu_bar(PU_GREEN), 256))
+  if hit == 91
+    op_set(OP_TIGHT, 1 - op_get(OP_TIGHT))
+    op_save()
   end
-  tot = task_total_paint()
-  s1 = static TMR
-  dmpx(F_SMALL, bx + tw - 110, cy + 8, tot, mut)
-  ; counters
-  ky = cy + ch + 28
-  dk(F_BODY, bx, ky, AT_TM_WINS, mut)
-  nw = 0
-  for i 1 WMAXW
-    if wget(i, W_USED) != 0
-      nw += 1
+  if hit == 92
+    pfb_show(ss_get(S_PERF) ^ 1)
+  end
+  if hit == 93
+    pfb_show(ss_get(S_PERF) ^ 2)
+  end
+  if hit >= 420
+    if hit <= 428
+      op_set(OP_PAGE, hit - 419)
+      op_save()
     end
   end
-  dnum(F_ROWT, bx, ky + 26, nw, ink)
-  dk(F_BODY, bx + 230, ky, AT_TM_UP, mut)
-  secs = tick_real() * 33 / 1000
-  a = dnum(F_ROWT, bx + 230, ky + 26, secs, ink)
-  dk(F_ROWT, bx + 230 + a + 4, ky + 26, AT_TM_SEC, mut)
-  dk(F_BODY, bx + 460, ky, AT_TM_FILES, mut)
-  dnum(F_ROWT, bx + 460, ky + 26, vfs_files(), ink)
-  dk(F_BODY, bx + 640, ky, AT_TM_DRIVE, mut)
-  kb = vfs_used() / 1024
-  b2 = dnum(F_ROWT, bx + 640, ky + 26, kb, ink)
-  dk(F_ROWT, bx + 640 + b2 + 4, ky + 26, AT_TM_KB, mut)
-  bar(bx + 640, ky + 62, 150, imax(vfs_used() * 100 / VARENA, 2), pu_bar(PU_AMBER))
 endfn
 
 ; Agents tab: the Bedrock specialists (ai/agent*.p, shell/agentui.p). One row each, a Run button that gives the agent its standing
@@ -1070,7 +1116,13 @@ endfn
 fn task_bar win:i64 m:i64
   ctx_new()
   if m == 1
-    ctx_hit(AT_CX_END, 54, 3, ctx_if(as_get(win, K_SEL), T_W_NOTASK))
+    can = 0
+    if as_get(win, K_TAB) == 0
+      if pr_get(pr_find(as_get(win, K_KEY)), PR_WIN) > 0
+        can = 1
+      end
+    end
+    ctx_hit(AT_CX_END, 54, 3, ctx_if(can, T_W_NOTASK))
   end
   ctx_show(win)
 endfn
@@ -1083,8 +1135,15 @@ fn task_right win:i64 hit:i64
   ctx_new()
   if hit >= 100
     if hit < 200
-      as_set(win, K_SEL, hit - 100)
-      ctx_hit(AT_CX_END, 54, 3, 0)
+      if as_get(win, K_TAB) == 0
+        as_set(win, K_KEY, pr_key(hit - 100))
+        no = 0
+        if pr_get(hit - 100, PR_WIN) <= 0
+          no = T_W_NOTASK
+        end
+        ctx_hit(AT_TM_GOTO, 95, 43, no)
+        ctx_hit(AT_CX_END, 54, 3, no)
+      end
     end
   end
   ctx_show(win)

@@ -264,6 +264,7 @@ fn desk_tick
     mode_follow()
   end
   notes_tick()
+  pfb_tick()
 endfn
 
 ; ---------------------------------------------------------------- the top bar: the app and its menus; the Hive and the system's state
@@ -766,6 +767,8 @@ const TB_RULE 16
 const TB_ACCT 17
 const TB_POWER 18
 const TB_CLOCK 19
+const TB_PERF 20          ; the processor, and the time of a recording (shell/perfbar.p); they stand left of the Hive
+const TB_REC 21
 static TBM 128           ; the element of each, + 1
 fn bar_el k:i64 -> i64
   m = static TBM
@@ -815,7 +818,12 @@ fn bar_lay W:i64
     pw += utw(F_BODY, st) + 8
   end
   pw = ani(AK_ONE | 17, pw, 260)
-  for k TB_HIVE 20
+  for j 0 12
+    ; the recording, the processor, then the Hive and the rest
+    k = TB_REC - j
+    if j > 1
+      k = TB_HIVE + j - 2
+    end
     w = 40
     rank = 0
     if k == TB_HIVE
@@ -838,6 +846,11 @@ fn bar_lay W:i64
       rank = 4
     end
     use_ = 1
+    if k >= TB_PERF
+      w = pfb_wide(k - TB_PERF)
+      use_ = imin(w, 1)
+      rank = 3 * (TB_REC - k)
+    end
     if k == TB_BATT
       use_ = (sys_get(SYS_BATST) >> 4) & 1
     end
@@ -871,6 +884,14 @@ fn desk_topright
   end
   mx = static MX
   mx.u64[6] = bar_mid(TB_POWER) - 228
+  if bar_mid(TB_PERF) >= 0
+    i = bar_el(TB_PERF)
+    pfb_draw(el_get(i, EC_X), cy, el_get(i, EC_W))
+  end
+  if bar_mid(TB_REC) >= 0
+    i = bar_el(TB_REC)
+    pfr_draw(el_get(i, EC_X), cy, el_get(i, EC_W))
+  end
   ; One row of line icons in the bar's ink, all 20 px, the size at which their strokes fill whole pixels.
   ; The Hive's pill stands at the left end, where it can grow. Lattice places all of it (bar_lay), and a place
   ; below 0 means that the user hid it or that there is no room.
@@ -1587,6 +1608,9 @@ fn desk_click id:i64 x:i64 y:i64 -> i64
       pn_toggle(A_CTL)
     end
     gset(G_MENU, 9)
+    ret 1
+  end
+  if pfb_click(id) != 0
     ret 1
   end
   if notes_click(id) != 0

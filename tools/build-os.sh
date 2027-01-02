@@ -35,7 +35,7 @@ echo "const NEOS_TS ${NEOS_TS:-25}" > build/tune.p
 echo "const NEOS_SLOW $((${NEOS_TS:-25} - 25))" >> build/tune.p
 echo "const NEOS_TICK $((${NEOS_TS:-25} - 20))" >> build/tune.p
 python3 "$PL/bin/p" op shell/motion.p -o build/motion.p
-for f in theme glass fluid soda scene part lava liquid live ux icons desk find smart tiles notes ctx lattice latmove latedit ground latui change carry due draw2 flow pour welcome cursor snap switch tabs tabrow tabhand tabside clips emoji clipkeep hive unlz; do python3 "${PTYPE:-$PL}/bin/p" op shell/$f.p -o build/$f.p; done
+for f in theme glass fluid soda scene part lava liquid live ux icons desk find smart tiles notes perfbar ctx lattice latmove latedit ground latui change carry due draw2 flow pour welcome cursor snap switch tabs tabrow tabhand tabside clips emoji clipkeep hive unlz; do python3 "${PTYPE:-$PL}/bin/p" op shell/$f.p -o build/$f.p; done
 for f in draw exec virgl svga; do python3 "$PL/bin/p" op gpu/$f.p -o build/gpu_$f.p; done
 python3 gpu/gen.py build/gpu_shaders.p
 # AI (VEGA, Reflex) and the core apps, as in tools/build-boot.sh
@@ -55,7 +55,7 @@ fi
 LM=$PL/lib/lm.p
 if [ -z "$AI_MODEL" ]; then sed 's/^static LM_\([KV]C\) .*/static LM_\1 4096/' $PL/lib/lm.p > build/lm.p; LM=build/lm.p; fi
 AIPARTS="build/reflex/reflex_weights.p $LM $PL/lib/rx.p build/vegatexts.p"
-APPS_OS=1 PTYPE=$PL tools/build_apps.sh
+PRF=shell/perfmon.p APPS_OS=1 PTYPE=$PL tools/build_apps.sh
 PTYPE=$PL tools/build_progs.sh
 # what the programs ask of the desktop (system call 21): the checks from prog/desk.txt, and the desktop's own part
 python3 tools/gendesk.py shell > build/deskgen.p
@@ -101,7 +101,7 @@ for f in $(cat kernel/PARTS); do
 done
 # the TPM works on the header of the sealed drive (boot/crypto.p), which only this image has
 KP="$KP kernel/blkcli.p kernel/volsrv.p kernel/vfscli.p kernel/usbcli_os.p kernel/tpm.p kernel/late.p"
-PARTS_LIST="kernel/boot.p $HW boot/ramfar.p boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/part.p build/lava.p build/liquid.p build/live.p build/ux.p shell/ui.p build/icons.p build/desk.p build/smart.p build/find.p build/tiles.p build/notes.p build/ctx.p build/lattice.p build/latmove.p build/latedit.p build/ground.p build/latui.p build/change.p build/carry.p build/due.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p build/tabs.p build/tabrow.p build/tabhand.p build/tabside.p build/clips.p build/emoji.p shell/input.p ai/model.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p build/agentdata.p ai/circuit.p build/bridgetest.p ai/bridge.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p build/unlz.p build/picmem.p shell/usrwin.p shell/ksym.p shell/report.p shell/disktest.p shell/agentproc.p shell/pcrun.p shell/xfer.p build/deskcalls.p build/deskgen.p shell/sound.p shell/persist.p shell/bigfile.p build/stick.p build/bigread.p build/hive.p build/clipkeep.p boot/link.p boot/tlsio.p boot/web.p boot/bridge.p build/model_static.p boot/os.p"
+PARTS_LIST="kernel/boot.p $HW boot/ramfar.p boot/fwfb.p boot/blkglue.p build/updkey.p boot/upd.p boot/set2.p $KP $PL/lib/fx.p build/assets_gen.p build/tune.p $PL/lib/uw.p $AIPARTS build/texts_os.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/part.p build/lava.p build/liquid.p build/live.p build/ux.p shell/ui.p build/icons.p build/desk.p build/smart.p build/find.p build/tiles.p build/notes.p build/perfbar.p build/ctx.p build/lattice.p build/latmove.p build/latedit.p build/ground.p build/latui.p build/change.p build/carry.p build/due.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p build/tabs.p build/tabrow.p build/tabhand.p build/tabside.p build/clips.p build/emoji.p shell/input.p ai/model.p ai/vega.p ai/bed.p build/agenttexts.p ai/agent.p ai/agents_debug.p ai/agents_sys.p ai/agents_drv.p ai/agents.p build/agentdata.p ai/circuit.p build/bridgetest.p ai/bridge.p ai/agent_lm.p shell/agentui.p boot/gfx.p boot/cursor.p boot/ui.p boot/term.p build/gpu_shaders.p build/gpu_virgl.p build/gpu_svga.p build/gpu_exec.p boot/main.p build/proggen.p build/unlz.p build/picmem.p shell/usrwin.p shell/ksym.p shell/report.p shell/disktest.p shell/agentproc.p shell/pcrun.p shell/xfer.p build/deskcalls.p build/deskgen.p shell/sound.p shell/persist.p shell/bigfile.p build/stick.p build/bigread.p build/hive.p build/clipkeep.p boot/link.p boot/tlsio.p boot/web.p boot/bridge.p build/model_static.p boot/os.p"
 python3 tools/genupd.py > build/updkey.p    # this build's number and the key an update must be signed with (boot/upd.p)
 # Backup: the engine is one source for the simulator and this image; here what it asks for reaches the hardware, and is marked so
 cat shell/backupc.p shell/backup.p shell/backupd.p shell/backup_os.p > build/backup_os_src.p
