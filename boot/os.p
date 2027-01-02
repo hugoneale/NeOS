@@ -671,6 +671,9 @@ fn os_sleep !hw
     st64 fb i 0
   end
   call present fb
+  ; the pointer's place was left out (boot/cursor.p): it goes dark too
+  call cur_mixed 256
+  call cursor_hide
   call putc 122
   call pw_set PW_SLEEP 2
   t0 = call ticks_now
