@@ -90,3 +90,11 @@ endfn
 fn app_leave win:i64
   tabs_bye(win)
 endfn
+
+; how many lines a text of the map needs (shell/lattice.p asks)
+fn el_lines i:i64 w:i64 -> i64
+  if el_get(i, EC_IW) <= w
+    ret 1
+  end
+  ret sm_break(el_get(i, EC_TAG), w, 0, 0, 0 - 1)
+endfn

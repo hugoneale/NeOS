@@ -183,6 +183,18 @@ def part12():
     big = s + click(*mid(w[LT + g[1]])); a = hits(big); say('Large: the words of the bar take more room', a[31][2] > h[31][2], (a[31], h[31]))
     a = hits(big + UNDO); say('Undo: as it was', a[31] == h[31], (a[31], h[31]))
     a = hits(big + click(*mid(e[LT + 2])) + DONE); say('Put back too', a[31] == h[31], (a[31], h[31]))
+def part13():
+    """the settings on a page of Settings (apps/setpages.p, laid out by Lattice): moved, hidden, and there again after Put back"""
+    page = next(int(l.split()[2]) for l in open('build/setmap.p') if l.startswith('const SP_DISPLAY '))
+    s = start + app(b'settings') + [f'o {page}'] + F(3); q = hits(s)
+    ARROW = lambda q: next((v[1] for k, v in q.items() if 600 <= k & 4095 < 664 and k >> 12), None)      # the arrow of Night light: where its row stands
+    SLIDE = lambda q: next((v for k, v in q.items() if k & 4095 == 20 and k >> 12), None)                 # the slider of Brightness, the first
+    say('the page is there', ARROW(q) and SLIDE(q) and ARROW(q) > SLIDE(q)[1], sorted(q)[-9:])
+    if not ARROW(q): return
+    x, y = SLIDE(q)[0] - 300, ARROW(q) + 17; ed = s + EDIT[:0] + pen + F(10)
+    w = hits(ed + drag(x, y, x, SLIDE(q)[1] - 20) + DONE); say('Night light dragged above Brightness stands there', ARROW(w) and ARROW(w) < SLIDE(w)[1], (ARROW(w), SLIDE(w)))
+    gone = ed + click(x, y) + ['K 208 0'] + F(20); w = hits(gone + DONE); say('hidden with Delete it is not on the page', ARROW(w) is None and SLIDE(w) == SLIDE(q), (ARROW(w), SLIDE(w)))
+    w = hits(gone + UNDO + DONE); say('Undo brings it back to its place', ARROW(w) == ARROW(q), (ARROW(w), ARROW(q)))
 # every part starts from the same few screens, so they are looked at once and the parts run side by side
 def run(f):
     global fails; r, w = os.pipe(); pid = os.fork()
@@ -193,7 +205,7 @@ def run(f):
     except Exception as x: say(f'{f.__doc__}: went through', False, repr(x))
     print(f'  {f.__doc__}: {time.time() - t:.0f} s'); sys.stdout.flush(); os._exit(min(fails, 99))
 busy = []
-todo = [part4, part5, part9, part8, part10, part11, part12, part0, part1, part2, part3, part6, part7]
+todo = [part4, part5, part13, part9, part8, part10, part11, part12, part0, part1, part2, part3, part6, part7]
 only = [a for a in sys.argv[1:]]
 if only: todo = [f for f in todo if f.__name__[4:] in only]
 while todo or busy:

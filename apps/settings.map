@@ -837,7 +837,7 @@ Understand it on this computer|Nothing is sent.|sw:1
 # access|acc|green|Accessibility|Seeing, hearing, moving and focus
 ## textsize|text|Text and size|Larger letters and pointer
 ### Text
-Text size||sl:20:Small:Large|@big
+=Text size|The words of every window, menu and bar.|seg:Normal*,Large|bigtext
 Bold text||sw:0|@big
 ### Pointer and cursor|@input
 Pointer size||sl:20

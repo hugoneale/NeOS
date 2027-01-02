@@ -11,9 +11,9 @@
 ;   i = el_text(key, width, line, least)   words: as tall as the lines they need (el_lines says how many)
 ;   el(i, EC_GAP, 2)                        anything else of an element
 ;   el_solve(x, y, w, h)                   then EC_X, EC_Y, EC_W, EC_H are its place, and EC_OFF is 1 when there is no room for it
-const EL_N 256
+const EL_N 500
 const EL_C 40
-static ELT 81920         ; EL_N elements of EL_C cells
+static ELT 160000        ; EL_N elements of EL_C cells
 static ELG 64            ; cells: 0 how many, 1 the open container + 1, 2 density, 3 hit
 static ELS 12288         ; what a container's elements like, need at least, weigh, and may have at most; what they get: 256 cells each, and 256 spare
 const EK_ROW 0
@@ -73,6 +73,7 @@ const EF_LOCK 32         ; cannot be edited (shell/latedit.p)
 const EF_END 64          ; at the far side
 const EF_BETWEEN 128     ; the room left over goes between
 const EF_GONE 256        ; the user took it away (shell/latedit.p)
+const EF_OWN 1024         ; a container in a row that is no taller than it needs: it stands in the middle like a picture or words do
 const EF_UNIT 512        ; its elements belong together: taken hold of, it moves as one
 const EL_BIG 1048576
 const EL_SLACK 8         ; how much more than needed there has to be before a form comes back
@@ -799,7 +800,7 @@ fn el_down_lines i:i64
       a = q.u64[1024 + r]
       ch = a
       if k == EK_ROW
-        if el_leaf(c) > el_get(c, EC_GROWY)
+        if el_leaf(c) | el_has(c, EF_OWN) > el_get(c, EC_GROWY)
           ch = el_min(a, el_get(c, EC_LH))
         end
       end

@@ -61,9 +61,12 @@ const SS_FOUND 15
 ; the search field has the keys
 const SF_FIELD 9
 static SQB 40
-; the lines of what is shown: how many, then what each is << 32 | node or page, and its height
+; the lines of what is shown: how many, then what each is << 32 | node or page, and its height | the room under it << 32. First as the page
+; has them, then as Lattice laid them out (sy_lines), which is also where its element and the card it stands on are
 static SLN 1024
 static SLH 1024
+static SLE 1024
+static SLW 1024
 const SL_MAX 120
 const SLK_GROUP 1
 const SLK_ROW 2
@@ -311,18 +314,6 @@ fn sl_put k:i64 node:i64 h:i64
     ret
   end
   l.u64[n + 1] = (k << 32) | node
-  ; room between a card and what is not a group's name, kept with the card's last line
-  if n > 0
-    if sl_card(l.u64[n] >> 32) != 0
-      if sl_card(k) == 0
-        if k != SLK_GROUP
-          if k != SLK_HEAD
-            e.u64[n] = e.u64[n] | (16 << 32)
-          end
-        end
-      end
-    end
-  end
   e.u64[n + 1] = h
   l.u64[0] = n + 1
 endfn
@@ -414,17 +405,6 @@ fn seg_w t:i64 -> i64
   end
   ret n * (w + 26)
 endfn
-; its choices do not fit beside its words: they stand below
-fn sr_below n:i64 cw:i64 -> i64
-  if sm(n, 2) != SK_SEG
-    ret 0
-  end
-  w = imax(sm_w(F_BODY, sm_t(n, 0)), sm_w(F_SMALL, sm_t(n, 1)))
-  if w + seg_w(sm_t(n, 2)) + 70 > cw
-    ret 1
-  end
-  ret 0
-endfn
 ; it says itself how it stands
 fn sr_says n:i64 -> i64
   s = sm(n, 1)
@@ -439,25 +419,12 @@ fn sr_says n:i64 -> i64
   end
   ret 1
 endfn
-fn sr_h n:i64 cw:i64 -> i64
-  h = 52
-  if sm_t(n, 1) & 65535 != 0
-    h += 12
-  end
-  if sr_says(n) != 0
-    h += 18
-    if h == 70
-      h = 64
-    end
-  end
-  ret h + 44 * sr_below(n, cw)
-endfn
-fn sr_put n:i64 cw:i64
+fn sr_put n:i64
   k = SLK_ROW
   if sm(n, 0) == SN_SUB
     k = SLK_SUB
   end
-  sl_put(k, n, sr_h(n, cw))
+  sl_put(k, n, 0)
 endfn
 
 ; the pictures and cards at the top of a category or page: node n and on; returns the node after them
@@ -465,16 +432,16 @@ fn sl_tops n:i64 cw:i64 room:i64 -> i64
   loop
     t = sm(n, 0)
     if t == SN_HERO
-      sl_put(SLK_HERO, n, 100)
+      sl_put(SLK_HERO, n, 84)
     else
       if t == SN_THEMES
-        sl_put(SLK_THEMES, big_themes(cw, room), 68 + big_themes(cw, room) * (LOOK_PH + 6))
+        sl_put(SLK_THEMES, big_themes(cw, room), 52 + big_themes(cw, room) * (LOOK_PH + 6))
       else
         if t == SN_SCREENS
-          sl_put(SLK_SCREENS, n, 162)
+          sl_put(SLK_SCREENS, n, 146)
         else
           if t == SN_AGENTS
-            sl_put(SLK_AGENTS, n, 132)
+            sl_put(SLK_AGENTS, n, 116)
           else
             break
           end
@@ -527,15 +494,15 @@ fn sl_build win:i64 cw:i64 room:i64
     ret
   end
   if sec == 0
-    sl_put(SLK_NAME, 0, 100)
+    sl_put(SLK_NAME, 0, 84)
     sl_put(SLK_PAGE, SP_UPDATE - 16, 60)
     sl_put(SLK_PAGE, SP_DRIVEKEY - 16, 60)
-    sl_put(SLK_HEAD, AT_ST_QUICK, 44)
-    sr_put(sb_node(SB_MODE), cw)
-    sr_put(sb_node(SB_VOL), cw)
-    sr_put(sb_node(SB_BRIGHT), cw)
-    sl_put(SLK_SOON, 0, 102)
-    sl_put(SLK_SAYIT, 0, 72)
+    sl_put(SLK_HEAD, AT_ST_QUICK, 24)
+    sr_put(sb_node(SB_MODE))
+    sr_put(sb_node(SB_VOL))
+    sr_put(sb_node(SB_BRIGHT))
+    sl_put(SLK_SOON, 0, 86)
+    sl_put(SLK_SAYIT, 0, 56)
     ret
   end
   n = sm_cat(sec)
@@ -551,7 +518,7 @@ endfn
 
 fn sl_page win:i64 page:i64 cw:i64 room:i64
   if sm(page, 1) != 0
-    sl_put(SLK_WAITS, page, 60)
+    sl_put(SLK_WAITS, page, 44)
   end
   n = sl_tops(page + 1, cw, room)
   open = as_get(win, SS_OPEN) - 1
@@ -566,10 +533,10 @@ fn sl_page win:i64 page:i64 cw:i64 room:i64
         par = n
         if sr_show(n) != 0
           if head != 0
-            sl_put(SLK_GROUP, head, 44)
+            sl_put(SLK_GROUP, head, 24)
             head = 0
           end
-          sr_put(n, cw)
+          sr_put(n)
         end
       else
         if t != SN_SUB
@@ -577,7 +544,7 @@ fn sl_page win:i64 page:i64 cw:i64 room:i64
         end
         if par == open
           if sr_show(n) != 0
-            sr_put(n, cw)
+            sr_put(n)
           end
         end
       end
@@ -826,6 +793,9 @@ fn sp_live win:i64 n:i64 rx:i64 cy:i64 xw:i64
   end
   if b == SB_CONTRAST
     toggle(61, rx - 46, cy - 13, ss_get(S_CONTRAST))
+  end
+  if b == SB_BIGTEXT
+    segs_t(122, sx, y, sw, t | (ss_get(S_BIGTEXT) & 1))
   end
   if b == SB_CLOCK24
     toggle(72, rx - 46, cy - 13, ss_get(S_CLOCK24))
@@ -1105,10 +1075,13 @@ fn sr_tip n:i64 x:i64 y:i64 wh:i64
   tips(TIP_AREA + k, t)
 endfn
 
-; a setting: node n at (x, y), w wide and h high
-fn dr_set win:i64 n:i64 x:i64 y:i64 wh:i64
-  w = wh >> 16
-  h = wh & 65535
+; a setting: node n, laid out as element e (sy_row), at (x, y), w wide and h high
+fn dr_set win:i64 n:i64 e:i64
+  x = el_get(e, EC_X)
+  y = el_get(e, EC_Y)
+  w = el_get(e, EC_W)
+  h = el_get(e, EC_H)
+  wh = w << 16 | h
   s = sm(n, 1)
   live = 0
   if s == SR_LIVE
@@ -1120,62 +1093,64 @@ fn dr_set win:i64 n:i64 x:i64 y:i64 wh:i64
   if as_get(win, SS_FOUND) == n + 1
     rrect(x + 4, y + 4, w - 8, h - 8, pk(8, th_acc(), 24))
   end
-  tx = x + 20
-  if sm(n, 0) == SN_SUB
-    tx = x + 48
-  end
-  rx = x + w - 20
-  below = sr_below(n, w)
-  rh = h - 44 * below
-  cy = y + rh / 2
-  ; more settings under this one: an arrow that opens them
-  if sm(n, 5) & 2 != 0
-    if ss_get(S_SOON) != 0
-      g = 147
-      if as_get(win, SS_OPEN) == n + 1
-        g = 137
-      end
-      ic(g, rx - 18, cy - 9, 18, th_ink())
-      hit(600 + (n & 63), rx - 26, cy - 17, 34, 34)
-      rx -= 42
-    end
-  end
   sr_tip(n, x, y, wh)
-  room = w - 60 - ctl_w(n)
-  if below != 0
-    room = w - 40
-  end
-  ink = th_ink()
-  if live == 0
-    ink = th_muted()
-  end
-  d = sm_t(n, 1)
-  ly = y + 15
-  if h - 44 * below > 52
-    ly = y + 10
-  end
-  sm_draw(F_BODY, tx, ly, sm_t(n, 0), fit(room, ink))
-  ly += 23
-  if d & 65535 != 0
-    sm_draw(F_SMALL, tx, ly, d, fit(room, th_muted()))
-    ly += 21
-  end
   why = sm(n, 3)
   if s == SR_SOON
     why = 0
   end
-  if sr_says(n) != 0
-    c = why_col(why)
-    ic(why_glyph(why), tx, ly + 1, 14, c)
-    sj_draw(F_TINY, tx + 19, ly, sj_why(why), fit(room - 20, c))
-  end
-  if live != 0
-    xw = ((rx - seg_w2(n)) << 32) | seg_w2(n)
-    if below != 0
-      cy = y + h - 32
-      xw = (tx << 32) | imin(seg_w2(n), w - 40)
+  ; its words, and where its control goes
+  m = el_count()
+  c = 0 - 1
+  i = e + 1
+  while i < m
+    if el_get(i, EC_KEY) >> 16 != 0
+      break
     end
-    sp_live(win, n, rx, cy, xw)
+    t = el_get(i, EC_TAG)
+    bx = el_get(i, EC_X)
+    by = el_get(i, EC_Y)
+    bw = el_get(i, EC_W)
+    bh = el_get(i, EC_H)
+    if el_get(i, EC_KIND) == EK_TEXT
+      ink = th_muted()
+      if (t >> 32) & 0x1ffffff == F_BODY
+        if live != 0
+          ink = th_ink()
+        end
+      end
+      r = sm_break(t, bw, bx, by, ink)
+    end
+    if t == SY_WHY
+      k = why_col(why)
+      ic(why_glyph(why), bx, by + 1, 14, k)
+      sj_draw(F_TINY, bx + 19, by, sj_why(why), fit(bw - 20, k))
+    end
+    if t == SY_ARROW
+      g = 147
+      if as_get(win, SS_OPEN) == n + 1
+        g = 137
+      end
+      ic(g, bx + 8, by + 8, 18, th_ink())
+      hit(600 + (n & 63), bx, by, 34, 34)
+    end
+    if t == SY_CTL
+      c = i
+    end
+    i += 1
+  end
+  if c < 0
+    ret
+  end
+  bx = el_get(c, EC_X)
+  bw = el_get(c, EC_W)
+  rx = bx + bw
+  cy = el_get(c, EC_Y) + el_get(c, EC_H) / 2
+  if live != 0
+    ; where a press on a slider counts from
+    if sm(n, 2) == SK_SL
+      as_set(win, 100, rx - 240)
+    end
+    sp_live(win, n, rx, cy, bx << 32 | bw)
     ret
   end
   if s == SR_ELSE
@@ -1185,18 +1160,11 @@ fn dr_set win:i64 n:i64 x:i64 y:i64 wh:i64
       ret
     end
   end
-  if below != 0
-    t = sm_t(n, 2)
-    segs_t(0, tx, y + h - 50, imin(seg_w(t), w - 40), (t << 8) | sm(n, 4))
+  if sm(n, 2) == SK_SEG
+    segs_t(0, bx, cy - 18, bw, (sm_t(n, 2) << 8) | sm(n, 4))
     ret
   end
   ctl_off(n, rx, cy)
-endfn
-fn seg_w2 n:i64 -> i64
-  if sm(n, 2) != SK_SEG
-    ret 0
-  end
-  ret seg_w(sm_t(n, 2))
 endfn
 
 ; a page in a list: its picture, name and what is on it, and how much of it works
@@ -1326,30 +1294,33 @@ endfn
 fn dr_sayit x:i64 y:i64 w:i64
   rrect(x, y, w, 56, pk(12, pu_tint(PU_VIOLET), 256))
   icon(app_glyph(A_VEGA), x + 16, y + 13, 30, PU_VIOLET)
-  dk(F_BODY, x + 60, y + 17, AT_ST_SAYIT, th_ink())
+  a = static ATB
+  n = atext(AT_ST_SAYIT)
+  s = slice a 0 n
+  dtf(F_BODY, x + 60, y + 17, s, fit(w - 320, th_ink()))
   btn(46, x + w - 248, y + 10, 116, AT_ST_ASKV)
   btn(47, x + w - 122, y + 10, 112, AT_ST_MORE)
 endfn
 
 ; line i at y
 fn dr_line win:i64 i:i64 x:i64 y:i64 w:i64
+  q = static SLE
   k = sl_k(i)
   n = sl_node(i)
-  h = sl_h(i)
   if k == SLK_GROUP
-    sm_draw(F_BTN, x + 4, y + 16, sm_t(n, 0), fit(w / 2, th_ink()))
+    sm_draw(F_BTN, x + 4, y + 2, sm_t(n, 0), fit(w / 2, th_ink()))
     why = sm(n, 1)
     if why != 0
       c = why_col(why)
-      tw = sj_right(F_TINY, x + w - 4, y + 18, sj_why(why), c)
-      ic(why_glyph(why), x + w - tw - 23, y + 19, 14, c)
+      tw = sj_right(F_TINY, x + w - 4, y + 4, sj_why(why), c)
+      ic(why_glyph(why), x + w - tw - 23, y + 5, 14, c)
     end
   end
   if k == SLK_ROW
-    dr_set(win, n, x, y, (w << 16) | h)
+    dr_set(win, n, q.u64[i])
   end
   if k == SLK_SUB
-    dr_set(win, n, x, y, (w << 16) | h)
+    dr_set(win, n, q.u64[i])
   end
   if k == SLK_PAGE
     dr_page(n, x, y, w)
@@ -1378,7 +1349,7 @@ fn dr_line win:i64 i:i64 x:i64 y:i64 w:i64
     sj_draw(F_BODY, x + 44, y + 11, m, fit(w - 60, pu_ink(PU_SLATE)))
   end
   if k == SLK_HEAD
-    dk(F_BTN, x + 4, y + 16, n, th_ink())
+    dk(F_BTN, x + 4, y + 2, n, th_ink())
   end
   if k == SLK_NAME
     grp(x, y, w, 84)
@@ -1501,7 +1472,8 @@ fn dr_ptitle win:i64 cx:i64 y:i64 cw:i64
   end
 endfn
 
-fn dr_side win:i64 x:i64 y:i64 h:i64
+; the search and the categories: with their words, or only their pictures in a narrow window
+fn dr_side win:i64
   sec = as_get(win, SS_SEC)
   cat = sec
   if sec >= 16
@@ -1514,21 +1486,360 @@ fn dr_side win:i64 x:i64 y:i64 h:i64
   if as_get(win, SS_QN) != 0
     cat = 0 - 1
   end
-  q = static SQB
-  qn = as_get(win, SS_QN)
-  s = slice q 0 qn
-  sfield(x + 16, y, 220, s, sel_flag(as_get(win, SS_FIELD), SF_FIELD))
-  hit(16, x + 16, y, 220, 36)
-  y += 46
-  step = clamp((h - 46) / SM_CATS, 32, 42)
-  for i 0 SM_CATS
-    if sc_show(i) != 0
-      n = sm_cat(i)
-      row_bg(x + 16, y, 220, step - 2, sel_flag(cat, i))
-      ic(sm(n, 7), x + 24, y + (step - 22) / 2, 20, pu_ink(sm(n, 3)))
-      sm_draw(F_BODY, x + 56, y + (step - 23) / 2, sm_t(n, 0), fit(176, th_ink()))
-      hit(1 + i, x + 16, y, 220, step)
-      y += step
+  m = el_count()
+  for i 0 m
+    if el_get(i, EC_OFF) == 0
+      t = el_get(i, EC_TAG)
+      x = el_get(i, EC_X)
+      y = el_get(i, EC_Y)
+      w = el_get(i, EC_W)
+      h = el_get(i, EC_H)
+      if t == SY_FIND
+        hit(16, x, y, w, 36)
+        if w < SY_NARROW
+          row_bg(x, y, w, 36, sel_flag(as_get(win, SS_FIELD), SF_FIELD))
+          ic(19, x + (w - 20) / 2, y + 8, 20, th_ink())
+        else
+          q = static SQB
+          qn = as_get(win, SS_QN)
+          s = slice q 0 qn
+          sfield(x, y, w, s, sel_flag(as_get(win, SS_FIELD), SF_FIELD))
+        end
+      end
+      if t >= SY_CATS
+        if t < SY_CATS + SM_CATS
+          k = t - SY_CATS
+          n = sm_cat(k)
+          row_bg(x, y, w, h - 2, sel_flag(cat, k))
+          hit(1 + k, x, y, w, h)
+          if w < SY_NARROW
+            ic(sm(n, 7), x + (w - 20) / 2, y + (h - 22) / 2, 20, pu_ink(sm(n, 3)))
+          else
+            ic(sm(n, 7), x + 8, y + (h - 22) / 2, 20, pu_ink(sm(n, 3)))
+            sm_draw(F_BODY, x + 40, y + (h - 23) / 2, sm_t(n, 0), fit(w - 44, th_ink()))
+          end
+        end
+      end
+    end
+  end
+endfn
+
+; ---------------------------------------------------------------- Lattice lays it out (shell/lattice.p, docs/LATTICE.md)
+; The window is a row: the side with the search and the categories, a line, and the page with its name and its list. In the list stand the
+; names of the groups and the cards, in a card its settings, in a setting its words and its control. Each can be moved, resized and hidden
+; in Edit layout: a number of its own (EC_KEY) says which it is, and everything inside a setting has one below 65536 and moves with it
+const SY_WHY 1
+const SY_ARROW 2
+const SY_CTL 3
+const SY_FIND 4
+const SY_TITLE 5
+const SY_LINE 6
+const SY_CATS 16
+const SY_NARROW 120
+const SY_LIST 0x10108     ; the number of the list
+; text t of the map as an element, in font f: a tag with bit 62 set is one of these
+fn sy_text f:i64 t:i64 line:i64 -> i64
+  w = sm_w(f, t)
+  i = el_text(1, w, line, imin(w, 220))
+  el(i, EC_TAG, 1 << 62 | f << 32 | t)
+  ret i
+endfn
+; that text in lines of at most w pixels: how many, drawn when col is a colour
+fn sm_break tag:i64 w:i64 x:i64 y:i64 col:i64 -> i64
+  f = (tag >> 32) & 0x1ffffff
+  o = (tag & 0xffffffff) >> 16
+  n = tag & 65535
+  r = static SMR
+  line = 20
+  if f == F_BODY
+    line = 22
+  end
+  a = 0
+  lines = 0
+  while a < n
+    ; e: the end of what fits, at least one word
+    e = 0
+    i = a
+    loop
+      while i < n
+        if r[o + i] == 32
+          break
+        end
+        i += 1
+      end
+      m = i - a
+      p = o + a
+      s = slice r p m
+      if dtw(f, s) > w
+        if e > 0
+          break
+        end
+      end
+      e = i
+      if i >= n
+        break
+      end
+      i += 1
+    end
+    if col >= 0
+      m = e - a
+      p = o + a
+      s = slice r p m
+      dtf(f, x, y + lines * line, s, fit(w, col))
+    end
+    lines += 1
+    a = e + 1
+  end
+  ret imax(lines, 1)
+endfn
+fn sy_row win:i64 k:i64 n:i64
+  e = el_open(EK_ROW, 0x40000 | n)
+  el_pad(e, 5, 2, 4)
+  el(e, EC_MH, 52)
+  el_flag(e, EF_UNIT)
+  if sm(n, 2) != SK_SL
+    ; no room beside its words: the control stands below. A slider stays, it is pressed by its place
+    el_flag(e, EF_STACK)
+  end
+  if k == SLK_SUB
+    i = el_box(2, 8, 8, 1)
+  end
+  c = el_open(EK_COL, 3)
+  el(c, EC_GROW, 1)
+  el_flag(c, EF_OWN)
+  i = sy_text(F_BODY, sm_t(n, 0), 22)
+  if sm_t(n, 1) & 65535 != 0
+    i = sy_text(F_SMALL, sm_t(n, 1), 20)
+  end
+  if sr_says(n) != 0
+    i = el_box(4, 180, 300, 18)
+    el(i, EC_TAG, SY_WHY)
+  end
+  el_close()
+  w = ctl_w(n)
+  if sm(n, 1) == SR_ELSE
+    if sm_app(sm(n, 3) - 128) != 0
+      w = 88
+    end
+  end
+  i = el_box(5, w, w, 36)
+  el(i, EC_MAXW, w)
+  el(i, EC_TAG, SY_CTL)
+  if sm(n, 5) & 2 != 0
+    if ss_get(S_SOON) != 0
+      i = el_box(6, 34, 34, 34)
+      el(i, EC_TAG, SY_ARROW)
+    end
+  end
+  el_close()
+endfn
+fn sy_tree win:i64 h:i64
+  n = sl_n()
+  r = el_open(EK_ROW, 0x10101)
+  side = el_open(EK_COL, 0x10102)
+  el_pad(side, 4, 3, 2)
+  i = el_box(0x10103, 36, 220, 36)
+  el(i, EC_GROW, 1)
+  el(i, EC_MAXW, 260)
+  el(i, EC_TAG, SY_FIND)
+  c = el_open(EK_COL, 0x10104)
+  step = clamp((h - 70) / SM_CATS, 32, 42)
+  for k 0 SM_CATS
+    if sc_show(k) != 0
+      i = el_box(0x10000 | k, 36, 220, step)
+      el(i, EC_GROW, 1)
+      el(i, EC_MAXW, 260)
+      el(i, EC_TAG, SY_CATS + k)
+    end
+  end
+  el_close()
+  el_close()
+  i = el_box(0x10105, 1, 1, h)
+  el(i, EC_TAG, SY_LINE)
+  el_flag(i, EF_LOCK)
+  page = el_open(EK_COL, 0x10106)
+  el(page, EC_GROW, 8)
+  el_pad(page, 6, 3, 3)
+  i = el_box(0x10107, 300, 600, 40)
+  el(i, EC_GROW, 1)
+  el(i, EC_TAG, SY_TITLE)
+  el_flag(i, EF_LOCK)
+  c = el_open(EK_COL, SY_LIST)
+  el(c, EC_GROW, 1)
+  el_pad(c, 0, 0, 4)
+  card = 0
+  group = 0
+  for i 0 n
+    k = sl_k(i)
+    m = sl_node(i)
+    a = sl_card(k)
+    if a != card
+      if card != 0
+        el_close()
+        if group != 0
+          el_close()
+          group = 0
+        end
+      end
+      card = a
+      if a != 0
+        j = el_open(EK_COL, 0x30000 | m | a << 14)
+        el(j, EC_GROW, 1)
+      end
+    end
+    if (k - SLK_GROUP) * (k - SLK_HEAD) == 0
+      ; a name and the card under it are one thing
+      group = 1
+      j = el_open(EK_COL, 0x20000 | (m & 0xffff))
+      el(j, EC_GROW, 1)
+      el_pad(j, 0, 0, 2)
+    end
+    if a == 1
+      sy_row(win, k, m)
+    else
+      ; the others are drawn as one thing each
+      x = m
+      if k == SLK_PAGE
+        x = sm_page(m)
+      end
+      j = el_box(k << 18 | (x & 0x3ffff), 320, 600, sl_h(i))
+      el(j, EC_GROW, 1)
+      el(j, EC_TAG, 64 + i)
+    end
+  end
+  if card != 0
+    el_close()
+  end
+  if group != 0
+    el_close()
+  end
+  el_close()
+  el_close()
+  el_close()
+endfn
+; the lines again in the order they stand in now: for each its height, the room under it, its element and the card it stands on + 1
+fn sy_line i:i64 card:i64 key:i64
+  l = static SLN
+  q = static SLE
+  c = static SLW
+  e = static SLH
+  n = l.u64[0]
+  if n > 0
+    p = q.u64[n - 1]
+    e.u64[n] = e.u64[n] | (el_get(i, EC_Y) - el_get(p, EC_Y) - el_get(p, EC_H)) << 32
+  end
+  q.u64[n] = i
+  c.u64[n] = card
+  l.u64[n + 1] = key
+  e.u64[n + 1] = el_get(i, EC_H)
+  l.u64[0] = n + 1
+endfn
+fn sy_lines
+  l = static SLN
+  w = static SLW
+  n = l.u64[0]
+  ; what each was, by its place in the tree
+  for i 0 n
+    w.u64[i] = l.u64[i + 1]
+  end
+  was = static SLO
+  for i 0 n
+    was.u64[i] = w.u64[i]
+  end
+  l.u64[0] = 0
+  m = el_count()
+  i = 0
+  while i < m
+    if el_get(i, EC_KEY) == SY_LIST
+      break
+    end
+    i += 1
+  end
+  root = i
+  c = el_get(i, EC_KID)
+  while c >= 0
+    down = 0 - 1
+    if el_get(c, EC_OFF) == 0
+      up = el_get(c, EC_UP)
+      card = 0
+      if el_get(up, EC_KEY) >> 16 == 3
+        card = up + 1
+      end
+      t = el_get(c, EC_TAG)
+      if t >= 64
+        sy_line(c, card, was.u64[t - 64])
+      else
+        if el_get(c, EC_KEY) >> 16 == 4
+          k = SLK_ROW
+          x = el_get(c, EC_KEY) & 0xffff
+          if sm(x, 0) == SN_SUB
+            k = SLK_SUB
+          end
+          sy_line(c, card, k << 32 | x)
+        else
+          down = el_get(c, EC_KID)
+        end
+      end
+    end
+    ; the next one: inside it, after it, or after what it is in
+    if down >= 0
+      c = down
+    else
+      while c != root
+        d = el_get(c, EC_NEXT)
+        if d >= 0
+          break
+        end
+        c = el_get(c, EC_UP)
+      end
+      if c == root
+        break
+      end
+      c = el_get(c, EC_NEXT)
+    end
+  end
+endfn
+static SLO 1024
+; everything that scrolls, dy further down; and what then lies outside the list is not there
+fn sy_scroll dy:i64 top:i64 low:i64
+  m = el_count()
+  for i 0 m
+    k = el_get(i, EC_KEY) >> 16
+    if (k - 2) * (k - 3) == 0
+      ; a group or a card: as much of it as shows
+      y = el_get(i, EC_Y) + dy
+      b = imin(y + el_get(i, EC_H), low)
+      y = imax(y, top)
+      el(i, EC_Y, y)
+      el(i, EC_H, imax(b - y, 0))
+      if b <= y
+        el(i, EC_OFF, 1)
+      end
+    end
+  end
+  n = sl_n()
+  q = static SLE
+  for j 0 n
+    i = q.u64[j]
+    y = el_get(i, EC_Y) + dy
+    off = el_ge(top - 1, y) | el_ge(y + el_get(i, EC_H), low + 1)
+    up = el_get(i, EC_UP)
+    a = i
+    loop
+      el(a, EC_Y, el_get(a, EC_Y) + dy)
+      if off != 0
+        el(a, EC_OFF, 1)
+      end
+      a += 1
+      if a >= m
+        break
+      end
+      if el_get(a, EC_KEY) >> 16 != 0
+        break
+      end
+      if el_get(a, EC_UP) < i
+        break
+      end
     end
   end
 endfn
@@ -1536,18 +1847,40 @@ endfn
 fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
   sm_fill()
   appcard(x, y, w, h)
-  top = y + TITLEH + 12
-  dr_side(win, x, top, h - TITLEH - 24)
-  rrect(x + 252, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
-  cx = x + 280
-  cw = w - 280 - 32
-  ; where a press on a slider counts from
-  as_set(win, 100, cx + cw - 260)
   as_set(win, 101, 240)
-  dr_ptitle(win, cx, top, cw)
-  ry = top + 52
+  top = y + TITLEH
   low = y + h - 12
-  sl_build(win, cw, low - ry)
+  sl_build(win, w - 312, low - top - 64)
+  el_begin(0, 32)
+  sy_tree(win, h - TITLEH)
+  lt_plain(LS_WIN + A_SET, x, top, w, 30000)
+  dr_side(win)
+  m = el_count()
+  ry = top + 64
+  cx = x
+  cw = w
+  for i 0 m
+    t = el_get(i, EC_TAG)
+    if t == SY_LINE
+      rrect(el_get(i, EC_X), top, 1, h - TITLEH - 1, pk(0, th_line(), 256))
+      el(i, EC_H, h - TITLEH)
+    end
+    if t == SY_TITLE
+      dr_ptitle(win, el_get(i, EC_X), el_get(i, EC_Y), el_get(i, EC_W))
+    end
+    if el_get(i, EC_KEY) == SY_LIST
+      ry = el_get(i, EC_Y)
+      cx = el_get(i, EC_X)
+      cw = el_get(i, EC_W)
+      el(i, EC_H, low - ry)
+    end
+    ; the window, the side and the page end where the window does
+    if (el_get(i, EC_KEY) - 0x10101) * (el_get(i, EC_KEY) - 0x10102) * (el_get(i, EC_KEY) - 0x10106) == 0
+      el(i, EC_H, h - TITLEH)
+    end
+  end
+  as_set(win, 100, cx + cw - 260)
+  sy_lines()
   n = sl_n()
   last = sl_last(low - ry)
   as_set(win, SS_LAST, last)
@@ -1571,48 +1904,66 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
   if last > 0
     dr_bar(win, cx + cw + 6, ry, low - ry)
   end
-  card = 0
-  while i < n
-    lh = sl_h(i)
-    ; a group's name does not stand at the bottom without its first setting
-    need = lh
-    if sl_k(i) == SLK_GROUP
-      need += sl_h(i + 1)
-    end
-    if ry + need > low
-      if card == 0
-        if i != as_get(win, SS_TOP)
+  if n > 0
+    q = static SLE
+    wcard = static SLW
+    first = i
+    sy_scroll(ry - el_get(q.u64[i], EC_Y), ry, low)
+    card = 0
+    while i < n
+      e = q.u64[i]
+      if el_get(e, EC_OFF) != 0
+        ; the first line is there in any case
+        if i != first
           break
         end
-      else
-        break
+        el(e, EC_OFF, 0)
       end
-    end
-    k = sl_card(sl_k(i))
-    if k != card
-      card = k
-      if k != 0
-        ; the card under all the lines of it that fit
-        ch = 0
-        j = i
-        while sl_card(sl_k(j)) == k
-          if ry + ch + sl_h(j) > low
-            break
+      ; a group's name does not stand at the bottom without its first setting
+      if sl_k(i) == SLK_GROUP
+        if i != first
+          if i + 1 < n
+            if el_get(q.u64[i + 1], EC_OFF) != 0
+              el(e, EC_OFF, 1)
+              break
+            end
           end
-          ch += sl_h(j)
-          j += 1
         end
-        grp(cx, ry, cw, ch)
       end
-    else
-      if k != 0
-        sep(cx + 20, ry, cw - 40)
+      c = wcard.u64[i]
+      ly = el_get(e, EC_Y)
+      if c != card
+        card = c
+        if c != 0
+          ; the card under all the lines of it that are there
+          j = i
+          b = ly
+          while j < n
+            if wcard.u64[j] != c
+              break
+            end
+            if j != first
+              if el_get(q.u64[j], EC_OFF) != 0
+                break
+              end
+            end
+            b = el_get(q.u64[j], EC_Y) + el_get(q.u64[j], EC_H)
+            j += 1
+          end
+          grp(cx, ly, cw, b - ly)
+          el(c - 1, EC_Y, ly)
+          el(c - 1, EC_H, b - ly)
+        end
+      else
+        if c != 0
+          sep(cx + 20, ly, cw - 40)
+        end
       end
+      dr_line(win, i, el_get(e, EC_X), ly, el_get(e, EC_W))
+      i += 1
     end
-    dr_line(win, i, cx, ry, cw)
-    ry += lh + sl_gap(i)
-    i += 1
   end
+  lt_over(LS_WIN + A_SET, win)
 endfn
 
 ; the scroll bar: how much of the page is above, and a press or a drag goes there

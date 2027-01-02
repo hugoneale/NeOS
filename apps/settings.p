@@ -190,6 +190,9 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
     ; tried on the whole desktop, and kept only when the user says so
     pers_try(LK_CORNER, slider_val(as_get(win, 100) - 60, 240, x) * 24 / 100)
   end
+  if (hit - 122) * (hit - 123) == 0
+    ss_put(S_BIGTEXT, hit - 122)
+  end
   if hit == 46
     launch(A_VEGA)
   end

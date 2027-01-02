@@ -5,6 +5,7 @@ An element is a dict: kind, parent, kids (in order), and what it wants. Distance
 SCALE = [0, 4, 8, 12, 16, 20, 24, 32, 48]
 ROW, COL, GRID, BOX, TEXT = range(5)
 EVEN, STACK, HIT, MID, SCROLL, LOCK, END, BETWEEN = 1, 2, 4, 8, 16, 32, 64, 128
+OWN = 1024                                  # a container in a row that is no taller than it needs
 BIG = 1 << 20
 SLACK = 8                                    # how much wider than needed before a form comes back: no flicker while a window is dragged
 
@@ -189,7 +190,7 @@ class Tree:
         for r in range(nr):
             for c in kids[r * rows:(r + 1) * rows]:
                 H = hs[r]
-                if k == ROW and not c['growy'] and c['kind'] in (BOX, TEXT): H = min(H, c['_ih'])
+                if k == ROW and not c['growy'] and (c['kind'] in (BOX, TEXT) or c['flags'] & OWN): H = min(H, c['_ih'])
                 c['h'] = H; c['y'] = y + (hs[r] - H) // 2
             y += hs[r] + g
 

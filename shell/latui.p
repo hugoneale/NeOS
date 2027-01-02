@@ -17,8 +17,9 @@ const LS_WT 3000
 ; file that was and how often written
 ; 16 the window that was pressed
 static LTE 136
-const LT_N 768
-static LTR 49152         ; what can be edited on the screen: 8 cells each: surface, key, container's row, x, y, w, h, window | flags << 8 | form << 24
+const LT_N 1536
+const LT_INNER 131072      ; beside the flags of an element: it is inside one that moves as one
+static LTR 98304         ; what can be edited on the screen: 8 cells each: surface, key, container's row, x, y, w, h, window | flags << 8 | form << 24
 const UX_LTON 879         ; Edit layout on and off, beside the switcher of the modes
 
 fn lte k:i64 -> i64
@@ -99,6 +100,10 @@ fn el_lines i:i64 w:i64 -> i64
   if el_get(i, EC_IW) <= w
     ret 1
   end
+  if (el_get(i, EC_TAG) >> 62) & 1 != 0
+    ; a text of Settings (apps/setpages.p)
+    ret sm_break(el_get(i, EC_TAG), w, 0, 0, 0 - 1)
+  end
   ret lt_break(el_get(i, EC_TAG), w, 0, 0, 0 - 1)
 endfn
 fn lt_text key:i64 f:i64 k:i64 col:i64 -> i64
@@ -146,6 +151,13 @@ fn lt_solve s:i64 x:i64 y:i64 w:i64 h:i64
   q.u64[0] = 0
   le_apply(s)
   lmo_solve(as, x, y, w, h)
+endfn
+
+; the same without the motion, for an app that lays itself out: outside the kernel it is solved by prog/lay.p
+fn lt_plain s:i64 x:i64 y:i64 w:i64 h:i64
+  lt_kept()
+  le_apply(s)
+  el_solve(x, y, w, h)
 endfn
 
 ; ---------------------------------------------------------------- kept over a restart
@@ -389,7 +401,16 @@ fn lt_mark r:i64 p:i64 q:i64
     end
   end
   ; what can be moved is outlined until something is chosen that is not moved
-  if (ey_what() - EC_NONE) * (ey_what() - EC_PART) == 0
+  many = el_ge(0, (ey_what() - EC_NONE) * (ey_what() - EC_PART) * (ey_what() - EC_NONE) * (ey_what() - EC_PART))
+  if ltr(r, 7) >= 0
+    ; what belongs to something that moves as one has no outline of its own
+    if (ltr(ltr(r, 2), 7) >> 8) & (EF_UNIT | LT_INNER) != 0
+      t = static LTR
+      t.u64[r * 8 + 7] = ltr(r, 7) | LT_INNER << 8
+      many = 0
+    end
+  end
+  if many != 0
     lt_frame(x, y, w, h, 1 << 40 | pk(0, line, 70))
     if lte(3) == r + 1
       if ltr(r, 7) >= 0
