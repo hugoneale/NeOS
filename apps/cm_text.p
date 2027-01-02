@@ -469,6 +469,19 @@ fn cm_lit i:i64 no:i64 pat:i64 exact:i64
       if e <= s
         break
       end
+      ; a colour takes the place of a blank, so the whole word gets it
+      while s > at
+        if inp_at(a + s - 1) <= 32
+          break
+        end
+        s -= 1
+      end
+      while e < n
+        if inp_at(a + e) <= 32
+          break
+        end
+        e += 1
+      end
       out_in(a + at, s - at)
       out_col(TLK_NAME)
       out_in(a + s, e - s)

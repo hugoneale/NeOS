@@ -1790,6 +1790,78 @@ fn nsh_tofile how:i64 a:i64 n:i64
     end
   end
 endfn
+; A colour (TLK_) takes the room of a letter on the screen, and every line begins in the colour of ink. So a colour is only given where a letter
+; needs it, in the place of a blank; where there is none, a longer gap behind it gives the blank back, and columns stay under each other.
+; NSHR: 0 blanks that wait, 1 the colour asked for, 2 the colour there is, 3 letters to give back
+static NSHR 32
+fn nsh_rich c:i64 m:i64 -> i64
+  r = static NSHR
+  o = static NSHIO
+  b = nq(NQ_IN)
+  if m + 64 > NSH_HALF
+    ret m
+  end
+  if c == 32
+    r.u64[0] = r.u64[0] + 1
+    ret m
+  end
+  if c == 10
+    o[b + m] = 10
+    r.u64[0] = 0
+    r.u64[2] = 0
+    r.u64[3] = 0
+    if r.u64[1] == 1
+      r.u64[1] = 0
+    end
+    ret m + 1
+  end
+  if btw(c, TLK_MUTED, TLK_NAME) != 0
+    r.u64[1] = c
+    if c == TLK_INK
+      r.u64[1] = 0
+    end
+    ret m
+  end
+  n = r.u64[0]
+  if n > 1
+    k = imin(r.u64[3], n - 1)
+    n -= k
+    r.u64[3] = r.u64[3] - k
+  end
+  if r.u64[1] != r.u64[2]
+    k = r.u64[1]
+    r.u64[2] = k
+    if k == 0
+      k = TLK_INK
+    end
+    if n > 0
+      o[b + m + n - 1] = k
+      n -= 1
+      for i 0 n
+        o[b + m + i] = 32
+      end
+      m += n + 1
+      n = 0
+    else
+      o[b + m] = k
+      m += 1
+      r.u64[3] = r.u64[3] + 1
+    end
+  end
+  n = imin(n, NSH_HALF - m - 2)
+  for i 0 n
+    o[b + m + i] = 32
+  end
+  r.u64[0] = 0
+  m += n
+  o[b + m] = c
+  ; the name behind a picture has a colour of its own
+  if c < 16
+    r.u64[1] = 1
+    r.u64[2] = 1
+  end
+  ret m + 1
+endfn
 ; the output on the screen. A Terminal keeps its last 120 lines; of more than that the end is shown, and it says so
 const NSH_SEEN 110
 fn nsh_show win:i64
@@ -1846,6 +1918,10 @@ fn nsh_show win:i64
   m = 0
   at = 0
   i = from
+  gap = static NSHR
+  for k 0 4
+    gap.u64[k] = 0
+  end
   while i < n
     c = o[a + i]
     i += 1
@@ -1861,7 +1937,11 @@ fn nsh_show win:i64
       at += k
       cont
     end
-    if is_lt(c, 32) * is_ne(c, 10) * (rich ^ 1) != 0
+    if rich != 0
+      m = nsh_rich(c, m)
+      cont
+    end
+    if is_lt(c, 32) * is_ne(c, 10) != 0
       c = 46
     end
     if m < NSH_HALF

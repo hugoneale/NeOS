@@ -1,14 +1,14 @@
 ; shell/machine.p: what only the kernel knows about this PC, for the Terminal's own commands (apps/cm_sys.p). One program may ask
 ; (the right tm, prog/desk.txt). Everything here is read; nothing in it changes the machine.
 ; cpuid of leaf a, as eax and ebx in one word or ecx and edx in one word
-fn mc_cpu_ab a:i64 -> i64
+fn mc_cpu_ab a:i64 -> i64 !hw
   x = cpuid a 0
   y = cpuid a 1
   y = shl y 32
   r = or x y
   ret r
 endfn
-fn mc_cpu_cd a:i64 -> i64
+fn mc_cpu_cd a:i64 -> i64 !hw
   x = cpuid a 2
   y = cpuid a 3
   y = shl y 32

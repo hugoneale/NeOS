@@ -1228,7 +1228,8 @@ fn cm_help win:i64
       out_nl()
     end
     out_col(TLK_MUTED)
-    out_line("help and a command, a group, or a Windows or Linux name says more. help pipes: how commands work together")
+    out_line("help and a command, a group, or a Windows or Linux name says more")
+    out_line("help pipes: how commands work together")
     out_col(TLK_INK)
     ret
   end

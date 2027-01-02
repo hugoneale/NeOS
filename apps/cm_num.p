@@ -1728,13 +1728,13 @@ fn cm_month win:i64
   end
   d = cal_from_ymd(y * 10000 + m * 100 + 1)
   e = cal_first(d + 31)
-  out("    ")
+  out("     ")
   out_monthname(m)
   out_c(32)
   out_num(y)
   out_nl()
   out_col(TLK_MUTED)
-  out_line("Mo Tu We Th Fr Sa Su")
+  out_line(" Mo Tu We Th Fr Sa Su")
   out_col(TLK_INK)
   w = cal_weekday(d)
   out_sp(w * 3)
@@ -1742,7 +1742,7 @@ fn cm_month win:i64
     if d == today
       out_col(TLK_NAME)
     end
-    out_numw(cal_to_ymd(d) % 100, 2)
+    out_numw(cal_to_ymd(d) % 100, 3)
     if d == today
       out_col(TLK_INK)
     end
@@ -1751,8 +1751,6 @@ fn cm_month win:i64
     if is_eq(w, 7) + is_eq(d, e) != 0
       out_nl()
       w = 0
-    else
-      out_c(32)
     end
   end
 endfn
