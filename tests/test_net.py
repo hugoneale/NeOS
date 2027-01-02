@@ -123,7 +123,7 @@ def main():
         check(ad + ': ipv6 router advertisement, neighbour discovery, echo', 'ok  ipv6:' in o, o[-500:])
         check(ad + ': udp echo', 'ok  udp echo' in o)
         check(ad + ': dns', 'ok  dns resolves' in o)
-        check(ad + ': tcp 4 KiB echo', 'ok  tcp: connect' in o, o[-600:])
+        check(ad + ': tcp 4 KiB echo', 'ok  tcp: connect, echo' in o, o[-600:])
         check(ad + ': tcp refused port', 'ok  tcp: connection to a closed port' in o)
         if ad == 'virtio':
             check(ad + ': tcp server answers a host client', 'ok  tcp: accept' in o and reply.get('d') == b'hello neos', repr(reply) + o[-500:])

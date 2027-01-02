@@ -42,14 +42,17 @@ Found by starting the disc in QEMU as an ordinary PC would: UEFI, the ISO on a U
 1. Write `neos.iso` to a USB stick as it is (Rufus in "DD image" mode, balenaEtcher, or `dd`). **Everything on the stick is replaced.**
 2. In the firmware set-up (Del at power-on on this board) turn **Secure Boot** off. Windows may then ask for its BitLocker recovery key at its
    next start if the Windows drive is encrypted: have that key at hand first, or turn Secure Boot on again before starting Windows.
-3. Start from the stick (F8 at power-on shows the boot menu on ASUS boards) and pick **NeOS with the start-up log**.
+3. Start from the stick (F8 at power-on shows the boot menu on ASUS boards) and pick **NeOS with the start-up log**, the last line of
+   the menu. The line above it is the installer: do not pick that one on this PC.
 4. Photograph the list. Under the network line the log waits a few seconds for the RTL8125 driver and says how far it got: the chip
    version and address, whether the cable has a link, and the address the router gave. "did not start, step N" names where it stopped
-   (1 the registers do not answer, 2 or 4 the reset does not finish, 3 no usable address). Plug the cable in before starting.
+   (1 the registers do not answer, 2 or 4 the reset does not finish, 3 no usable address, 5 no memory, 6 not an RTL8125B, 7 the reset
+   of the cable side does not finish). Plug the cable in before starting. The list stays for 30 seconds, then NeOS goes on by itself.
 5. Press a key: "key received" means the keyboard works. Then NeOS goes on to its first screen.
 
 Running from the stick keeps the NeOS drive in memory: it reads the PC's NVMe and SATA controllers to see what is there and writes nothing
-to them. Only **Install NeOS to a disk** writes to a drive, and it should not be picked on this PC until the installer can keep another
+to them. `tests/test_realpc.py` checks this on every run with an NVMe and a SATA drive laid out as Windows leaves them: not one byte
+may differ afterwards, also after an account was made and the desktop used (`--desktop`). Only **Install NeOS to a disk** writes to a drive, and it should not be picked on this PC until the installer can keep another
 system's partitions (roadmap 6.3).
 
 If the screen stays black after GRUB's menu, the kernel stopped before it could draw: say so, with what the menu looked like. If it stops
@@ -59,7 +62,7 @@ later, the screen shows the log up to that point.
 
 - Whether GRUB can load the image at the address it is built for (1 MiB and up, about 60 MiB) on this firmware.
 - xHCI on AMD's controllers: the driver was only ever run against QEMU's two models.
-- The RTL8125 driver against the real chip: registers at BAR 2, leaving the firmware's mode, the link without the PHY firmware patch, frames.
+- The RTL8125 driver against the real chip: registers at BAR 2, leaving the firmware's mode, the link without Realtek's microcode, frames.
 - NVMe and AHCI against real drives, the HDA driver against a real codec, ACPI power-off on this board.
 - How fast the desktop is at 2560 x 1440 when the processor draws every dot.
 
