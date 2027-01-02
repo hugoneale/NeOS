@@ -10,6 +10,7 @@ const CU_NS 4
 const CU_NWSE 5
 const CU_NESW 6
 const CU_WAIT 7
+const CU_NONE 15          ; nothing: after the eight pictures of the waiting one
 const CU_N 600
 static CRS 16
 static CRA 9608
@@ -78,6 +79,9 @@ fn cur_pick
         k = CU_NS
       end
     end
+  end
+  if mds_away() != 0
+    k = CU_NONE
   end
   if gget(G_POWER) != 0
     k = CU_WAIT

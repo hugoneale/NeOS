@@ -360,7 +360,7 @@ fn set_key win:i64 c:i64 mods:i64
   _so = (f - 1) * 40
   s = slice b _so 40
   nl = as_get(win, SS_L1 + f - 1)
-  as_set(win, SS_L1 + f - 1, uw_edit(s, nl, 32, c))
+  as_set(win, SS_L1 + f - 1, ln_secret(s, nl, 32, c))
 endfn
 
 ; ---------------------------------------------------------------- the online AI service (VEGA and agents, Online AI)
@@ -430,15 +430,6 @@ fn set_bkey win:i64 f:i64 c:i64 mods:i64
     as_set(win, SS_FIELD, 9 - f)
     ret
   end
-  if mods == 4
-    if c == 118
-      cb = static CLIP
-      for i 0 clip_len()
-        set_btype(win, f, cb[i])
-      end
-    end
-    ret
-  end
   set_btype(win, f, c)
 endfn
 
@@ -446,11 +437,11 @@ fn set_btype win:i64 f:i64 c:i64
   if f == 4
     b = static SBK
     s = slice b 0 250
-    as_set(win, SS_BK, uw_edit(s, as_get(win, SS_BK), 250, c))
+    as_set(win, SS_BK, ln_secret(s, as_get(win, SS_BK), 250, c))
   else
     m = static SBM
     s2 = slice m 0 60
-    as_set(win, SS_BM, uw_edit(s2, as_get(win, SS_BM), 60, c))
+    as_set(win, SS_BM, ln_edit(s2, as_get(win, SS_BM), 60, c))
   end
 endfn
 

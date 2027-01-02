@@ -314,19 +314,19 @@ fn pu_col p:i64 k:i64 -> i64
   if t.u32[0] == 0
     pu_row(0, 0xe8e2f8, 0x8e87ec, 0x5b3fb0)
     pu_dark(0, 0x352c52, 0xc9bbff)
-    pu_row(1, 0xd9eaf8, 0x5b9bdd, 0x1d5c9e)
+    pu_row(1, 0xd9eaf8, 0x5ea5e0, 0x1d5c9e)
     pu_dark(1, 0x1f3850, 0xa9d2fa)
-    pu_row(2, 0xdaf1e3, 0x4fb286, 0x1b6b47)
+    pu_row(2, 0xdaf1e3, 0x6db788, 0x1b6b47)
     pu_dark(2, 0x1d3f30, 0x9ee0bd)
-    pu_row(3, 0xfae6cc, 0xe79e5b, 0x8a4b08)
+    pu_row(3, 0xfae6cc, 0xe5995d, 0x8a4b08)
     pu_dark(3, 0x4a3218, 0xffcb94)
-    pu_row(4, 0xf9dad9, 0xd9707a, 0xa3283a)
+    pu_row(4, 0xf9dad9, 0xda6e77, 0xa3283a)
     pu_dark(4, 0x432a2c, 0xffb3b8)
     pu_row(5, 0xd9dfe6, 0x7a8796, 0x43505f)
     pu_dark(5, 0x323a44, 0xc3ceda)
-    pu_row(6, 0xd3ede7, 0x5aa79a, 0x1f5f57)
+    pu_row(6, 0xd3ede7, 0x60a496, 0x1f5f57)
     pu_dark(6, 0x1d3d39, 0x9fdcd1)
-    pu_row(7, 0xfcebc8, 0xe0a94a, 0x7a5208)
+    pu_row(7, 0xfcebc8, 0xe4ae47, 0x7a5208)
     pu_dark(7, 0x463613, 0xf7d48b)
   end
   ret t.u32[p * 5 + k]
@@ -892,19 +892,42 @@ fn dtw f:i64 s:buf -> i64
   ret tbuf_w(f, s)
 endfn
 
+static DTD 8
 ; draw at most (wc >> 24) pixels of s in colour wc & 0xffffff: cuts, never wraps
 fn dtf f:i64 x:i64 y:i64 s:buf wc:i64 -> i64
   n = len(s)
   maxw = wc >> 24
-  while n > 0
-    t = slice s 0 n
-    if tbuf_w(f, t) <= maxw
-      break
+  if tbuf_w(f, s) > maxw
+    ; three dots say that there is more, where there is room for them
+    ; (in letters of their own: s may stand in the buffer of atext)
+    o = static DTD
+    o[0] = 133
+    q = slice o 0 1
+    dots = tbuf_w(f, q)
+    if maxw < dots * 3
+      dots = 0
     end
-    n -= 1
+    while n > 0
+      t = slice s 0 n
+      if tbuf_w(f, t) + dots <= maxw
+        break
+      end
+      n = u8_back(s, n)
+    end
+    while n > 1
+      if s[n - 1] != 32
+        break
+      end
+      n -= 1
+    end
+    t = slice s 0 n
+    w = dt(f, x, y, t, wc & 0xffffff)
+    if dots != 0
+      w += dt(f, x + w, y, q, wc & 0xffffff)
+    end
+    ret w
   end
-  t = slice s 0 n
-  ret dt(f, x, y, t, wc & 0xffffff)
+  ret dt(f, x, y, s, wc & 0xffffff)
 endfn
 
 ; an app string by key
@@ -1120,8 +1143,22 @@ fn btni id:i64 x:i64 y:i64 w:i64 ki:i64
   if hot != 0
     col = 0xffffff
   end
-  ic(ki >> 16, x + 11, y + 9, 18, col)
-  dk(F_BTN, x + 35, y + 8, ki & 65535, col)
+  ; the picture and the word stand in the middle together, as a word alone does
+  tx = x + imax((w - 24 - dkw(F_BTN, ki & 65535)) / 2, 6)
+  ic(ki >> 16, tx, y + 9, 18, col)
+  dk(F_BTN, tx + 24, y + 8, ki & 65535, col)
+  hit(id, x, y, w, 36)
+endfn
+
+; a button that is a picture alone, as wide as it is asked to be
+fn btnv id:i64 x:i64 y:i64 w:i64 g:i64
+  hot = hot_take()
+  btn_box(x, y, w, 36, hot)
+  col = th_ink()
+  if hot != 0
+    col = 0xffffff
+  end
+  ic(g, x + (w - 18) / 2, y + 9, 18, col)
   hit(id, x, y, w, 36)
 endfn
 
@@ -1208,6 +1245,8 @@ endfn
 ; the clipboard every text field shares
 static CLIP 16384
 static CLIPN 8
+; how often something was copied: a program reads the clipboard again when it has moved (prog/sdk.p), and so does shell/clips.p
+static UDCC 8
 
 fn clip_len -> i64
   c = static CLIPN
@@ -1222,6 +1261,8 @@ fn clip_set s:buf
   end
   c = static CLIPN
   c.u64[0] = n
+  cc = static UDCC
+  cc.u64[0] = cc.u64[0] + 1
 endfn
 
 ; ---------------------------------------------------------------- the menu of the right button (shell/ctx.p shows it)
@@ -1278,10 +1319,21 @@ fn ctx_if yes:i64 why:i64 -> i64
   end
   ret why
 endfn
+; cut, copy, paste and select all, for the line or text that has the keys; no: why nothing can be copied though nothing is selected, or 0
+fn ctx_edit no:i64
+  cut = ctx_if(ln_sel(), T_W_NOSEL)
+  if ln_sel() != 0
+    no = 0
+  end
+  ctx_ctrl(AT_CX_CUT, 78, 120, cut)
+  ctx_ctrl(AT_CX_COPY, 57, 99, no)
+  ctx_ctrl(AT_CX_PASTE, 75, 118, ctx_noclip())
+  ctx_ctrl(AT_CX_ALL, 79, 97, 0)
+endfn
 ; a line of text to type in, as in a search field
 fn ctx_line win:i64
   ctx_new()
-  ctx_put(AT_CX_PASTE, 75, CT_PASTE << 32, ctx_noclip())
+  ctx_edit(T_W_NOSEL)
   ctx_show(win)
 endfn
 ; the same for an app whose only entry is Paste: on says whether a line takes the keys now. Otherwise the list is empty
@@ -1378,9 +1430,10 @@ fn field_box x:i64 y:i64 w:i64 focus:i64
   end
 endfn
 fn field_text x:i64 y:i64 w:i64 s:buf focus:i64
-  tw = dtf(F_BODY, x, y + 8, s, fit(w, th_ink()))
   if focus != 0
-    rrect(x + 2 + tw, y + 8, 2, 20, pk(1, th_ink(), 256))
+    ln_draw(F_BODY, x, y + 8, s, fit(w, th_ink()))   ; apps/line.p
+  else
+    dtf(F_BODY, x, y + 8, s, fit(w, th_ink()))
   end
 endfn
 ; text field: s typed so far, a caret when focused

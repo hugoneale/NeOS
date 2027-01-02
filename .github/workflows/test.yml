@@ -21,13 +21,19 @@ jobs:
           - {name: kernel, run: "tools/build.sh && python3 tests/test_kernel.py && python3 tests/test_usb.py && python3 tests/test_pads.py && python3 tests/test_argon2.py && python3 tests/test_storage.py && python3 tests/test_agents.py"}
           - {name: apps, run: "python3 tests/test_vfs.py && python3 tests/test_pic.py && python3 tests/test_pe.py && python3 tests/test_picw.py && python3 tests/test_wallpic.py && tools/build_sim.sh > /dev/null && python3 tests/test_paint.py && python3 tests/test_viewer.py && python3 tests/test_photos.py && python3 tests/test_shot.py && python3 tests/test_apps.py && python3 tests/test_settings.py && python3 tests/test_pkg.py && python3 tests/test_look_words.py && python3 tests/test_lineicons.py && python3 tests/test_engram.py && python3 tests/test_contracts.py && python3 tests/test_everyday.py && python3 tests/test_fileop.py && python3 tests/test_hive.py && python3 tests/test_alive.py && python3 tests/test_traces.py"}
           # what was one group ran past the hour once the desktop had 22 apps of its own: the walks through every screen are two groups
-          - {name: looks, run: "tools/build_sim.sh > /dev/null && python3 tests/test_ux.py && python3 tests/test_smart.py && python3 tests/test_layout.py && python3 tests/test_keyboard.py && python3 tests/test_frame.py && python3 tests/test_motion.py && python3 tests/test_flow.py && python3 tests/test_tiles.py && python3 tests/test_idle.py"}
-          - {name: controls, run: "tools/build_sim.sh > /dev/null && python3 tests/test_controls.py && python3 tests/test_tips.py && python3 tests/test_contrast.py"}
+          - {name: looks, run: "tools/build_sim.sh > /dev/null && python3 tests/test_ux.py && python3 tests/test_smart.py && python3 tests/test_layout.py && python3 tests/test_keyboard.py && python3 tests/test_line.py && python3 tests/test_clips.py --built && python3 tests/test_emoji.py --built && python3 tests/test_frame.py && python3 tests/test_motion.py && python3 tests/test_flow.py && python3 tests/test_tiles.py && python3 tests/test_idle.py"}
+          - {name: space, run: "TEXTLOG=1 tools/build_sim.sh > /dev/null && python3 tests/test_space.py"}
+          - {name: lattice, run: "python3 tests/test_lattice.py && TEXTLOG=1 tools/build_sim.sh > /dev/null && python3 tests/test_edit_layout.py && python3 tests/test_ground.py"}
+          - {name: controls, run: "tools/build_sim.sh > /dev/null && python3 tests/test_controls.py && python3 tests/test_tips.py && python3 tests/test_contrast.py && python3 tests/test_centre.py"}
           - {name: windows, run: "python3 tests/test_windows.py && python3 tests/test_tabs.py --built && sh tests/test_shell.sh && python3 tests/test_agent_model.py"}
+          - {name: modes, run: "python3 tests/test_modes.py && python3 tests/test_projects.py && python3 tests/test_neogames.py --built && python3 tests/test_tablet.py --built"}
+          - {name: modes-os, run: "python3 tests/test_os_projects.py && python3 tests/test_os_neogames.py --built"}
+          - {name: tablet-os, run: "python3 tests/test_os_tablet.py"}
+          - {name: neomedia-os, run: "sudo apt-get install -y -q ffmpeg exfatprogs > /dev/null && python3 tests/test_os_neomedia.py"}
           - {name: desktop, run: "python3 tests/test_os_agents.py && python3 tests/test_alive_os.py --built && python3 tests/test_sounds.py"}
           - {name: iso, run: "python3 tests/test_iso.py"}
           - {name: uefi, run: "python3 tests/test_iso.py --uefi"}
-          - {name: neboot, run: "python3 tests/test_neboot.py && python3 tests/test_boot_motion.py && python3 tests/test_clock.py"}
+          - {name: neboot, run: "python3 tests/test_neboot.py && python3 tests/test_boot_motion.py && python3 tests/test_clock.py && python3 tests/test_pointer.py --built"}
           - {name: real-pc, run: "tools/build-iso.sh > /dev/null && python3 tests/test_realpc.py build/neos.iso && python3 tests/test_realpc.py --log build/neos.iso"}
           - {name: install, run: "tools/build-iso.sh > /dev/null && python3 tests/test_install.py nvme --uefi && python3 tests/test_install.py ahci --iso"}
           - {name: signed, run: "tools/build-iso.sh > /dev/null && python3 tests/test_signed.py"}
@@ -86,7 +92,7 @@ jobs:
           # USB drives: pulled out and put back while written, installed on from a stick and started from, and an update taken from one
           - {name: usb-drives, run: "tools/build.sh && python3 tests/test_usbdrive.py && tools/build-iso.sh > /dev/null && python3 tests/test_install.py usb --stick && python3 tests/test_update.py --usb"}
           # files into folders: who belongs together, the preview and its Undo, then the drive of the booted system
-          - {name: organise, run: "python3 tests/test_menus.py && python3 tests/test_change.py && python3 tests/test_organise.py && python3 tests/test_sorting.py && python3 tests/test_sorting.py --many && python3 tests/test_os_sorting.py && python3 tests/test_os_change.py --built"}
+          - {name: organise, run: "python3 tests/test_menus.py && python3 tests/test_change.py && python3 tests/test_organise.py && python3 tests/test_sorting.py && python3 tests/test_sorting.py --many && python3 tests/test_os_sorting.py && python3 tests/test_os_change.py --built && python3 tests/test_os_rest.py --built && python3 tests/test_os_clips.py --built"}
           # several files at once and .zip files: against zlib and zipfile, in the simulator and in the booted system
           - {name: files, run: "python3 tests/test_zip.py && python3 tests/test_carry.py && python3 tests/test_os_files.py"}
           # the search inside files: against Python and against documents other programs made, then in the booted system
@@ -108,8 +114,8 @@ jobs:
           - {name: browser-scripts, run: "python3 tests/test_browser.py 5 && python3 tests/test_page.py --built && python3 tests/test_browserbar.py && python3 tests/test_forms.py --built && python3 tests/test_av.py --built"}
           # what has no place in an image yet and runs on the build machine alone: the browser's page engine (HTML, CSS, layout, drawing, JavaScript),
           # its pictures (GIF, WebP, SVG) and the decoders for sound files, which are held against ffmpeg
-          - {name: engines, run: "sudo apt-get install -y -q ffmpeg > /dev/null && python3 tests/test_winmath.py && python3 tests/test_web.py && python3 tests/test_js.py && python3 tests/test_keep.py && python3 tests/test_gz.py && python3 tests/test_picx.py && python3 tests/test_svg.py && python3 tests/test_sound_files.py && python3 tests/test_film_files.py && python3 tests/test_h264.py"}
-          - {name: media, run: "sudo apt-get install -y -q ffmpeg > /dev/null && tools/build.sh && python3 tests/test_pcm.py && tools/build_sim.sh && python3 tests/test_media_apps.py && python3 tests/test_media_image.py"}
+          - {name: engines, run: "sudo apt-get install -y -q ffmpeg > /dev/null && python3 tests/test_winmath.py && python3 tests/test_web.py && python3 tests/test_js.py && python3 tests/test_keep.py && python3 tests/test_gz.py && python3 tests/test_picx.py && python3 tests/test_svg.py && python3 tests/test_sound_files.py && python3 tests/test_media_names.py && python3 tests/test_media_tags.py && python3 tests/test_media_subs.py && python3 tests/test_media_library.py && python3 tests/test_film_files.py && python3 tests/test_h264.py"}
+          - {name: media, run: "sudo apt-get install -y -q ffmpeg > /dev/null && tools/build.sh && python3 tests/test_pcm.py && tools/build_sim.sh && python3 tests/test_media_apps.py && python3 tests/test_neomedia.py --built && python3 tests/test_media_image.py"}
     name: ${{ matrix.name }}
     defaults:
       run:

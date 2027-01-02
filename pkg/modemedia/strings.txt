@@ -1,0 +1,126 @@
+MDM_NAME|NeoMedia
+MDM_T0|Home
+MDM_T1|Films
+MDM_T2|Shows
+MDM_T3|Music
+MDM_T4|Settings
+MDM_SEARCH|Search
+MDM_CARRY|Carry on watching
+MDM_START|Start with one of these
+MDM_LISTEN|Listen again
+MDM_HEAR|Your music
+MDM_GOON|Carry on
+MDM_PLAY|Play
+MDM_FRESH|Play from the start
+MDM_FROM|Carry on from
+MDM_PLAYEP|Play episode
+MDM_CARRYEP|Carry on with episode
+MDM_WANT|Watch later
+MDM_WANTED|In watch later
+MDM_SEEN|Mark as watched
+MDM_UNSEEN|Mark as not watched
+MDM_STRAIGHT|Go straight to
+MDM_CHAPTER|Chapter
+MDM_CHAPTERS|Chapters
+MDM_F0|All
+MDM_F1|Not watched
+MDM_F2|Your own videos
+MDM_F3|Watch later
+MDM_M0|Albums
+MDM_M1|Songs
+MDM_M2|Artists
+MDM_M3|Loved
+MDM_M4|Recordings
+MDM_ANYHOW|Shuffle
+MDM_NONE|No films or music here yet
+MDM_NONE2|Put them into Videos and Music, or choose other folders.
+MDM_NOFILM|No films here yet
+MDM_NOFILM2|Put a film into Videos, or choose another folder.
+MDM_NOFILT|Nothing fits here
+MDM_NOFILT2|All shows every film on this PC.
+MDM_NOSHOW|No shows here yet
+MDM_NOSHOW2|Episodes named like "Harbour Lights S01E02.mp4" find their show by themselves.
+MDM_NOSONG|No music here yet
+MDM_NOSONG2|Put songs into Music, or choose another folder.
+MDM_NOLOVE|No loved songs yet
+MDM_NOLOVE2|Press X on a song and it stands here.
+MDM_NOREC|No recordings here yet
+MDM_NOREC2|What Recorder keeps in Music stands here.
+MDM_AGAIN|Look again
+MDM_FOLDERS|Choose folders
+MDM_LOOKING|Looking through your folders
+MDM_NOPLAY|That file could not be played
+MDM_NOTHING|Nothing plays. Pick a song in Music.
+MDM_UPNEXT|Up next
+MDM_LOOKFOR|Type the name of a film, a show, a song or an artist.
+MDM_NOHIT|Nothing on this PC has those letters.
+MDM_KFILM|Film
+MDM_KSHOW|Show
+MDM_KOWN|Own video
+MDM_KSONG|Song
+MDM_KREC|Recording
+MDM_SECS|s
+MDM_MIN|min
+MDM_HOUR|h
+MDM_LEFT|left
+MDM_EPISODE|Episode
+MDM_EPLOW|episode
+MDM_SERIES|Series
+MDM_EXTRA|Extras
+MDM_SERIES1|series
+MDM_SERIESN|series
+MDM_EPI1|episode
+MDM_EPIN|episodes
+MDM_ISSEEN|watched
+MDM_ISSEEN1|Watched
+MDM_SONG1|song
+MDM_SONGN|songs
+MDM_4K|4K
+MDM_FULLHD|Full HD
+MDM_HD|HD
+MDM_SILENT|No sound
+MDM_WORDS|Subtitles
+MDM_ENDS|Ends at
+MDM_NEXTIN|Next episode in
+MDM_PLAYNOW|Play now
+MDM_STOP|Stop here
+MDM_QSUB|Subtitles
+MDM_QSLEEP|Sleep timer
+MDM_NONEHERE|None for this film
+MDM_OFF|Off
+MDM_ON|On
+MDM_ATEND|When this ends
+MDM_S15|15 minutes
+MDM_S30|30 minutes
+MDM_S60|1 hour
+MDM_WHERE|Folders to look in
+MDM_WHERE2|Films, shows and songs in these folders, and in the folders inside them, stand in your library.
+MDM_SSUB|Subtitles
+MDM_SSUB2|Shown when a .srt or .vtt file with the film's name lies beside it.
+MDM_SLOOK|Look
+MDM_SLOOK2|A dark room, or light and dark as on your desktop.
+MDM_L0|Always dark
+MDM_L1|As the desktop
+MDM_SKEPT|How far you watched
+MDM_SKEPT2|Kept on this PC only, as plain text in Documents, Media. You can read and change it.
+MDM_OPENIT|Open the list
+MDM_SSYS|Sound and screen
+MDM_SSYS2|Loudness, speakers and the screen are in the system's Settings.
+MDM_OPENSET|Open Settings
+MDM_HK0|Enter
+MDM_HK1|Space
+MDM_HS1|Shift + Enter
+MDM_HK2|Esc
+MDM_HK3|A to Z
+MDM_HP0|A
+MDM_HP1|X
+MDM_HP2|B
+MDM_HP3|Y
+MDM_H0|Play
+MDM_H1|More about it
+MDM_H2|Choose
+MDM_H3|Love this song
+MDM_H4|Open
+MDM_H5|Back
+MDM_H6|Search
+MDM_H7|Watched or not

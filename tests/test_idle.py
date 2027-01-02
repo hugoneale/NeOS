@@ -28,14 +28,18 @@ def app(name): s = Sc(); s.key(255, 0, 14).typ(name, 1); s.c.append('K 13 0'); r
 s = Sc(); s.c.append('J 14 3000'); s.app('files').t(10)          # a copy slow enough to leave a message
 for i in range(3): s.key(203, 0, 2)
 COPY = s.key(99, 4, 2).key(118, 4, 0).c
-DOCK, FILES, VOL, MUTE = (480, 1010, 1440, 1072), (985, 1042), (1559, 34), (1680, 189)
-KNOB = (1657, 176, 1703, 202)
+DOCK, FILES = (480, 1010, 1440, 1072), (985, 1042)
+# the volume (340) and the bell (320) in the top bar: how far left they stand depends on how long the date is
+BAR = {int(l[:5]) & 4095: int(l.split()[1]) for l in subprocess.run(['build/neos-sim'], input=ASSETS + ('\n'.join(shot.login() + ['T', 'R'] * 20 + ['L']) + '\n').encode(),
+       capture_output=True).stderr.decode().split('\n') if len(l) == 25 and int(l.split()[2]) == 14}
+VOL, MUTE = (BAR[340] + 20, 34), (BAR[340] + 129, 189)
+KNOB, BELL = (BAR[340] + 106, 176, BAR[340] + 152, 202), (BAR[320] + 8, 24, BAR[320] + 19, 45)
 jobs = {
     'menu': (['X 1500 700'] + S(8), (1500, 700, 1740, 960)),
     'switch': (['Y 21 1'] + W(4) + click(*VOL) + W(20) + S(1) + click(*MUTE) + ['M 1450 220'] + S(14), KNOB),
     'dock': (['M 900 600'] + S(1) + app('calculator') + S(14) + W(20) + S(1), DOCK),
     'hop': (click(*FILES) + S(22), (975, 1000, 976, 1035)),
-    'bell': (COPY + W(60) + S(110), (1587, 24, 1598, 45)),
+    'bell': (COPY + W(60) + S(110), BELL),
     'wave': (W(450) + S(150), (960, 1010, 1260, 1066)),
 }
 with cf.ThreadPoolExecutor(4) as e:

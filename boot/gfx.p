@@ -41,12 +41,252 @@ endfn
 
 ; a font holds GLYPH_N letters (tools/mkassets.py). A byte past them, from a file that is no plain text, is drawn as "?":
 ; its place in the table would hold another table's bytes, and a size and place read from there can be anywhere in memory
-const GLYPH_N 144
 fn glyph_ok code:i64 -> i64
   if uge code GLYPH_N
     ret 63
   end
   ret code
+endfn
+
+; Text is UTF-8, and NeOS's own words also have 16 signs in one byte each, 128 to 143 (apps/gentexts.py), which begin no letter of UTF-8.
+; The place of letter number u in a font: 0 to GLYPH_N - 1; GLYPH_EMO + its place on the keyboard for an emoji; GLYPH_NONE for what only
+; changes the letter before it (the colour of a hand, a joiner) and takes no room
+const GLYPH_EMO 65536
+const GLYPH_NONE 131072
+fn letter_of u:i64 -> i64
+  if ult u 128
+    ret u
+  end
+  k = sub u 0xa0
+  if ult k 224
+    k = add k 144
+    ret k
+  end
+  a = static ASSETS
+  if ult u 0x2b00
+    q = shr A_LET 2
+    for i 0 LET_N
+      p = add q i
+      v = ld32 a p
+      if eq v u
+        k = add i 368
+        ret k
+      end
+    end
+  end
+  if eq u 0x200d
+    ret GLYPH_NONE
+  end
+  k = sub u 0xfe00
+  if ult k 16
+    ret GLYPH_NONE
+  end
+  k = sub u 0x1f3fb
+  if ult k 5
+    ret GLYPH_NONE
+  end
+  lo = 0
+  hi = EMO_N
+  q = shr A_EMO 2
+  while lt lo hi
+    m = add lo hi
+    m = shr m 1
+    p = shl m 1
+    p = add p q
+    v = ld32 a p
+    if eq v u
+      p = add p 1
+      v = ld32 a p
+      v = add v GLYPH_EMO
+      ret v
+    end
+    if ult v u
+      lo = add m 1
+    else
+      hi = m
+    end
+  end
+  ret 63
+endfn
+; the letter at byte i of s: its place in a font | how many bytes it takes << 32
+fn letter_at s:buf i:i64 -> i64
+  c = ld8 s i
+  one = shl 1 32
+  if ult c 0xc2
+    k = call glyph_ok c
+    if uge c 144
+      k = 63
+    end
+    k = or k one
+    ret k
+  end
+  m = 1
+  u = and c 31
+  if uge c 0xe0
+    m = 2
+    u = and c 15
+  end
+  if uge c 0xf0
+    m = 3
+    u = and c 7
+  end
+  bad = 63
+  bad = or bad one
+  if uge c 0xf5
+    ret bad
+  end
+  n = len s
+  e = add i m
+  if ge e n
+    ret bad
+  end
+  for j 0 m
+    p = add i j
+    p = add p 1
+    d = ld8 s p
+    t = and d 0xc0
+    if ne t 0x80
+      ret bad
+    end
+    d = and d 63
+    u = shl u 6
+    u = or u d
+  end
+  k = call letter_of u
+  m = add m 1
+  m = shl m 32
+  k = or k m
+  ret k
+endfn
+
+; how large an emoji stands between the letters of this font: 20 or 28 pixels
+fn emo_size fnt:i64 -> i64
+  a = static ASSETS
+  q = add fnt 1152
+  q = shr q 1
+  q = add q 3
+  h = ld16 a q
+  if gt h 14
+    ret 28
+  end
+  ret 20
+endfn
+; emoji i as a picture of z by z pixels like the others of the pack: where. The pack holds 16 colours and half a byte a pixel
+; EMOS: the place in the room behind the pack + 1, for each emoji in both sizes; EMOSN how many places are taken
+static EMOS 8192
+static EMOSN 8
+fn emo_pic i:i64 z:i64 -> i64
+  a = static ASSETS
+  m = static EMOS
+  c = static EMOSN
+  k = shl i 1
+  src = mul i 264
+  src = add src A_EMO20
+  if eq z 28
+    k = add k 1
+    src = mul i 456
+    src = add src A_EMO28
+  end
+  v = ld16 m k
+  if ne v 0
+    v = sub v 1
+    v = mul v 3136
+    v = add v A_EMOC
+    ret v
+  end
+  n = ld64 c 0
+  if ge n EMO_SLOTS
+    ; all taken: begin again. A graphics card forgets the pictures it was sent with the next frame
+    for j 0 1024
+      st64 m j 0
+    end
+    n = 0
+    call gq_set 11 1
+  end
+  st64 c 0 n
+  v = add n 1
+  st64 c 0 v
+  st16 m k v
+  at = mul n 3136
+  at = add at A_EMOC
+  d = shr at 2
+  pal = shr src 2
+  px = add src 64
+  e = mul z z
+  e = shr e 1
+  for j 0 e
+    p = add px j
+    b = ld8 a p
+    o = and b 15
+    o = add o pal
+    w = ld32 a o
+    st32 a d w
+    d = add d 1
+    o = shr b 4
+    o = add o pal
+    w = ld32 a o
+    st32 a d w
+    d = add d 1
+  end
+  ret at
+endfn
+; an emoji takes its own width and a little air; between letters that are all of one width, that of two of them
+fn emo_adv fnt:i64 -> i64
+  if eq fnt F_MONO
+    w = call glyph_adv fnt 48
+    w = shl w 1
+    ret w
+  end
+  if eq fnt F_MONO2
+    w = call glyph_adv fnt 48
+    w = shl w 1
+    ret w
+  end
+  z = call emo_size fnt
+  z = add z 2
+  z = shl z 2
+  ret z
+endfn
+; what stands at place g, its baseline at y; returns the advance in quarter pixels
+fn letter fnt:i64 g:i64 x:i64 y:i64 col:i64 -> i64
+  if ult g GLYPH_EMO
+    adv = call glyph fnt g x y col
+    ret adv
+  end
+  if uge g GLYPH_NONE
+    ret 0
+  end
+  i = sub g GLYPH_EMO
+  z = call emo_size fnt
+  p = call emo_pic i z
+  adv = call emo_adv fnt
+  ; in the middle of its room, and of the height of a capital letter
+  a = static ASSETS
+  q = add fnt 1152
+  q = shr q 1
+  q = add q 3
+  h = ld16 a q
+  h = add h z
+  h = add h 1
+  h = shr h 1
+  y = sub y h
+  w = shr adv 2
+  w = sub w z
+  w = sar w 1
+  x = add x w
+  call img p x y z z 256
+  ret adv
+endfn
+fn letter_adv fnt:i64 g:i64 -> i64
+  if ult g GLYPH_EMO
+    adv = call glyph_adv fnt g
+    ret adv
+  end
+  if uge g GLYPH_NONE
+    ret 0
+  end
+  adv = call emo_adv fnt
+  ret adv
 endfn
 
 fn glyph fnt:i64 code:i64 x:i64 y:i64 col:i64 -> i64
@@ -124,10 +364,14 @@ endfn
 fn tbuf fnt:i64 x:i64 y:i64 s:buf col:i64 -> i64
   n = len s
   x4 = shl x 2
-  for i 0 n
-    c = ld8 s i
+  i = 0
+  while lt i n
+    r = call letter_at s i
+    g = and r 0xffffffff
+    r = shr r 32
+    i = add i r
     xx = shr x4 2
-    adv = call glyph fnt c xx y col
+    adv = call letter fnt g xx y col
     x4 = add x4 adv
   end
   w = shr x4 2
@@ -138,9 +382,13 @@ endfn
 fn tbuf_w fnt:i64 s:buf -> i64
   n = len s
   x4 = 0
-  for i 0 n
-    c = ld8 s i
-    adv = call glyph_adv fnt c
+  i = 0
+  while lt i n
+    r = call letter_at s i
+    g = and r 0xffffffff
+    r = shr r 32
+    i = add i r
+    adv = call letter_adv fnt g
     x4 = add x4 adv
   end
   w = shr x4 2

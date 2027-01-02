@@ -1,4 +1,5 @@
 sdk.p
+line.p
 vfs.p
 sheet.p
 look.p
@@ -16,6 +17,10 @@ pic.p
 viewer.p
 pngz.p
 game.p
+../shell/gameart.p
+../shell/mode.p
+../shell/modegame.p
+../shell/tablet.p
 picw.p
 ../shell/shot.p
 ../shell/wallpic.p

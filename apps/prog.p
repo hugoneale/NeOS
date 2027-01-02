@@ -46,6 +46,7 @@ const UL_PIC 17
 const UL_FICON 18
 const UL_FACE 19
 const UL_GRAD 20
+const UL_ART 25
 const UL_CURVE 21
 const UL_ICRING 22
 const UL_AGENT 23
@@ -387,6 +388,14 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
   lef = 1
   rig = w - 1
   bot = h - 1
+  ; the shell of a mode has no title bar: all of the screen is its own (shell/mode.p)
+  top = TITLEH
+  if mds_of(wget(win, W_APP)) != 0
+    top = 0
+    lef = 0
+    rig = w
+    bot = h
+  end
   ; the shell's table of clickable places is shared: one window takes 200 at most
   hits = 0
   while i + 5 <= n
@@ -471,9 +480,9 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
           ew -= lef - ex
           ex = lef
         end
-        if ey < TITLEH
-          eh -= TITLEH - ey
-          ey = TITLEH
+        if ey < top
+          eh -= top - ey
+          ey = top
         end
         ew = imin(ew, rig - ex)
         eh = imin(eh, bot - ey)
@@ -487,7 +496,7 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
         if ex < lef
           ok = 0
         end
-        if ey < TITLEH
+        if ey < top
           ok = 0
         end
         if ex >= rig
@@ -596,7 +605,7 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
         eh = imin(eh, bot - ey)
         ux_slider((win << 12) | imin(ax & 1023, 998), x + ex, y + ey, ew, eh)
       end
-      ; a piece of one of its own pictures: ax is slot | zoom << 8, c the slot's pixel at the corner of the box before the cut
+      ; a piece of one of its own pictures: ax is slot | zoom << 8 | radius << 18 | smooth << 25, c the slot's pixel at the corner of the box before the cut
       if what == UL_PIX
         ps = ax & 255
         if ps != 0
@@ -606,7 +615,7 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
               eh = imin(eh, bot - ey)
               if ew > 0
                 if eh > 0
-                  pix_paint(ax & 0x3ffff, x + bx0, y + by0, ((x + ex) << 48) | ((y + ey) << 32) | (ew << 16) | eh, c)
+                  pix_paint(ax & 0x3ffffff, x + bx0, y + by0, ((x + ex) << 48) | ((y + ey) << 32) | (ew << 16) | eh, c)
                 end
               end
             end
@@ -687,6 +696,18 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
               if ey + eh <= bot
                 rd = imin((ax >> 16) & 255, imin(ew, eh) / 2)
                 grad(x + ex, y + ey, ew, eh, (rd << 16) | imin(ax & 511, 256), c & 0xffffffffffff)
+              end
+            end
+          end
+        end
+      end
+      ; the picture of a game that comes with NeOS (shell/gameart.p)
+      if what == UL_ART
+        if ew > 0
+          if eh > 0
+            if ex + ew <= rig
+              if ey + eh <= bot
+                art(ax & 31, x + ex, y + ey, (ew << 16) | eh, c & 0xffff)
               end
             end
           end

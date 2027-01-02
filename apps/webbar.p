@@ -435,31 +435,15 @@ fn bb_field x:i64 y:i64 w:i64
     end
     ret
   end
-  ; the end is what is being typed: when it is too long the start goes out of view
-  a = 0
   s = slice e 0 n
-  loop
-    a4_ = n - a
-    s = slice e a a4_
-    q = dtw(F_BODY, s)
-    oc_ = 0
-    if q <= fw - 10
-      oc_ = 1
-    end
-    if oc_ == 0
-      if a >= n
-        oc_ = 1
-      end
-    end
-    if oc_ != 0
-      break
-    end
-    a += wmax((q - fw + 10) / 12, 1)
-  end
+  q = dtw(F_BODY, s)
   if bg(B_FRESH) != 0
-    rrect(tx - 1, y + 7, q + 2, 22, pk(3, th_acc(), 60))
+    ; all of it is selected: the next letter takes its place
+    rrect(tx - 1, y + 7, wmin(q, fw) + 2, 22, pk(3, th_acc(), 60))
+    bb_dtf(F_BODY, tx, y + 8, s, fit(fw, th_ink()))
+  else
+    ln_draw(F_BODY, tx, y + 8, s, fit(fw, th_ink()))
   end
-  dt(F_BODY, tx, y + 8, s, th_ink())
   if bb(7) > 0
     if bb(1) == 0
       r = bb_auto()
@@ -475,9 +459,6 @@ fn bb_field x:i64 y:i64 w:i64
         end
       end
     end
-  end
-  if bg(B_FRESH) == 0
-    rrect(tx + q, y + 8, 2, 20, pk(1, th_acc(), 256))
   end
 endfn
 
@@ -647,7 +628,7 @@ fn bb_menu w:i64
   bb_row(342, y + 68, 92, AT_BR_NEWP, AT_BR_K3)
   sep(x + 14, y + 106, 288)
   y += 111
-  bb_row(343, y, 113, AT_BR_HIST, AT_BR_K4)
+  bb_row(343, y, 157, AT_BR_HIST, AT_BR_K4)
   bb_row(344, y + 34, 55, AT_BR_DOWN, AT_BR_K5)
   bb_row(345, y + 68, 87, AT_BR_MARKS, AT_BR_K6)
   bb_row(346, y + 102, 84, AT_BR_MBAR, 0)
@@ -663,7 +644,7 @@ fn bb_menu w:i64
   bb_row(350, y + 34, 34, AT_BR_SAVEP, AT_BR_K8)
   bb_row(351, y + 68, 76, AT_BR_VERT, 0)
   bb_switch(x + 262, y + 74, bb_vert(0 - 1))
-  bb_row(352, y + 102, 101, AT_BR_DEV, AT_BR_K9)
+  bb_row(352, y + 102, 145, AT_BR_DEV, AT_BR_K9)
   sep(x + 14, y + 140, 288)
   bb_row(353, y + 145, 4, AT_BR_SETT, 0)
 endfn
@@ -1106,7 +1087,7 @@ fn bb_list x:i64 w:i64
       s = slice t o a1_
       ic(95, x + 20, y + 12, 18, th_muted())
       bb_dtf(F_SMALL, x + 52, y + 11, s, fit(w - 230, th_ink()))
-      dkr(F_SMALL, x + w - 20, y + 11, AT_BR_TOTAB, th_acc_text())
+      dkr(F_SMALL, x + w - 20, y + 12, AT_BR_TOTAB, th_acc_text())
     end
     if kind == BK_LINE
       sf = r.u64[i * 4 + 2]
@@ -1277,7 +1258,7 @@ fn bb_star_key c:i64
   k = bb(10)
   o = (k - 1) * 256
   s = slice f o 256
-  bbs(10 + k, uw_edit(s, bb(10 + k), 120, c))
+  bbs(10 + k, ln_edit(s, bb(10 + k), 120, c))
 endfn
 
 ; ---------------------------------------------------------------- a folder of the bar, opened; or what had no room in it
@@ -1369,7 +1350,7 @@ fn bb_panel w:i64 h:i64
           if y + 36 < h
             if n < 44
               a = d.u64[g - 1] >> 16
-              ic(103 - shut * 17, x + 14, y + 10, 16, th_muted())
+              ic(147 - shut * 61, x + 14, y + 10, 16, th_muted())
               ic(1, x + 36, y + 9, 18, pu_ink(PU_AMBER))
               bb_txt(F_SMALL, x + 64, y + 8, (a << 20) | (a + (d.u64[g - 1] & 65535)), fit(sw - 90, th_ink()))
               hit(400 + n, x + 6, y, sw - 12, 36)

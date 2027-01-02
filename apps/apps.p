@@ -141,6 +141,8 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
 endfn
 
 fn apps_click win:i64 x:i64 y:i64
+  ln_mods(gget(G_CMODS))
+  ln_press(x, y)
   apps_hit(win, hit_at(win, x, y), x, y)
 endfn
 ; control hit of window win was pressed, by the pointer at x, y or from the menu of the right button
@@ -209,6 +211,10 @@ fn apps_drag win:i64 hit:i64 x:i64 y:i64
   tabs_own(win, wget(win, W_APP))
   if wget(win, W_APP) == A_IMG
     view_click(win, hit, x, y)
+    ret
+  end
+  if wget(win, W_APP) == A_TERM
+    term_click(win, hit, x, y)
     ret
   end
   r = pkg_click(win, hit, x, y, wget(win, W_APP))
@@ -303,6 +309,7 @@ endfn
 fn apps_key win:i64 c:i64 mods:i64
   a = wget(win, W_APP)
   cw_set(win)
+  ln_mods(mods)
   if ua_key(win, c, mods) != 0
     ret
   end
@@ -363,6 +370,10 @@ fn apps_tick
       a = wget(win, W_APP)
       if ua_get(win, UA_ST) != US_NONE
         ; a program fills this window and hears of time by itself (shell/usrwin.p): the app inside the desktop keeps out of it
+        a = 0 - 1
+      end
+      if mds_hush(win) != 0
+        ; the shell of a mode that is kept ready hears of nothing (shell/mode.p)
         a = 0 - 1
       end
       if a == A_FILES

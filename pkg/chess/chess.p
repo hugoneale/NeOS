@@ -1021,6 +1021,7 @@ fn chs_depth win:i64 -> i64
 endfn
 
 fn chs_tick win:i64
+  gm_beat(win, CHS_T0)
   t = as_get(win, CHS_THINK)
   if t == 0
     ret
@@ -1380,7 +1381,8 @@ fn chs_draw win:i64 x:i64 y:i64 w:i64 h:i64
   top = ty + 52
   pw = 234
   s = clamp(imin((y + h - top - 34) / 8, (w - pw - 84) / 8), 36, 96)
-  bx = x + 36
+  ; on a wide window the board and what is beside it stand in the middle
+  bx = x + 36 + imax(w - s * 8 - pw - 112, 0) / 2
   chs_board(win, bx, top, s)
   chs_panel(win, bx + s * 8 + 28, top, pw, s * 8)
 endfn
@@ -1433,22 +1435,22 @@ fn chs_key win:i64 c:i64 mods:i64
         cur = 52
         c = 0
       end
-      if c == 200
+      if c == 202
         if cur >= 8
           cur -= 8
         end
       end
-      if c == 201
+      if c == 203
         if cur < 56
           cur += 8
         end
       end
-      if c == 202
+      if c == 200
         if cur & 7 > 0
           cur -= 1
         end
       end
-      if c == 203
+      if c == 201
         if cur & 7 < 7
           cur += 1
         end

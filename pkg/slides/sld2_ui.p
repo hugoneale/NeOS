@@ -279,23 +279,7 @@ endfn
 ; ---------------------------------------------------------------- the keys
 ; a key for a one-line field of at most max letters: text in b, its length in cell k
 fn sld_field b:buf k:i64 c:i64 max:i64
-  n = sld_g(k)
-  if c == 8
-    if n > 0
-      sld_s(k, n - 1)
-    end
-    ret
-  end
-  if c >= 32
-    if c <= 126
-      if c != 47
-        if n < max
-          b[n] = c
-          sld_s(k, n + 1)
-        end
-      end
-    end
-  end
+  sld_s(k, ln_without(b, ln_edit(b, sld_g(k), max, c), 47))
 endfn
 
 ; do nx (see sld_after), asking first when there is work to lose
@@ -394,6 +378,11 @@ fn sld_block i:i64 f:i64
   o = i * SLD_REC + sld_foff(f)
   lh = size * 5 / 4
   car = sld_g(SLD_BCAR)
+  has = 0
+  if car >= 0
+    s = slice d o n
+    has = ln_has(s, n, car)
+  end
   dry = sld_g(SLD_BDRY)
   p = 0
   loop
@@ -446,7 +435,7 @@ fn sld_block i:i64 f:i64
           end
         end
         if m == 0
-          m = 1
+          m = imin(tt_next(fu, s, 0) >> 32, rem)
         end
       end
       s = slice d a m
@@ -457,6 +446,18 @@ fn sld_block i:i64 f:i64
       end
       y = sld_g(SLD_BY)
       if dry == 0
+        if has != 0
+          ; what is selected of this line
+          a0 = clamp(ln_lo() - p, 0, m)
+          z = clamp(ln_hi() - p, 0, m)
+          if z > a0
+            at = o + p
+            t = slice d at a0
+            x1 = tt_width(fu, size, t)
+            t = slice d at z
+            rrect(tx + x1, y + size / 6, tt_width(fu, size, t) - x1, size, pk(0, sld_g(SLD_BACC), 70))
+          end
+        end
         if m > 0
           tt_text(fu, size, (tx << 16) | (y + size), s, sld_g(SLD_BCOL))
         end
@@ -567,21 +568,21 @@ fn sld_render i:i64 x:i64 y:i64 w:i64 main:i64
   wide = w - sld_px(220)
   if lay == 0
     rrect(x, y + h - sld_px(28), w, sld_px(28), pk(0, SLD_TH(th + 3), 256))
-    sld_s(SLD_BFU, bold)
+    sld_s(SLD_BFU, bold | TT_U8)
     sld_pen((left << 32) | wide, y + sld_px(210), 84, 1, ct)
     sld_s(SLD_BSZ, imax(sld_px(sld_fit(i, 0, 84, sld_px(220))), 4))
     sld_part(i, 0, AT_SLD_H_TITLE)
-    sld_s(SLD_BFU, plain)
+    sld_s(SLD_BFU, plain | TT_U8)
     sld_pen((left << 32) | wide, sld_g(SLD_BY) + sld_px(26), 36, 1, cb)
     sld_part(i, 1, AT_SLD_H_SUB)
   end
   if lay == 1
     rrect(x + sld_px(70), y + sld_px(66), sld_px(12), sld_px(60), pk(0, SLD_TH(th + 3), 256))
-    sld_s(SLD_BFU, bold)
+    sld_s(SLD_BFU, bold | TT_U8)
     sld_pen((left << 32) | wide, y + sld_px(62), 54, 0, ct)
     sld_s(SLD_BSZ, imax(sld_px(sld_fit(i, 0, 54, sld_px(80))), 4))
     sld_part(i, 0, AT_SLD_H_TITLE)
-    sld_s(SLD_BFU, plain)
+    sld_s(SLD_BFU, plain | TT_U8)
     sld_s(SLD_BBUL, 1)
     sld_pen(((left + sld_px(40)) << 32) | (wide - sld_px(40)), y + sld_px(180), 36, 0, cb)
     sld_s(SLD_BSZ, imax(sld_px(sld_fit(i, 1, 36, h - sld_px(220))), 4))
@@ -590,19 +591,19 @@ fn sld_render i:i64 x:i64 y:i64 w:i64 main:i64
   end
   if lay == 2
     rrect(left, y + sld_px(250), sld_px(140), sld_px(12), pk(0, SLD_TH(th + 3), 256))
-    sld_s(SLD_BFU, bold)
+    sld_s(SLD_BFU, bold | TT_U8)
     sld_pen((left << 32) | wide, y + sld_px(290), 72, 0, ct)
     sld_s(SLD_BSZ, imax(sld_px(sld_fit(i, 0, 72, sld_px(200))), 4))
     sld_part(i, 0, AT_SLD_H_TITLE)
-    sld_s(SLD_BFU, plain)
+    sld_s(SLD_BFU, plain | TT_U8)
     sld_pen((left << 32) | wide, sld_g(SLD_BY) + sld_px(20), 32, 0, cb)
     sld_part(i, 1, AT_SLD_H_SUB)
   end
   if lay == 3
-    sld_s(SLD_BFU, bold)
+    sld_s(SLD_BFU, bold | TT_U8)
     sld_pen((left << 32) | wide, y + sld_px(56), 30, 0, SLD_TH(th + 3))
     sld_part(i, 0, AT_SLD_H_TITLE)
-    sld_s(SLD_BFU, plain)
+    sld_s(SLD_BFU, plain | TT_U8)
     sld_pen((left << 32) | wide, y + sld_px(150), 56, 1, ct)
     size = sld_fit(i, 1, 56, h - sld_px(240))
     bh = sld_measure(i, 1, size)
@@ -651,10 +652,10 @@ fn sld_tools x:i64 y:i64 w:i64
   tx += 96
   sld_tb(22, tx, y, 72, AT_SLD_DEL, 0)
   tx += 76
-  sld_tb(23, tx, y, 84, AT_SLD_UP, 0)
-  tx += 88
-  sld_tb(24, tx, y, 100, AT_SLD_DOWN, 0)
-  tx += 116
+  sld_tb(23, tx, y, 92, AT_SLD_UP, 0)
+  tx += 96
+  sld_tb(24, tx, y, 112, AT_SLD_DOWN, 0)
+  tx += 128
   segs(30, tx, y, (4 << 32) | 96, (AT_SLD_L0 << 8) | sld_layout(sld_g(SLD_CUR)))
   tx += 400
   sld_tb(25, tx, y, 150, AT_SLD_T0 + sld_g(SLD_THEME), 0)
@@ -769,7 +770,7 @@ fn sld_draw win:i64 x:i64 y:i64 w:i64 h:i64
     edged(sx, ny, sw, nh, 8)
   end
   sheet_clip(sx, ny, sw, nh)
-  sld_s(SLD_BFU, tt_pick(sld_g(SLD_FAM), 0))
+  sld_s(SLD_BFU, tt_pick(sld_g(SLD_FAM), 0) | TT_U8)
   sld_s(SLD_BSC, 1280)
   sld_s(SLD_BBUL, 0)
   sld_s(SLD_BACC, th_ink())
@@ -1029,6 +1030,42 @@ fn sld_line_end i:i64 f:i64 p:i64 -> i64
   ret p
 endfn
 
+; a key that is the text's (apps/line.p) for field f of slide i; the title is one line
+fn sld_type i:i64 f:i64 c:i64
+  d = static SLD_D
+  o = i * SLD_REC + sld_foff(f)
+  cap = sld_fmax(f)
+  s = slice d o cap
+  n = sld_flen(i, f)
+  if sld_changes(c) != 0
+    sld_mark_typing()
+  end
+  if f == 0
+    n = ln_edit(s, n, sld_fmax(f), c)
+  else
+    n = ln_area(s, n, sld_fmax(f), c)
+  end
+  d.u64[i * 256 + 1 + f] = n
+  sld_s(SLD_CAR, ln(1))
+endfn
+; 0 for a key that only moves the caret, selects or copies
+fn sld_changes c:i64 -> i64
+  if c >= 200
+    if c < 256
+      ret 0
+    end
+  end
+  if ln(0) & 4 != 0
+    if c == 97
+      ret 0
+    end
+    if c == 99
+      ret 0
+    end
+  end
+  ret 1
+endfn
+
 ; a key while a field of the slide takes them
 fn sld_key_field c:i64 mods:i64
   d = static SLD_D
@@ -1040,11 +1077,23 @@ fn sld_key_field c:i64 mods:i64
     sld_s(SLD_FOCUS, 0)
     ret
   end
-  if c == 200
-    car = imax(car - 1, 0)
+  cap = sld_fmax(f)
+  s = slice d o cap
+  n = sld_flen(i, f)
+  ln_join(s, n, car)
+  if c == 13
+    if f != 0
+      if ln_sel() != 0
+        sld_type(i, f, 8)
+        car = ln(1)
+      end
+    end
   end
-  if c == 201
-    car = imin(car + 1, sld_flen(i, f))
+  if c != 208
+    if ln_takes(c) != 0
+      sld_type(i, f, c)
+      ret
+    end
   end
   if c == 202
     ; to the start of the line, then to the end of the line before
@@ -1065,17 +1114,6 @@ fn sld_key_field c:i64 mods:i64
   end
   if c == 208
     car = sld_line_start(i, f, car)
-  end
-  if c == 8
-    if car > 0
-      sld_mark_typing()
-      sld_del(i, f, car - 1)
-      car -= 1
-    end
-  end
-  if c == 127
-    sld_mark_typing()
-    sld_del(i, f, car)
   end
   if c == 13
     if f == 0
@@ -1128,15 +1166,8 @@ fn sld_key_field c:i64 mods:i64
       end
     end
   end
-  if c >= 32
-    if c < 127
-      sld_mark_typing()
-      if sld_ins(i, f, car, c) != 0
-        car += 1
-      end
-    end
-  end
   sld_s(SLD_CAR, car)
+  ln_go(s, sld_flen(i, f), car)
 endfn
 
 fn sld_key_ctrl c:i64
@@ -1274,12 +1305,18 @@ fn sld_key2 c:i64 mods:i64
   end
   mode = sld_g(SLD_MODE)
   if mode != 0
-    if mods & 4 == 0
-      sld_key_over(mode, c)
-    end
+    sld_key_over(mode, c)
     ret
   end
   sld_s(SLD_MSG, 0)
+  if sld_g(SLD_FOCUS) != 0
+    if mods & 4 != 0
+      if ln_takes(c) != 0
+        sld_key_field(c, mods)
+        ret
+      end
+    end
+  end
   if mods & 4 != 0
     sld_key_ctrl(c)
     ret

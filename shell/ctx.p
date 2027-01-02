@@ -21,6 +21,13 @@ const CM_ROW 32
 const CM_GAP 9
 
 static CMT 1152       ; the menu that shows: how many, then for each entry its words, its deed, why not, its height before it
+static CMS 512        ; the list as it was handed over (as CTB), before the changes made by hand
+static CMX 32         ; 0 how wide, 1 how tall, 2 its surface for those changes
+; Lattice lays the entries out (cm_make). A change is for one menu: the desktop's, the dock's, an app's (LS_MENU + the part, LS_MENUA + the app), and
+; for the words of an entry, so it finds the entry wherever in the list it stands
+const LS_MENU 300
+const LS_MENUA 400
+const CM_RULE 0x900000   ; the key of a line between entries
 fn cm_n -> i64
   c = static CMT
   ret c.u64[0]
@@ -30,18 +37,114 @@ fn cm i:i64 k:i64 -> i64
   ret c.u64[1 + i * 4 + k]
 endfn
 fn cm_h -> i64
-  n = cm_n()
-  if n == 0
+  if cm_n() == 0
     ret 0
   end
-  ret cm(n - 1, 3) + CM_ROW + 16
+  c = static CMX
+  ret c.u64[1]
+endfn
+fn cm_w -> i64
+  c = static CMX
+  ret c.u64[0]
+endfn
+; the keys that do the same as deed d, as words in ATB: how many letters, 0 for none
+fn cm_cut d:i64 -> i64
+  if d >> 32 != CT_KEY
+    ret 0
+  end
+  if (d >> 8) & 255 != 4
+    ret 0
+  end
+  b = static ATB
+  m = atext(AT_CX_CTRL)
+  b[m] = (d & 255) - 32
+  ret m + 1
+endfn
+; lays the list out with its upper left corner at x, y; the entries in their order then stand in CMT
+fn cm_make x:i64 y:i64
+  b = static CMS
+  c = static CMT
+  q = static CMX
+  n = b.u64[0]
+  w = CM_W
+  for i 0 n
+    k = b.u64[1 + i * 3] & 0xfffff
+    r = lt_wide(F_BODY, k) + 64
+    m = cm_cut(b.u64[2 + i * 3])
+    if m != 0
+      t = static ATB
+      s = slice t 0 m
+      r += tbuf_w(F_SMALL, s) + 24
+    end
+    w = imax(w, r)
+  end
+  w = imin(w, gget(G_W) - 16)
+  ; hidden to the last one it would be no menu: then it is as it ships
+  j = 0
+  h = 8
+  for go 0 2
+    el_begin(0, 32)
+    r = el_open(EK_COL, 30)
+    el_pad(r, 0, 2, 0)
+    for i 0 n
+      k = b.u64[1 + i * 3]
+      if k >> 40 != 0
+        if i > 0
+          e = el_box(CM_RULE + i, 20, w, CM_GAP)
+          el_flag(e, EF_LOCK)
+        end
+      end
+      e = el_box(k & 0xfffff, 88, w, CM_ROW)
+      el(e, EC_TAG, i)
+      ; the ways to change it stay in it
+      if b.u64[2 + i * 3] >> 32 == CK_DO
+        m = b.u64[2 + i * 3] & 255
+        if m == 22
+          el_flag(e, EF_LOCK)
+        end
+        if m == 16
+          el_flag(e, EF_LOCK)
+        end
+      end
+    end
+    el_close()
+    lt_quick()
+    if go == 0
+      lt_solve(q.u64[2], x, y, w, 4000)
+    else
+      lt_solve(299, x, y, w, 4000)
+    end
+    ; in the order they stand in now; a line only between two entries
+    j = 0
+    h = 8
+    e = el_get(0, EC_KID)
+    while e >= 0
+      if el_get(e, EC_KEY) < CM_RULE
+        i = el_get(e, EC_TAG)
+        c.u64[1 + j * 4] = b.u64[1 + i * 3] & 0xffffffffff
+        c.u64[2 + j * 4] = b.u64[2 + i * 3]
+        c.u64[3 + j * 4] = b.u64[3 + i * 3]
+        c.u64[4 + j * 4] = el_get(e, EC_Y) - y - 8
+        j += 1
+      end
+      h += el_get(e, EC_H)
+      e = el_get(e, EC_NEXT)
+    end
+    if j != 0
+      break
+    end
+  end
+  c.u64[0] = j
+  q.u64[0] = w
+  q.u64[1] = h + 8
+  el(0, EC_H, h + 8)
 endfn
 
 ; take over the list that was made (apps/sdk.p, CTB) and show it at x, y for window id (0: the desktop itself).
 ; Empty: the window's own menu instead
 fn ctx_open id:i64 x:i64 y:i64
   b = static CTB
-  c = static CMT
+  q = static CMX
   n = b.u64[0]
   if n == 0
     if id == 0
@@ -50,22 +153,17 @@ fn ctx_open id:i64 x:i64 y:i64
     ctx_window(id)
   end
   chg_entry()
-  n = b.u64[0]
-  c.u64[0] = n
-  h = 0
-  for i 0 n
-    w = b.u64[1 + i * 3]
-    if w >> 40 != 0
-      if i > 0
-        h += CM_GAP
-      end
-    end
-    c.u64[1 + i * 4] = w & 0xffffffffff
-    c.u64[2 + i * 4] = b.u64[2 + i * 3]
-    c.u64[3 + i * 4] = b.u64[3 + i * 3]
-    c.u64[4 + i * 4] = h
-    h += CM_ROW
+  o = static CMS
+  for i 0 64
+    o.u64[i] = b.u64[i]
   end
+  q.u64[2] = LS_MENU + chg(8)
+  if chg(8) == PT_WIN + 1
+    if id != 0
+      q.u64[2] = LS_MENUA + wget(id, W_APP)
+    end
+  end
+  cm_make(0, 0)
   ov_close()
   ov_set(0, OV_MENU)
   ov_set(1, id)
@@ -73,9 +171,10 @@ fn ctx_open id:i64 x:i64 y:i64
   W = gget(G_W)
   H = gget(G_H)
   h = cm_h()
+  w = cm_w()
   ; beside the pointer; to its left or above it where the screen ends
-  if x + CM_W + 8 > W
-    x = x - CM_W
+  if x + w + 8 > W
+    x = x - w
   end
   if y + h + 8 > H
     y = y - h
@@ -85,11 +184,11 @@ fn ctx_open id:i64 x:i64 y:i64
   if id == 0
     ; a bar's menu stands clear of the bar
     if gget(G_START) == 0
-      lo = TOPH + 4
-      hi = H - taskband() - h - 2
+      lo = bar_foot() + 4
+      hi = dock_head() - h - 2
     end
   end
-  ov_set(4, clamp(x, 8, W - CM_W - 8))
+  ov_set(4, clamp(x, 8, W - w - 8))
   ov_set(5, clamp(y, lo, imax(hi, lo)))
   ov_set(2, 0 - 1)
   gset(G_MENU, 0)
@@ -329,11 +428,11 @@ fn ctx_right x:i64 y:i64
     ret
   end
   bar = 0
-  if y < TOPH
+  if y < bar_foot()
     bar = 1
     chg_aim(PT_TOP, 0)
   end
-  if y >= gget(G_H) - taskband()
+  if y >= dock_head()
     bar = 1
     chg_aim(PT_DOCK, 0)
   end
@@ -545,8 +644,8 @@ fn bar_show m:i64 w:i64
     ctx_power()
   end
   chg_aim(0 - 1, 0)
-  ctx_open(w, mx.u64[m], TOPH + 4)
-  ov_set(5, TOPH + 4)
+  ctx_open(w, mx.u64[m], bar_foot() + 4)
+  ov_set(5, bar_foot() + 4)
   ov_set(25, m + 1)
 endfn
 ; a tick in front of what is on
@@ -627,6 +726,9 @@ fn ctx_do i:i64 w:i64
   if i == 20
     tl_edit_set(2)
   end
+  if i == 22
+    lt_edit(1)
+  end
   if i == 21
     set_flip(S_NOTILES)
   end
@@ -676,21 +778,12 @@ fn ctx_winrun id:i64 i:i64
     wm_close(id)
   end
 endfn
-; what was copied, typed into the line that has the keys: every line of text can be pasted into, also one that knows no clipboard
+; what was copied goes into the line that has the keys
 fn ctx_paste id:i64
-  c = static CLIP
-  n = imin(clip_len(), 100)
-  for i 0 n
-    ch = c[i]
-    if ch >= 32
-      if ch < 127
-        if id != 0
-          apps_key(id, ch, 0)
-        else
-          shell_key(ch, 0)
-        end
-      end
-    end
+  if id != 0
+    apps_key(id, 118, 4)
+  else
+    shell_key(118, 4)
   end
 endfn
 fn menu_run i:i64
@@ -711,6 +804,10 @@ fn menu_run i:i64
     end
   end
   if k == CT_KEY
+    if id == 0
+      shell_key(a & 255, a >> 8)
+      ret
+    end
     apps_key(id, a & 255, a >> 8)
   end
   if k == CT_HIT
@@ -778,9 +875,14 @@ fn menu_draw
   end
   x = ov(4)
   y = ov(5)
+  if lt_on() != 0
+    ; while the layout is edited its entries move
+    cm_make(x, y)
+  end
   h = cm_h()
-  desk_panel(x, y, CM_W, h, 245)
-  ux_hit(UX_BLOCK, x, y, CM_W, h)
+  mw = cm_w()
+  desk_panel(x, y, mw, h, 245)
+  ux_hit(UX_BLOCK, x, y, mw, h)
   was = cw()
   cw_set(0)
   n = cm_n()
@@ -788,14 +890,14 @@ fn menu_draw
     iy = y + 8 + cm(i, 3)
     if i > 0
       if cm(i, 3) - cm(i - 1, 3) > CM_ROW
-        sep(x + 14, iy - 5, CM_W - 28)
+        sep(x + 14, iy - 5, mw - 28)
       end
     end
     w = cm(i, 0)
     no = cm(i, 2)
     if no == 0
       if i == ov(2)
-        rrect(x + 6, iy, CM_W - 12, CM_ROW, pk(8, th_ink(), 30))
+        rrect(x + 6, iy, mw - 12, CM_ROW, pk(8, th_ink(), 30))
       end
     end
     g = (w >> 20) & 255
@@ -808,25 +910,23 @@ fn menu_draw
     else
       dk(F_BODY, x + 46, iy + 6, k, th_ink())
     end
-    d = cm(i, 1)
-    if d >> 32 == CT_KEY
-      if (d >> 8) & 255 == 4
-        ; the keys that do the same
-        b = static ATB
-        m = atext(AT_CX_CTRL)
-        b[m] = (d & 255) - 32
-        m += 1
-        s = slice b 0 m
-        dsr(F_SMALL, x + CM_W - 18, iy + 7, s, th_muted())
-      end
+    m = cm_cut(cm(i, 1))
+    if m != 0
+      b = static ATB
+      s = slice b 0 m
+      dsr(F_SMALL, x + mw - 18, iy + 7, s, th_muted())
     end
     if no != 0
-      ux_off(x + 6, iy, CM_W - 12, CM_ROW, no)
+      ux_off(x + 6, iy, mw - 12, CM_ROW, no)
     else
-      ux_hit(UX_MI + i, x + 6, iy, CM_W - 12, CM_ROW)
+      ux_hit(UX_MI + i, x + 6, iy, mw - 12, CM_ROW)
     end
   end
   cw_set(was)
+  if lt_on() != 0
+    c = static CMX
+    lt_over(c.u64[2], 255)
+  end
 endfn
 fn menu_key c:i64
   if c == 27

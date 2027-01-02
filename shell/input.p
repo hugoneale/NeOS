@@ -138,6 +138,11 @@ fn taskbar_click i:i64
     call wm_restore id
     ret
   end
+  m = call tab_on
+  if ne m 0
+    call wm_raise id
+    ret
+  end
   if eq f id
     call wm_minimise id
   else
@@ -145,25 +150,6 @@ fn taskbar_click i:i64
   end
 endfn
 
-; ---------------------------------------------------------------- text entry into a static buffer
-; appends printable c, handles backspace; returns the new length
-fn edit_buf b:buf n:i64 c:i64 mx:i64 -> i64
-  if eq c 8
-    if gt n 0
-      n = sub n 1
-    end
-    ret n
-  end
-  if ge c 32
-    if le c 126
-      if lt n mx
-        st8 b n c
-        n = add n 1
-      end
-    end
-  end
-  ret n
-endfn
 
 fn do_enter_setup
   st = call gget G_STEP
@@ -304,13 +290,13 @@ fn key_setup c:i64
   if eq st 1
     nb = static NB
     n = call gget G_NAMELEN
-    n = call edit_buf nb n c 32
+    n = call ln_edit nb n 32 c
     call gset G_NAMELEN n
   end
   if eq st 2
     pb = static PB
     n = call gget G_PWLEN
-    n = call edit_buf pb n c 64
+    n = call ln_secret pb n 64 c
     call gset G_PWLEN n
   end
 endfn
@@ -330,7 +316,7 @@ fn key_login c:i64
   end
   pb = static PB
   n = call gget G_PWLEN
-  n = call edit_buf pb n c 64
+  n = call ln_secret pb n 64 c
   call gset G_PWLEN n
   call gset G_BAD 0
 endfn
@@ -372,11 +358,13 @@ fn key_start c:i64
       ret
     end
   end
-  if eq c 200
-    c = 202
-  end
-  if eq c 201
-    c = 203
+  if eq ql 0
+    if eq c 200
+      c = 202
+    end
+    if eq c 201
+      c = 203
+    end
   end
   if eq c 202
     m = sub 0 1
@@ -388,7 +376,7 @@ fn key_start c:i64
     ret
   end
   qb = static QB
-  n = call edit_buf qb ql c 100
+  n = call ln_edit qb ql 100 c
   if ne n ql
     call gset G_DSEL 0
     call gset G_DSTALE 1
@@ -574,6 +562,20 @@ fn key_super c:i64 mods:i64 -> i64
       ret 1
     end
   end
+  ; Super+B: bars that hide come and go
+  kb = or c 32
+  if eq kb 98
+    call bars_peek
+    ret 1
+  end
+  if eq c 118
+    call cl_toggle
+    ret 1
+  end
+  if eq c 46
+    call em_toggle
+    ret 1
+  end
   if eq c 116
     ; a panel that is open would lie over the new window and take what is typed for it
     call gset G_START 0
@@ -616,6 +618,10 @@ fn key_super c:i64 mods:i64 -> i64
 endfn
 
 fn key_desk c:i64 mods:i64
+  s = call tab_hear c mods
+  if ne s 0
+    ret
+  end
   s = call gget G_START
   f = call gget G_FOCUS
   if eq c K_SUPER
@@ -768,6 +774,7 @@ fn key_nudge kf:i64 c:i64 -> i64
 endfn
 
 fn shell_key c:i64 mods:i64
+  call ln_mods mods
   call tip_keyed
   call gset G_CMODS 0
   st = call cy_key c
@@ -797,6 +804,11 @@ fn shell_key c:i64 mods:i64
   end
   ; a game fills the screen: it gets the keys, but not the desktop's own (apps/game.p)
   used = call gf_key c mods
+  if ne used 0
+    ret
+  end
+  ; the switcher between the modes, and the shell of the mode in front (shell/mode.p)
+  used = call mds_key c mods
   if ne used 0
     ret
   end
@@ -836,6 +848,10 @@ fn shell_key c:i64 mods:i64
       ret
     end
     used = call ov_key c mods
+    if ne used 0
+      ret
+    end
+    used = call lt_key c mods
     if ne used 0
       ret
     end
@@ -965,7 +981,8 @@ fn snap_zone x:i64 y:i64 -> i64
   ; the outer fifths of the two sides are the corners
   fifth = call wa_h
   fifth = udiv fifth 5
-  ylo = add TOPH fifth
+  top = call toph
+  ylo = add top fifth
   yhi = call taskband
   yhi = sub H yhi
   yhi = sub yhi fifth
@@ -987,7 +1004,8 @@ fn snap_zone x:i64 y:i64 -> i64
     end
     ret 0x20c6
   end
-  if le y TOPH
+  top = call imax top 3
+  if le y top
     ret M_MAX
   end
   ret 0
@@ -1017,7 +1035,8 @@ fn snap_preview d:i64 x:i64 y:i64 -> i64
   if ne b 0
     bx = call bar_x
     dx = sub x bx
-    dy = sub y TOPH
+    top = call toph
+    dy = sub y top
     dy = sub dy 4
     h = call fly_at dx dy 1
     if ne h 0
@@ -1042,6 +1061,14 @@ fn shell_move x:i64 y:i64
   wx = call wall_x x
   wy = call wall_y y
   call lq_wake wx wy
+  k = call tab_move x
+  if ne k 0
+    ret
+  end
+  k = call lt_move x y
+  if ne k 0
+    ret
+  end
   ; a tab, or a window of tabs, in the hand (shell/tabhand.p)
   k = call ts_move x y
   if ne k 0
@@ -1103,8 +1130,9 @@ fn shell_move x:i64 y:i64
     oy = call gget G_DOY
     nx = sub x ox
     ny = sub y oy
-    if lt ny TOPH
-      ny = TOPH
+    top = call toph
+    if lt ny top
+      ny = top
     end
     call wset d W_X nx
     call wset d W_Y ny
@@ -1134,6 +1162,21 @@ fn shell_down x:i64 y:i64
   call ts_fend
   st = call gget G_STAGE
   if ne st ST_DESK
+    ret
+  end
+  ; a mode covers the desktop, or the list of modes is open: nothing of the desktop is held or dragged (shell/mode.p)
+  s = call mds_busy
+  if ne s 0
+    ret
+  end
+  ; the handle between two apps, and the keyboard on the screen (shell/tablet.p)
+  s = call tab_down key
+  if ne s 0
+    ret
+  end
+  ; while the layout is edited a press takes hold of an element (shell/latui.p)
+  s = call lt_down x y
+  if ne s 0
     ret
   end
   s = call gget G_START
@@ -1169,14 +1212,13 @@ fn shell_down x:i64 y:i64
     end
     ret
   end
-  H = call gget G_H
-  ty0 = call taskband
-  ty0 = sub H ty0
+  ty0 = call dock_head
   if ge y ty0
     ret
   end
   h = call wm_hit x y
-  if lt y TOPH
+  top = call bar_foot
+  if lt y top
     ; the free part of the top bar is the title bar of a window that fills the screen
     if ne key 0
       ret
@@ -1243,6 +1285,11 @@ fn shell_down x:i64 y:i64
       call wm_toggle_max id
       ret
     end
+    ; on the Tablet an app stays where it stands
+    m = call tab_on
+    if ne m 0
+      ret
+    end
     m = call wget id W_MODE
     if eq m M_NORMAL
       call wm_keep_rect id
@@ -1281,6 +1328,10 @@ fn shell_right x:i64 y:i64
   call gset G_MY y
   st = call gget G_STAGE
   if ne st ST_DESK
+    ret
+  end
+  s = call mds_busy
+  if ne s 0
     ret
   end
   call ctx_right x y
@@ -1369,6 +1420,15 @@ fn shell_click x:i64 y:i64 key:i64
   W = call gget G_W
   if ne st ST_DESK
     call welcome_click key
+    ret
+  end
+  ; the switcher between the modes takes its own presses, and in a mode every other one is the shell's (shell/mode.p)
+  used = call mds_click x y
+  if ne used 0
+    ret
+  end
+  used = call tab_click key
+  if ne used 0
     ret
   end
   id = and key 4095
@@ -1493,11 +1553,11 @@ fn shell_click x:i64 y:i64 key:i64
     end
     call gset G_START 0
   end
-  if lt y TOPH
+  top = call bar_foot
+  if lt y top
     ret
   end
-  ty0 = call taskband
-  ty0 = sub H ty0
+  ty0 = call dock_head
   if ge y ty0
     ret
   end
@@ -1556,6 +1616,18 @@ fn drop_snap d:i64 p:i64
 endfn
 
 fn shell_up x:i64 y:i64
+  c = call tab_up
+  if ne c 0
+    call gset G_PRESS 0
+    call gset G_BTN 0
+    ret
+  end
+  c = call lt_up x y
+  if ne c 0
+    call gset G_PRESS 0
+    call gset G_BTN 0
+    ret
+  end
   ; a tile that was held (shell/tiles.p)
   c = call tl_drop x y
   if ne c 0
@@ -1667,6 +1739,14 @@ fn shell_wheel n:i64
     ret
   end
   o = call ov 0
+  if eq o OV_CLIPS
+    call cl_wheel n
+    ret
+  end
+  if eq o OV_EMOJI
+    call em_wheel n
+    ret
+  end
   if ne o 0
     ret
   end
@@ -1674,6 +1754,21 @@ fn shell_wheel n:i64
   y = call gget G_MY
   h = call wm_hit x y
   w = shr h 8
+  ; in a mode the wheel is its shell's (shell/mode.p)
+  s = call mds_cur
+  if eq s 0
+    g = call tab_wheel n
+    if ne g 0
+      ret
+    end
+  end
+  if ne s 0
+    w = call mds_win s
+    g = call mgh_on
+    if ne g 0
+      w = g
+    end
+  end
   if eq w 0
     ret
   end
@@ -1700,6 +1795,7 @@ endfn
 fn shell_event kind:i64 a:i64 b:i64
   t = call tick_real
   call gset G_LASTIN t
+  call rs_touch kind
   call vega_note_event
   if ne kind 4
     gw = call gf_win
@@ -1752,6 +1848,7 @@ fn shell_tick
   call wm_clients
   call wm_reap
   call ts_tick
+  call tab_tick
   call vega_tick
   call vega_reflex_tick
   call agst_tick

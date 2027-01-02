@@ -153,7 +153,7 @@ case('the wheel rolls the list, and only the list', cmd(side(full()), 'M 260 400
 case('the arrow lists every tab; what is typed is searched, Enter shows it', files(A, B, D).click(1177, Y).t(4).typ('pic').key(13).t(4).look(), is_([A, B, D], fr=[B]))
 case('its rows are clicked, or walked with the arrows', files(A, B, D).click(1177, Y).t(4).click(1050, 154 + 56 + 18).t(4).look().click(1177, Y).t(4).key(203).key(203).key(13).t(4).look(), is_([A, B, D], fr=[A]), is_([A, B, D], fr=[D]))
 case('all windows of an app follow, those of other apps do not', cmd(files(A, B).key(110, CT, 16).app('settings').t(20), 'P 39 4').rest().look(), has('both of Files at the side, Settings not', lambda sn: [w[6][0][3] for w in sn] == [88, 88, 10]))
-case('the View menu has it', files(A, B).click(276, 34).t(5).look().key(202).key(202).key(13).rest().look(), has('on top', lambda sn: sn[0][6][0][3] == 10), has('at the side', lambda sn: rows(sn)[0][0] == 88))
+case('the View menu has it', files(A, B).click(310, 34).t(5).look().key(202).key(202).key(13).rest().look(), has('on top', lambda sn: sn[0][6][0][3] == 10), has('at the side', lambda sn: rows(sn)[0][0] == 88))
 PAGE = [l.split()[2] for l in open('build/setmap.p') if l.startswith('const SP_WINDOWS ')][0]
 case('Settings has the choice of every app', cmd(files(A, B).app('settings').t(16), 'o ' + PAGE).t(10).click(1243, 382).rest().look().click(1243, 486).rest().look(), has('Files at the side', lambda sn: [w[6][0][3] for w in sn] == [88, 10]), has('Settings too', lambda sn: [w[6][0][3] for w in sn] == [88, 88]))
 

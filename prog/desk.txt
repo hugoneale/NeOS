@@ -342,3 +342,10 @@ d_ts_took       ud_ts_took         -      w i<40             -> v
 d_ts_vert       ts_vert            -      w i                -> i
 d_ts_site       ts_site            -      w i<32 s           -> v
 d_win_more      ud_win_more        nw     w                  -> v
+# a shell of a mode (shell/mode.p) opened an app and goes to the desktop with it
+mds_leave       mds_leave          op                        -> v
+# NeoGames plays a game in the mode's place, and asks how many controllers there are and which games are open (shell/modegame.p)
+mds_play        mds_play           op     i<NAPPS               -> v
+mds_info        mds_info           op     i<400                 -> i
+# Media leaves the corner empty while a film plays and nobody touches anything (shell/mode.p)
+mds_bare        mds_bare           op     i<2                   -> v

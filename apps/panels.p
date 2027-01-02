@@ -107,7 +107,11 @@ fn pn_btns id:i64 x:i64 y:i64 w:i64
   if pn_is(wget(id, W_APP)) == 0
     ret
   end
-  bx = x + w - 23 - 138 - 14
+  pn_pin(id, x + w - 161, y)
+endfn
+; round cx
+fn pn_pin id:i64 cx:i64 y:i64
+  bx = cx - 14
   col = th_ink()
   if wm_ontop(id) != 0
     rrect(bx, y + 8, 28, 28, pk(8, th_acc(), 256))
@@ -486,7 +490,7 @@ fn hive_row i:i64 x:i64 y:i64 w:i64 h:i64
     col = th_acc_text()
   end
   dk(F_SMALL, x + w - 34 - sw, y + h / 2 - 10, st, col)
-  dk(F_SMALL, x + w - 22, y + h / 2 - 10, AT_PN_CHR, mut)
+  ic(86, x + w - 28, y + h / 2 - 8, 16, mut)
   n = text(T_AGD0 + i)
   tb = static TXT
   s = slice tb 0 n
@@ -709,7 +713,7 @@ fn hive_home win:i64 x:i64 y:i64 w:i64 h:i64
   end
   ; the line to VEGA, always at the bottom
   rrect(x + 1, foot, w - 2, 1, pk(0, th_line(), 256))
-  chat_line(win, bx, y + h - 58, bw)
+  chat_line(win, bx, y + h - 56, bw)
 endfn
 
 ; everything the agents did
@@ -719,7 +723,7 @@ fn hive_all win:i64 x:i64 y:i64 w:i64 h:i64
   bx = x + 20
   bw = w - 40
   yy = y + pn_lead(win) + 14
-  btn(8, bx, yy, 40, AT_PN_CHL)
+  btnv(8, bx, yy, 40, 85)
   dk(F_BTN, bx + 54, yy + 8, AT_HV_ALLT, ink)
   yy += 52
   foot = y + h - 44
@@ -754,7 +758,7 @@ fn hive_head win:i64 bx:i64 yy:i64 bw:i64 -> i64
     who = ch_who(f)
   end
   i = who - 1
-  btn(8, bx, yy + 5, 40, AT_PN_CHL)
+  btnv(8, bx, yy + 5, 40, 85)
   hive_face(i, bx + 52, yy, hive_hue(i))
   if i < 0
     r = utx(F_ROWT, F_ROWT_ASC, bx + 110, yy - 4, T_APP0 + A_VEGA, ink)
@@ -926,6 +930,15 @@ fn one_cpu -> i64
   ret 0
 endfn
 
+; "1 of 8": the desktop's kernel runs on the first processor only, the others wait to be started (kernel/smp.p)
+fn pb_used
+  pb_n(1)
+  if sys_get(SYS_CPUS) > 1
+    pb_k(AT_PN_OF)
+    pb_n(sys_get(SYS_CPUS))
+  end
+endfn
+
 ; one row of the overview: k 0 processor, 1 memory, 2 network, 3 drive. Returns its height
 fn res_row x:i64 y:i64 w:i64 k:i64 -> i64
   ink = th_ink()
@@ -946,7 +959,7 @@ fn res_row x:i64 y:i64 w:i64 k:i64 -> i64
       pb_k(AT_PN_GHZ)
       pb_k(AT_PN_DOT)
     end
-    pb_n(sys_get(SYS_CPUS))
+    pb_used()
     pb_k(AT_PN_CORES - one_cpu())
     pb_at(F_TINY, tx, y + 24, fit(w - 150, mut))
     pn_curve(gx, y, (108 << 16) | 40, 0, 100, PU_GREEN)
@@ -1162,8 +1175,10 @@ fn res_task i:i64 x:i64 y:i64 w:i64 sel:i64
   pb_new()
   if sys_get(SYS_OK) != 0
     if kind != TKK_AGENT
-      pb_d(tk_get(i, TK_CPU))
-      pb_k(AT_PN_PCTCPU)
+      if tk_get(i, TK_CPU) >= 0
+        pb_d(tk_get(i, TK_CPU))
+        pb_k(AT_PN_PCTCPU)
+      end
     end
   end
   if tk_get(i, TK_KIB) > 0
@@ -1210,7 +1225,7 @@ fn res_draw win:i64 x:i64 y:i64 w:i64 h:i64
   pb_k(k)
   if ok != 0
     pb_k(AT_PN_DOT)
-    pb_n(sys_get(SYS_CPUS))
+    pb_used()
     pb_k(AT_PN_ACTIVE - one_cpu())
     pb_mib(sys_get(SYS_RAMUSED))
     pb_k(AT_PN_SLASH)
@@ -1277,7 +1292,7 @@ fn res_draw win:i64 x:i64 y:i64 w:i64 h:i64
   rrect(bx, yy + 2, bw, 1, pk(0, th_line(), 256))
   yy += 18
   ; what runs
-  foot = y + h - 66
+  foot = y + h - 72
   n = tk_count()
   dk(F_BTN, bx, yy, AT_PN_TASKS, ink)
   yy += 32
@@ -1333,36 +1348,28 @@ fn res_draw win:i64 x:i64 y:i64 w:i64 h:i64
   if cnt > room
     ; more than fits: page through
     fw = bw - 100
-    btn(3, bx + bw - 92, foot + 14, 42, AT_PN_PREV)
-    btn(4, bx + bw - 42, foot + 14, 42, AT_PN_NEXT)
+    btn(3, bx + bw - 92, foot + 16, 42, AT_PN_PREV)
+    btn(4, bx + bw - 42, foot + 16, 42, AT_PN_NEXT)
   end
   ; the longer word gets the wider button
   half = (fw - 12) / 2 + 12
-  btn(2, bx, foot + 14, half, AT_PN_OPENTM)
+  btn(2, bx, foot + 16, half, AT_PN_OPENTM)
   k = AT_PN_QUITALL
   if as_get(win, PN_SURE) != 0
     k = AT_PN_QUITSURE
   end
-  btn(5, bx + half + 12, foot + 14, fw - half - 12, k)
+  btn(5, bx + half + 12, foot + 16, fw - half - 12, k)
 endfn
 
 fn res_key win:i64 c:i64
   t = static CHI
   n = as_get(win, CH_ILEN)
-  if c == 8
-    as_set(win, CH_ILEN, imax(n - 1, 0))
-  end
   if c == 27
-    as_set(win, CH_ILEN, 0)
+    n = 0
   end
-  if c >= 32
-    if c < 127
-      if n < 24
-        t[win * 256 + n] = c
-        as_set(win, CH_ILEN, n + 1)
-      end
-    end
-  end
+  o = win * 256
+  s = slice t o 256
+  as_set(win, CH_ILEN, ln_edit(s, n, 24, c))
   as_set(win, PN_SEL, 0)
   as_set(win, PN_TOP, 0)
 endfn
@@ -1441,9 +1448,9 @@ fn jepa_draw win:i64 x:i64 y:i64 w:i64 h:i64
   dk(F_TINY, bx + 14, yy + 10, AT_PN_SEES, mut)
   dk(F_ROWT, bx + 14, yy + 34, AT_PN_W0 + clamp(rfx_get(0), 0, 2), ink)
   if rfx_get(1) != 0
-    r = pn_chip(bx + bw - 130, yy + 26, AT_PN_ODD, PU_AMBER)
+    r = pn_chip(bx + bw - 14 - dkw(F_TINY, AT_PN_ODD) - 18, yy + 26, AT_PN_ODD, PU_AMBER)
   else
-    r = pn_chip(bx + bw - 130, yy + 26, AT_PN_USUAL, PU_GREEN)
+    r = pn_chip(bx + bw - 14 - dkw(F_TINY, AT_PN_USUAL) - 18, yy + 26, AT_PN_USUAL, PU_GREEN)
   end
   yy += 86
   ; how far the last forecast was off: the measure of how well it knows this computer
@@ -1617,11 +1624,11 @@ fn pers_draw win:i64 x:i64 y:i64 w:i64 h:i64
   for i 0 LK_LOOKS
     btn(50 + i, bx + (i % col) * (cwid + 12), yy + (i / col) * 44, cwid, AT_LK_NM0 + i * 2)
   end
-  btn(60, bx, y + h - 54, half, AT_PN_UNDO)
+  btn(60, bx, y + h - 56, half, AT_PN_UNDO)
   if lk_can_undo() == 0
-    ux_off(bx, y + h - 54, half, 36, T_W_UNDO)
+    ux_off(bx, y + h - 56, half, 36, T_W_UNDO)
   end
-  btn(61, bx + half + 12, y + h - 54, half, AT_PN_ALLSET)
+  btn(61, bx + half + 12, y + h - 56, half, AT_PN_ALLSET)
 endfn
 
 ; try one number: it goes back by itself unless it is kept (apps/look.p)
@@ -1943,7 +1950,7 @@ fn chat_wrap x:i64 y:i64 w:i64 a:i64 e:i64 col:i64 -> i64
       if c == 32
         sp = n
       end
-      m = n + 1
+      m = u8_on(b, e, a + n) - a
       s = slice b a m
       if dtw(F_BODY, s) > w
         if sp > 0
@@ -1951,11 +1958,11 @@ fn chat_wrap x:i64 y:i64 w:i64 a:i64 e:i64 col:i64 -> i64
         end
         break
       end
-      n += 1
+      n = m
     end
     if n == 0
       if b[a] != 10
-        n = 1
+        n = u8_on(b, e, a) - a
       end
     end
     if y >= 0
@@ -2120,11 +2127,11 @@ fn chat_empty win:i64 bx:i64 yy:i64 bw:i64 low:i64
   end
   for i 0 3
     by = cy + 166 + i * 50
-    lifted(bx + 20, by, bw - 40, 42, 10)
-    ic(6, bx + 34, by + 12, 18, hue_deep(PU_VIOLET))
-    dk(F_SMALL, bx + 64, by + 12, AT_PN_VSAY0 + i, ink)
-    hit(40 + i, bx + 20, by, bw - 40, 42)
-    cur_area(bx + 20, by, bw - 40, 42, CU_HAND)
+    lifted(bx, by, bw, 42, 10)
+    ic(6, bx + 14, by + 12, 18, hue_deep(PU_VIOLET))
+    dk(F_SMALL, bx + 44, by + 12, AT_PN_VSAY0 + i, ink)
+    hit(40 + i, bx, by, bw, 42)
+    cur_area(bx, by, bw, 42, CU_HAND)
   end
 endfn
 
@@ -2160,6 +2167,7 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
   end
   if mine > 0
+    tip_page(2)
     pb_new()
     if at > 0
       pb_n(at)
@@ -2169,11 +2177,11 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
       pb_k(AT_PN_CHNEW)
     end
     pb_at(F_SMALL, bx, yy + 9, fit(150, mut))
-    btn(3, bx + bw - 210, yy, 40, AT_PN_CHL)
+    btnv(3, bx + bw - 210, yy, 40, 85)
     if at <= 1
       ux_off(bx + bw - 210, yy, 40, 36, T_W_CHFIRST)
     end
-    btn(4, bx + bw - 164, yy, 40, AT_PN_CHR)
+    btnv(4, bx + bw - 164, yy, 40, 86)
     last = 0
     if at == mine
       last = 1
@@ -2190,7 +2198,7 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
     yy += 48
   end
-  iy = y + h - 58
+  iy = y + h - 56
   if agx_pending() != 0
     if who > 0
       v = hive_question(bx, iy - 150, bw)
@@ -2221,7 +2229,7 @@ fn chat_draw win:i64 x:i64 y:i64 w:i64 h:i64
   if n == 0
     chat_empty(win, bx, yy, bw, low)
   end
-  chat_line(win, bx, y + h - 58, bw)
+  chat_line(win, bx, y + h - 56, bw)
 endfn
 
 fn chat_send win:i64
@@ -2257,20 +2265,8 @@ fn chat_key win:i64 c:i64
   t = static CHI
   o = win * 256
   n = as_get(win, CH_ILEN)
-  if c == 8
-    if n > 0
-      as_set(win, CH_ILEN, n - 1)
-    end
-    ret
-  end
-  if c >= 32
-    if c < 127
-      if n < 200
-        t[o + n] = c
-        as_set(win, CH_ILEN, n + 1)
-      end
-    end
-  end
+  s = slice t o 256
+  as_set(win, CH_ILEN, ln_edit(s, n, 200, c))
 endfn
 
 ; the conversation d places from the one that is open, with the same partner
@@ -2472,7 +2468,7 @@ fn dev_one win:i64 r:i64 x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
   mut = th_muted()
   nb = static DVN
-  btn(30, x, y, 40, AT_PN_CHL)
+  btnv(30, x, y, 40, 85)
   n = dv_name(r, nb)
   s = slice nb 0 n
   dtf(F_BTN, x + 54, y + 1, s, fit(w - 60, ink))
@@ -2617,7 +2613,7 @@ fn dev_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dtf(F_BTN, bx + 54, yy + 9, s, fit(bw - 90, ink))
     dev_how(r)
     pb_at(F_TINY, bx + 54, yy + 34, fit(bw - 90, mut))
-    dk(F_BTN, bx + bw - 24, yy + 18, AT_PN_CHR, mut)
+    ic(86, bx + bw - 30, yy + 22, 16, mut)
     yy += 66
   end
   if nd == 0

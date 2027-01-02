@@ -572,7 +572,7 @@ fn mus_draw win:i64 x:i64 y:i64 w:i64 h:i64
     n += m
     if n != 0
       s = slice b 0 n
-      dtf(F_BODY, tx, yy + 34, s, fit(tw, mut))
+      dtf(F_BODY, tx, yy + 38, s, fit(tw, mut))
     end
     ; what kind of file, how many a second, how many channels
     fx = tx
@@ -597,7 +597,7 @@ fn mus_draw win:i64 x:i64 y:i64 w:i64 h:i64
     b2 = static ATB
     n = atext(k)
     s = slice b2 0 n
-    dtf(F_BODY, tx, yy + 34, s, fit(tw, mut))
+    dtf(F_BODY, tx, yy + 38, s, fit(tw, mut))
   end
   ; ---- where in the song
   sy = yy + 104

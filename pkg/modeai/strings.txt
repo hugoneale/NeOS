@@ -1,0 +1,96 @@
+MDA_NAME|Project
+MDA_ROOT|/home/neo/Projects
+MDA_ROOTN|Projects
+MDA_LIST|/home/neo/Projects/Folders.txt
+MDA_LISTN|Folders.txt
+MDA_TASKS|Tasks.txt
+MDA_ABOUT|About.txt
+MDA_NEWTXT|Note.txt
+MDA_HOME|Home
+MDA_AGENTS|Helpers on
+MDA_LEAVE|To the desktop
+MDA_TITLE|What shall we make?
+MDA_SAY|Say it in your own words
+MDA_PLANIT|Plan it
+MDA_K1|An app
+MDA_K2|A picture
+MDA_K3|A document
+MDA_K4|Fix something
+MDA_W1|app game program website page tool
+MDA_W2|picture photo drawing poster painting film video song music
+MDA_W3|document letter report story essay book recipe list speech
+MDA_W4|fix repair mend broken solve
+MDA_W5|make build create write draw me us a an the i we want to need please would like some
+MDA_PLAN1|Look:Draw how it should look;Choose the colours|Words:Write what it says|Build:Make the first version;Try it yourself;Let somebody else try it
+MDA_PLAN2|Ideas:Collect pictures you like;Sketch three ways|Making:Make the first version|Finish:Look at it again tomorrow;Save it for where it goes
+MDA_PLAN3|Notes:Write down what it must say|Draft:Write the first draft;Read it aloud|Finish:Check names and dates;Give it to somebody to read
+MDA_PLAN4|What is wrong:Write down what happens, and when|Tries:Try the simplest thing first|Check:See that it stays fixed
+MDA_YOURS|Your projects
+MDA_NONE|Nothing here yet. Say above what you would like to make, or start from a folder you have.
+MDA_FOLDER|Start from a folder
+MDA_FOLDER2|The files stay where they are.
+MDA_TODO1|task to do
+MDA_TODOS|tasks to do
+MDA_DONE|All done
+MDA_NOTASK|No tasks yet
+MDA_BR1|branch
+MDA_BRS|branches
+MDA_LEAF1|leaf
+MDA_LEAFS|leaves
+MDA_NOTE1|note
+MDA_NOTES1|notes
+MDA_TASK1|task
+MDA_TASKS1|tasks
+MDA_FILE1|file
+MDA_FILES1|files
+MDA_SHOW|Show
+MDA_S0|Everything
+MDA_S1|Notes
+MDA_S2|Tasks
+MDA_S3|Files
+MDA_BRANCH|Branches
+MDA_NEWBR|New branch
+MDA_BRNAME|Its name
+MDA_ADD|Add
+MDA_OPENF|Open the folder
+MDA_OFF|Take it off the list
+MDA_MORE1|folder is not shown
+MDA_MORES|folders are not shown
+MDA_PLANT|Plant
+MDA_BOARD|Board
+MDA_OLD|Oldest
+MDA_NEW|Newest
+MDA_GROW|Drag back to watch it grow
+MDA_BARE|No branches yet. Each folder in this project grows one.
+MDA_NEXT|Next for you
+MDA_NEXT0|Nothing to do. Write something below and press "Add as a task".
+MDA_HELP|The helpers
+MDA_HELP0|They are not in this build of NeOS.
+MDA_PAUSED|Paused
+MDA_ASK|Ask VEGA, or write down something to do
+MDA_ASKB|Ask
+MDA_ASTASK|Add as a task
+MDA_THINK|VEGA is answering
+MDA_KEEP|Keep as a note
+MDA_CLOSE|Close
+MDA_BUSY|VEGA is still answering something else. Try again in a moment.
+MDA_KEPT|Kept as a note.
+MDA_ADDED|Added.
+MDA_NOROOM|There is no room for that on the drive.
+MDA_WHOLE|Whole project
+MDA_LOOSE|In the project itself
+MDA_NNOTE|New note
+MDA_OPEN|Open
+MDA_NONOTE|No notes yet.
+MDA_NOTASKS|No tasks yet.
+MDA_NOFILE|No files yet. Put them into this folder and they show here.
+MDA_ADDTASK|Add a task
+MDA_ANDMORE|more
+MDA_TICK|Done
+MDA_UNTICK|Not done yet
+MDA_PICKT|Which folder?
+MDA_PICKS|It stays where it is, and nothing in it is changed.
+MDA_UP|One up
+MDA_USE|Use this folder
+MDA_CANCEL|Cancel
+MDA_NOSUB|There are no folders in here.

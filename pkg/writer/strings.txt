@@ -49,10 +49,8 @@ WRI_BB|B
 WRI_II|I
 WRI_UU|U
 WRI_SS|S
-WRI_MINUS|-
-WRI_PLUS|+
-WRI_OUT|< Indent
-WRI_IN|Indent >
+WRI_OUT|Indent
+WRI_IN|Indent
 WRI_SP0|1.0
 WRI_SP1|1.15
 WRI_SP2|1.5
@@ -76,6 +74,7 @@ WRI_CHANGED|changed
 WRI_M_SAVED|Saved.
 WRI_M_FULL|There is no room on the drive for this document.
 WRI_M_BIG|This file is too large for Writer.
+WRI_M_LETTER|Writer does not have this letter or emoji yet.
 WRI_M_LONG|Only the first part fits: Writer holds about thirty pages.
 WRI_M_EXISTS|A file with this name is there already. Save again to replace it.
 WRI_M_NAME|Give the document a name first.

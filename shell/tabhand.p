@@ -412,7 +412,7 @@ fn ts_hang d:i64
     gset(G_DOY, tbr_start(d) / 256 + b * td(TD_FRAC) / 256)
     ret
   end
-  gset(G_DOX, TS_LEFT + b * td(TD_FRAC) / 256)
+  gset(G_DOX, wt_left(d) + b * td(TD_FRAC) / 256)
   gset(G_DOY, 24)
 endfn
 ; a maximised or snapped window of tabs came off with its old size: the tabs stay under the pointer
@@ -485,7 +485,7 @@ fn ts_move x:i64 y:i64 -> i64
       tbr_seek(w)
       ret 1
     end
-    d = ts_tear(w, x - 60, imax(y - 24, TOPH))
+    d = ts_tear(w, x - 60, imax(y - 24, toph()))
     if d == 0
       ; fifteen windows are open already
       tbr_seek(w)
@@ -1227,11 +1227,11 @@ fn ts_bdraw
     ret
   end
   x = clamp(wget(w, W_X) + tgr(w, g, 8) / 256 - 8, 8, gget(G_W) - TBX_W - 8)
-  y = clamp(wget(w, W_Y) + TITLEH + 6, TOPH, gget(G_H) - TBX_H - 8)
+  y = clamp(wget(w, W_Y) + TITLEH + 6, toph(), gget(G_H) - TBX_H - 8)
   side = ts_side(w)
   if side != 0
     x = clamp(wget(w, W_X) + side + 8, 8, gget(G_W) - TBX_W - 8)
-    y = clamp(wget(w, W_Y) + tgr(w, g, 8) / 256, TOPH, gget(G_H) - TBX_H - 8)
+    y = clamp(wget(w, W_Y) + tgr(w, g, 8) / 256, toph(), gget(G_H) - TBX_H - 8)
   end
   raise(x, y, TBX_W, TBX_H, 14, 4)
   edged(x, y, TBX_W, TBX_H, 14)
@@ -1241,17 +1241,18 @@ fn ts_bdraw
   rrect(x + 14, y + 14, TBX_W - 28, 36, pk(8, pu_bar(col), 256))
   rrect(x + 16, y + 16, TBX_W - 32, 32, pk(6, th_field(), 256))
   n = tgr(w, g, 3)
-  e = x + 26
   if n != 0
     b = static TSG
     a = ((w * TSG_N + g - 1) * 16 + 4) * 8
     s = slice b a n
-    e += dtf(F_BODY, x + 26, y + 20, s, fit(TBX_W - 56, th_ink()))
+    field_text(x + 26, y + 12, TBX_W - 56, s, 1)
   else
     r = t_body(x + 26, y + 20, T_TAB_GNAME, th_muted())
   end
-  if (mo_real() / 500) & 1 == 0
-    rrect(e + 1, y + 22, 2, 20, pk(1, th_acc(), 256))
+  if n == 0
+    if (mo_real() / 500) & 1 == 0
+      rrect(x + 27, y + 22, 2, 20, pk(1, th_acc(), 256))
+    end
   end
   for i 0 8
     cx = x + 18 + i * 30
@@ -1360,19 +1361,7 @@ fn ts_bkey c:i64 mods:i64 -> i64
   n = tgr(w, g, 3)
   b = static TSG
   a = ((w * TSG_N + g - 1) * 16 + 4) * 8
-  if c == 8
-    if n > 0
-      tg_set(w, g, 3, n - 1)
-    end
-    ret 1
-  end
-  if c >= 32
-    if c < 127
-      if n < 24
-        b[a + n] = c
-        tg_set(w, g, 3, n + 1)
-      end
-    end
-  end
+  s = slice b a 24
+  tg_set(w, g, 3, ln_edit(s, n, 24, c))
   ret 1
 endfn

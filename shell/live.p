@@ -345,9 +345,9 @@ fn ani_menus fb:buf
     if a < 256
       if om == 9
         w = 440 + 4 * DOCKM
-        ani_fade(gget(G_W) - w - 480, TOPH, w + 480, gget(G_H) - TOPH - taskband(), a)
+        ani_fade(gget(G_W) - w - 480, bar_foot(), w + 480, gget(G_H) - bar_foot(), a)
       else
-        ani_fade(vol_x() - 40, TOPH - 20, 380, 300, a)
+        ani_fade(vol_x() - 40, bar_foot() - 20, 380, 300, a)
       end
     end
     draw_menu(fb)
@@ -355,8 +355,20 @@ fn ani_menus fb:buf
   end
   if ov(0) == OV_MENU
     a = ani_from(AK_ONE | 2, 90, 256, 130)
-    ani_fade(ov(4) - 40, ov(5) - 40, CM_W + 80, cm_h() + 90, a)
+    ani_fade(ov(4) - 40, ov(5) - 40, cm_w() + 80, cm_h() + 90, a)
     menu_draw()
+    ani_fade_end()
+  end
+  if ov(0) == OV_CLIPS
+    a = ani_from(AK_ONE | 25, 90, 256, 130)
+    ani_fade(cl_x() - 40, cl_y() - 40, CL_W + 80, cl_h() + 90, a)
+    cl_draw()
+    ani_fade_end()
+  end
+  if ov(0) == OV_EMOJI
+    a = ani_from(AK_ONE | 26, 90, 256, 130)
+    ani_fade(cl_x() - 40, cl_y() - 40, CL_W + 80, cl_h() + 90, a)
+    em_draw()
     ani_fade_end()
   end
 endfn

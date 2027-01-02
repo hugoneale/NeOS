@@ -623,7 +623,7 @@ fn bar_on x:i64 y:i64 -> i64
   if x > bx + bar_w() + 60
     ret 0
   end
-  if y > TOPH + FLYH + 60
+  if y > toph() + FLYH + 60
     ret 0
   end
   ret 1
@@ -633,8 +633,8 @@ fn bar_draw
     ret
   end
   x = bar_x()
-  desk_panel(x, TOPH + 4, bar_w(), FLYH + 24, 236)
-  fly_draw_tiles(x, TOPH + 4, 1, fly_at(gget(G_MX) - x, gget(G_MY) - TOPH - 4, 1))
+  desk_panel(x, toph() + 4, bar_w(), FLYH + 24, 236)
+  fly_draw_tiles(x, toph() + 4, 1, fly_at(gget(G_MX) - x, gget(G_MY) - toph() - 4, 1))
 endfn
 ; the maximise button of window id is at the right of its title bar, or in the top bar when the window fills the screen
 fn fly_open id:i64 bx:i64 by:i64 keys:i64
@@ -655,7 +655,7 @@ fn fly_open id:i64 bx:i64 by:i64 keys:i64
 endfn
 fn fly_key_open id:i64
   if wget(id, W_MODE) == M_MAX
-    fly_open(id, gget(G_W) / 2, TOPH + 4, 1)
+    fly_open(id, gget(G_W) / 2, toph() + 4, 1)
     ret
   end
   fly_open(id, wget(id, W_X) + wget(id, W_W) - 69, wget(id, W_Y) + 40, 1)
@@ -803,6 +803,10 @@ fn fly_tick
   if ov(0) != OV_NONE
     ret
   end
+  ; the Tablet places its apps itself
+  if tab_on() != 0
+    ret
+  end
   t = ov(8)
   if t <= 0
     ret
@@ -815,9 +819,9 @@ fn fly_tick
     ret
   end
   if wget(t, W_MODE) == M_MAX
-    fly_open(t, gget(G_MX), TOPH + 2, 0)
+    fly_open(t, gget(G_MX), toph() + 2, 0)
   else
-    fly_open(t, wget(t, W_X) + wget(t, W_W) - 69, wget(t, W_Y) + 40, 0)
+    fly_open(t, wget(t, W_X) + wt_mid(t, WT_MAX), wget(t, W_Y) + 40, 0)
   end
   ov_set(8, 0)
 endfn
@@ -944,6 +948,10 @@ fn rsz_move x:i64 y:i64
       end
       if (f & E_B) != 0
         wh = ny - wy
+      end
+      if (f & (E_T | E_B)) == 0
+        ; what is in it may need more height at this width
+        wh = imax(wh, lt_tall(i))
       end
       wset(i, W_X, wx)
       wset(i, W_Y, wy)

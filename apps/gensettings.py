@@ -7,10 +7,10 @@ import re, sys
 from collections import Counter
 
 EXTRA = '•·↑↓—…▶✓○●→»×÷−←'            # the letters above 127, as in apps/gentexts.py
-ICONS = dict(acc=26, apps=22, bat=20, bell=15, bin=31, bolt=96, brain=97, bt=13, cam=98, check=99, chip=45, clip=30, clock=24, cloud=100,
-    code=101, con=102, copy=29, desk=27, dock=104, down=55, drive=50, ear=105, eye=106, film=107, flag=32, flow=108, folder=1, game=109,
-    globe=2, grid=111, hand=112, hex=35, history=113, home=33, info=25, kbd=114, key=115, laptop=116, link=118, lock=21, mail=119,
-    mic=120, mouse=121, music=122, pad=123, palette=47, panel=76, pen=28, phone=124, pic=8, pin=125, plane=16, play=126, plug=127,
+ICONS = dict(acc=26, apps=22, bat=20, bell=15, bin=31, bolt=96, brain=97, bt=13, cam=98, check=99, chip=45, clip=30, clock=24, cloud=144,
+    code=145, con=146, copy=29, desk=27, dock=148, down=55, drive=50, ear=149, eye=150, film=151, flag=32, flow=152, folder=1, game=153,
+    globe=2, grid=155, hand=156, hex=35, history=157, home=33, info=25, kbd=158, key=159, laptop=160, link=162, lock=21, mail=163,
+    mic=164, mouse=165, music=166, pad=167, palette=47, panel=76, pen=28, phone=168, pic=8, pin=169, plane=16, play=126, plug=127,
     print=128, pulse=44, restart=51, robot=43, search=19, share=130, shield=131, snap=132, snaps=133, spark=6, store=134, sun=12,
     sync=135, terminal=3, text=136, usb=138, user=23, users=139, vol=11, wave=141, wifi=10, windows=142, wrench=143)
 COLOURS = dict(violet=0, blue=1, green=2, amber=3, rose=4, slate=5)

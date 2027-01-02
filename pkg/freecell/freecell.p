@@ -563,23 +563,23 @@ fn frc_column win:i64 p:i64
   n = frc_n(win, p)
   if n == 0
     gm_slot(x, y, frc_marks(win, p, 0))
-    hit(10 + p, x, y, GM_CW, GM_CH)
+    hit(10 + p, x, y, gm_cw(), gm_ch())
     ret
   end
   at = frc_at(win, p)
-  dy = 26
+  dy = gm_z(26)
   if n > 1
-    dy = clamp((l.u64[4] - y - GM_CH) / (n - 1), 12, 26)
+    dy = clamp((l.u64[4] - y - gm_ch()) / (n - 1), gm_z(12), gm_z(26))
   end
   for i 0 n
     m = frc_marks(win, p, i)
-    hh = GM_CH
+    hh = gm_ch()
     if i < n - 1
       m = m | 2
       hh = dy
     end
     gm_card(as_get(win, at + i), x, y, m)
-    hit(30 + (p - 8) * 20 + i, x, y, GM_CW, hh)
+    hit(30 + (p - 8) * 20 + i, x, y, gm_cw(), hh)
     y += dy
   end
 endfn
@@ -595,7 +595,7 @@ fn frc_toprow win:i64
     else
       gm_card(frc_get(win, p, n - 1), x, y, frc_marks(win, p, n - 1))
     end
-    hit(10 + p, x, y, GM_CW, GM_CH)
+    hit(10 + p, x, y, gm_cw(), gm_ch())
   end
 endfn
 
@@ -632,14 +632,15 @@ fn frc_draw win:i64 x:i64 y:i64 w:i64 h:i64
   fh = y + h - 12 - fy
   gm_felt(fx, fy, fw, fh)
   l = static FRC_L
-  g = imax((fw - 8 * GM_CW) / 9, 4)
-  l.u64[0] = fx + g
-  l.u64[1] = GM_CW + g
+  gm_fit(fw, fh, 740, 600)
+  g = gm_gap(fw, 8, 4)
+  l.u64[0] = fx + gm_left(fw, 8, g)
+  l.u64[1] = gm_cw() + g
   l.u64[2] = fy + 16
-  l.u64[3] = fy + 16 + GM_CH + 20
+  l.u64[3] = fy + 16 + gm_ch() + 20
   l.u64[4] = fy + fh - 36
   ; a line parts the free places from the suits
-  rrect(fx + fw / 2, fy + 16, 1, GM_CH, pk(0, pu_ink(PU_GREEN), 60))
+  rrect(fx + fw / 2, fy + 16, 1, gm_ch(), pk(0, pu_ink(PU_GREEN), 60))
   frc_toprow(win)
   for p 8 16
     frc_column(win, p)
@@ -695,19 +696,19 @@ fn frc_walk win:i64 c:i64
     i = frc_n(win, 8) - 1
     c = 0
   end
-  if c == 202
+  if c == 200
     if p & 7 != 0
       p -= 1
     end
     i = frc_n(win, p) - 1
   end
-  if c == 203
+  if c == 201
     if p & 7 != 7
       p += 1
     end
     i = frc_n(win, p) - 1
   end
-  if c == 200
+  if c == 202
     if p >= 8
       if i > 0
         i -= 1
@@ -717,7 +718,7 @@ fn frc_walk win:i64 c:i64
       end
     end
   end
-  if c == 201
+  if c == 203
     if p < 8
       p += 8
       i = frc_n(win, p) - 1
@@ -781,4 +782,5 @@ fn frc_key win:i64 c:i64 mods:i64
 endfn
 
 fn frc_tick win:i64
+  gm_beat(win, FRC_T0)
 endfn

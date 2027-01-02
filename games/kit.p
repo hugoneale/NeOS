@@ -5,6 +5,7 @@
 ;                 to 12 king)
 ;   undo          gm_undo_push, gm_undo_pop: a row of the window's cells, kept as 16-bit numbers, the last 120 steps
 ;   scores        gm_begin, gm_win, gm_st: eight numbers a game, kept as text in Documents/Games/<game>, which the Games app reads
+; a card in a window of the usual size; the size on the table of now is gm_cw() and gm_ch()
 const GM_CW 72
 const GM_CH 100
 ; games, as the score files and the Games app count them
@@ -29,11 +30,55 @@ const GM_LONGEST 5
 const GM_OPEN 6      ; 1 while a game that was begun is not won
 const GM_LAST 7      ; the day of the last game (G_DAY), 0 unknown
 static GM_R 16
+static GM_Z 8
 static GM_T 64
 static GM_P 64
 static GM_S 64
 static GM_F 256
 static GM_U 32768
+
+; ---------------------------------------------------------------- size
+; cards grow with the table: gm_fit is told its size and what a table of 72 x 100 cards needs, and answers in quarters, 4 as they are
+; to 10. gm_z makes any other measure grow with them
+fn gm_fit fw:i64 fh:i64 nw:i64 nh:i64
+  z = static GM_Z
+  z.u64[0] = clamp(imin(fw * 4 / nw, fh * 4 / nh), 4, 10)
+endfn
+fn gm_z v:i64 -> i64
+  z = static GM_Z
+  k = z.u64[0]
+  if k == 0
+    ret v
+  end
+  ret v * k / 4
+endfn
+fn gm_cw -> i64
+  ret gm_z(GM_CW)
+endfn
+fn gm_ch -> i64
+  ret gm_z(GM_CH)
+endfn
+; a font for letters on a card: a the usual one, b from half as large again, c from twice
+fn gm_font a:i64 b:i64 c:i64 -> i64
+  v = gm_z(4)
+  if v >= 8
+    ret c
+  end
+  if v >= 6
+    ret b
+  end
+  ret a
+endfn
+; the space between n columns of cards on a table fw wide, and where the first one stands: wide tables keep them together
+fn gm_gap fw:i64 n:i64 least:i64 -> i64
+  ret imin(imax((fw - n * gm_cw()) / (n + 1), least), gm_cw() * 7 / 10)
+endfn
+fn gm_left fw:i64 n:i64 g:i64 -> i64
+  if g < gm_cw() * 7 / 10
+    ret g
+  end
+  ret (fw - n * gm_cw() - (n - 1) * g) / 2
+endfn
 
 ; ---------------------------------------------------------------- chance
 fn gm_seed v:i64
@@ -84,6 +129,24 @@ fn gm_app b:buf n:i64 k:i64 -> i64
     b[n + i] = a[i]
   end
   ret n + m
+endfn
+
+; a game's clock counts from the tick in cell `cell` of its window (0: not begun). It stands while the game hears of no time, which is
+; while it is not in front in the mode Games or has its menu open there (docs/MODES.md): the gap is added to where the count began
+static GM_BEATS 256
+
+fn gm_beat win:i64 cell:i64
+  b = static GM_BEATS
+  now = gget(G_TICK)
+  last = b.u64[win & 31]
+  b.u64[win & 31] = now
+  t0 = as_get(win, cell)
+  if t0 == 0
+    ret
+  end
+  if now - last > 45
+    as_set(win, cell, t0 + imin(now - last, now - t0))
+  end
 endfn
 
 ; seconds as 2:05 added to b at n; the new length
@@ -263,66 +326,66 @@ fn gm_card c:i64 x:i64 y:i64 m:i64
     q = 256
   end
   if m & 2 == 0
-    rrect(x, y + 2, GM_CW, GM_CH, pk(8, 0x000000, 34))
+    rrect(x, y + 2, gm_cw(), gm_ch(), pk(gm_z(8), 0x000000, 34))
   end
   if m & 16 != 0
-    gm_ring(x, y, GM_CW, GM_CH, 2)
+    gm_ring(x, y, gm_cw(), gm_ch(), 2)
   end
   if m & 4 != 0
-    gm_ring(x, y, GM_CW, GM_CH, 3)
+    gm_ring(x, y, gm_cw(), gm_ch(), 3)
   end
   if m & 1 != 0
-    gm_ring(x, y, GM_CW, GM_CH, 1)
+    gm_ring(x, y, gm_cw(), gm_ch(), 1)
   end
-  rrect(x, y, GM_CW, GM_CH, pk(8, 0xa8989d, 256))
-  rrect(x + 1, y + 1, GM_CW - 2, GM_CH - 2, pk(7, gm_face(), 256))
+  rrect(x, y, gm_cw(), gm_ch(), pk(gm_z(8), 0xa8989d, 256))
+  rrect(x + 1, y + 1, gm_cw() - 2, gm_ch() - 2, pk(gm_z(8) - 1, gm_face(), 256))
   n = gm_rank(rk, t)
   t = slice b 56 n
-  dt(F_BTN, x + 7, y + 3, t, col)
+  dt(gm_font(F_BTN, F_SUB, F_H2), x + gm_z(7), y + gm_z(3), t, col)
   if m & 32 != 0
-    gm_pip(su, x + 7, y + 25, 12 | q, col)
+    gm_pip(su, x + gm_z(7), y + gm_z(25), gm_z(12) | q, col)
   else
-    gm_pip(su, x + GM_CW - 19, y + 7, 12 | q, col)
+    gm_pip(su, x + gm_cw() - gm_z(19), y + gm_z(7), gm_z(12) | q, col)
   end
   if m & 2 != 0
     ret
   end
   if rk >= 10
-    dsc(F_H2, x, y + 30, t, fit(GM_CW, col))
-    gm_pip(su, x + GM_CW / 2 - 9, y + 68, 18, col)
+    dsc(gm_font(F_H2, F_H1, F_WORD), x, y + gm_z(30), t, fit(gm_cw(), col))
+    gm_pip(su, x + gm_cw() / 2 - gm_z(9), y + gm_z(68), gm_z(18), col)
     ret
   end
-  gm_pip(su, x + GM_CW / 2 - 16, y + 44, 32, col)
+  gm_pip(su, x + gm_cw() / 2 - gm_z(16), y + gm_z(44), gm_z(32), col)
 endfn
 
 ; a card face down: the accent of the theme with a pale frame. m as for gm_card
 fn gm_back x:i64 y:i64 m:i64
   if m & 2 == 0
-    rrect(x, y + 2, GM_CW, GM_CH, pk(8, 0x000000, 34))
+    rrect(x, y + 2, gm_cw(), gm_ch(), pk(gm_z(8), 0x000000, 34))
   end
   if m & 16 != 0
-    gm_ring(x, y, GM_CW, GM_CH, 2)
+    gm_ring(x, y, gm_cw(), gm_ch(), 2)
   end
   if m & 4 != 0
-    gm_ring(x, y, GM_CW, GM_CH, 3)
+    gm_ring(x, y, gm_cw(), gm_ch(), 3)
   end
   a = mix(th_acc(), 0x201418, 40)
-  rrect(x, y, GM_CW, GM_CH, pk(8, mix(a, 0x000000, 90), 256))
-  rrect(x + 1, y + 1, GM_CW - 2, GM_CH - 2, pk(7, a, 256))
-  rrect(x + 5, y + 5, GM_CW - 10, GM_CH - 10, pk(4, mix(a, 0xffffff, 110), 256))
-  rrect(x + 7, y + 7, GM_CW - 14, GM_CH - 14, pk(3, a, 256))
+  rrect(x, y, gm_cw(), gm_ch(), pk(gm_z(8), mix(a, 0x000000, 90), 256))
+  rrect(x + 1, y + 1, gm_cw() - 2, gm_ch() - 2, pk(gm_z(8) - 1, a, 256))
+  rrect(x + 5, y + 5, gm_cw() - 10, gm_ch() - 10, pk(4, mix(a, 0xffffff, 110), 256))
+  rrect(x + 7, y + 7, gm_cw() - 14, gm_ch() - 14, pk(3, a, 256))
 endfn
 
 ; a place where a pile can lie
 fn gm_slot x:i64 y:i64 m:i64
   if m & 16 != 0
-    gm_ring(x, y, GM_CW, GM_CH, 2)
+    gm_ring(x, y, gm_cw(), gm_ch(), 2)
   end
   if m & 4 != 0
-    gm_ring(x, y, GM_CW, GM_CH, 3)
+    gm_ring(x, y, gm_cw(), gm_ch(), 3)
   end
-  rrect(x, y, GM_CW, GM_CH, pk(8, th_ink(), 60))
-  rrect(x + 2, y + 2, GM_CW - 4, GM_CH - 4, pk(6, pu_tint(PU_GREEN), 256))
+  rrect(x, y, gm_cw(), gm_ch(), pk(8, th_ink(), 60))
+  rrect(x + 2, y + 2, gm_cw() - 4, gm_ch() - 4, pk(6, pu_tint(PU_GREEN), 256))
 endfn
 
 ; a sheet in the middle of the table with a heading and a line under it, for "You won"; the game adds its buttons below y + 88

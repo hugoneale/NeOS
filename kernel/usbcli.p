@@ -23,7 +23,8 @@ static UCS 256
 ;   questions' turn, 4 the reads' and writes' turn, 5 the number of the last request, 6 controllers running, 7 devices,
 ;   8 the service's buffer, 9 drives go into the block table as they come, 10 which service this is (its process and that
 ;   process's generation), 11 a service has answered, 12 times left to end the service in the middle of a request (the test),
-;   13 requests since that was asked for, 14 requests asked again, 15 reads and writes
+;   13 requests since that was asked for, 14 requests asked again, 15 reads and writes, 16 something was written to a drive
+;   since the drives last wrote out what they hold
 static UCD 512
 ; UCD words per drive (8 each): 0 known, 1 its place at the service + 1 (0: not there now), 2 sectors, 3 what its first sector
 ;   adds up to, 4 its row in the block table + 1, 5 read-only, 6 what the first sector will add up to once the write that is
@@ -513,6 +514,9 @@ fn uc_rw i:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
     end
   end
   call uc_take 1
+  if ne wr 0
+    call ucs_set 16 1
+  end
   x = call ucs_get 15
   x = add x 1
   call ucs_set 15 x
@@ -602,8 +606,13 @@ fn uc_rw i:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
   ret rc
 endfn
 
-; every drive writes out what it holds in its own memory
+; every drive writes out what it holds in its own memory. With nothing written since the last time there is nothing to ask, and no turn
+; to wait for: a read of a stick that was just pulled out keeps the turn until it gives up, and every save of the desktop comes by here
 fn uc_flush !hw
+  k = call ucs_get 16
+  if eq k 0
+    ret
+  end
   k = 0
   for i 0 UC_MAX
     x = call ucd_get i 1
@@ -615,7 +624,12 @@ fn uc_flush !hw
     ret
   end
   call uc_take 1
+  call ucs_set 16 0
   r = call uc_ask 1 4 0 0 0
+  if lt r 0
+    ; not answered: the next flush asks again
+    call ucs_set 16 1
+  end
   call uc_give 1
 endfn
 

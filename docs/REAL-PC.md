@@ -33,7 +33,7 @@ Found by starting the disc in QEMU as an ordinary PC would: UEFI, the ISO on a U
 | A device with several functions gave only its first | each function that is a keyboard, pointer, stick or hub gets its own unit |
 | The firmware kept driving the USB controller for its own keyboard support | NeOS asks for the controller and switches the firmware's part off (xHCI legacy support) |
 | One refused request left a device dead (many mice refuse SET_IDLE) | the endpoint is put back in order and the start goes on |
-| The timer was measured against the old PC timer and waited for it for ever; some newer Intel laptops switch it off | falls back to the rate the processor reports (`kernel/apic.p`) |
+| The timer was measured against the old PC timer and waited for it for ever; some newer Intel laptops switch it off | measured with the ACPI timer or the battery clock instead (`boot/clock.p`, [KERNEL.md](KERNEL.md), "Time") |
 | Printing waited for ever for a serial port to get ready | a missing port is detected, and the wait has an end (`kernel/hw.p`) |
 | A PC has no serial port: a stop of the kernel showed nothing | the log is drawn on the screen at any kernel stop, and from the start with the boot menu's third entry (`kernel/scrlog.p`) |
 

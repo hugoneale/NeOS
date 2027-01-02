@@ -450,6 +450,30 @@ endfn
 
 ; ---------------------------------------------------------------- handlers
 fn calc_key win:i64 c:i64 mods:i64
+  if mods & 4 != 0
+    if c | 32 == 118
+      ; what was copied is typed in, as far as it is a sum
+      cb = static CLIP
+      m = imin(clip_len(), 100)
+      for i 0 m
+        if cb[i] > 32
+          if cb[i] < 127
+            calc_key(win, cb[i], 0)
+          end
+        end
+      end
+      ret
+    end
+    if c == 99
+      if as_get(win, C_ERR) == 0
+        d = static LNP
+        n = calc_show(win, as_get(win, C_ENT), d, 0)
+        e = slice d 0 n
+        clip_set(e)
+      end
+      ret
+    end
+  end
   if c == 13
     c = 61
   end
@@ -500,10 +524,14 @@ fn calc_draw win:i64 x:i64 y:i64 w:i64 h:i64
   appcard(x, y, w, h)
   ink = th_ink()
   mode = as_get(win, C_MODE)
-  px = x + 28
-  pw = 364
+  ; as far from the title bar as from the sides, where there is room
+  if h >= 624
+    y += 16
+  end
+  px = x + 24
+  pw = 368
   if w < 600
-    pw = w - 56
+    pw = w - 48
   end
   ; display
   edged(px, y + 52, pw, 128, 10)
@@ -572,11 +600,11 @@ fn calc_draw win:i64 x:i64 y:i64 w:i64 h:i64
     calc_row(win, px, ky + r * 70, bw, 62, r)
   end
   if h >= 600
-    segs(340, px, y + 556, 4 << 32 | ((w - 56) / 4), AT_CALC_M0 << 8 | mode)
+    segs(340, px, y + 556, 4 << 32 | ((w - 48) / 4), AT_CALC_M0 << 8 | mode)
   end
   if w >= 600
-    hx = px + pw + 28
-    hw = w - hx + x - 28
+    hx = px + pw + 24
+    hw = w - hx + x - 24
     if mode == 0
       calc_side0(win, hx, y, hw)
     end
@@ -1759,6 +1787,7 @@ fn calc_right win:i64 hit:i64
   end
   ctx_new()
   ctx_put(AT_CX_PASTE, 75, CT_PASTE << 32, ctx_noclip())
+  ctx_ctrl(AT_CX_COPY, 57, 99, 0)
   ctx_put(AT_CX_CLEAR, 81, CT_KEY << 32 | 27, 0)
   ctx_show(win)
 endfn

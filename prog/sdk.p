@@ -255,6 +255,11 @@ fn tip_area n:i64 x:i64 y:i64 w:i64 h:i64
   pl_put(50 | (n << 32), x, y, (imin(w, 65535) << 16) | imin(h, 65535), 0)
 endfn
 
+; the picture of a game that comes with NeOS, drawn by the desktop (shell/gameart.p): wh = width << 16 | height
+fn art g:i64 x:i64 y:i64 wh:i64 how:i64
+  pl_put(25 | (g << 32), x, y, wh, how)
+endfn
+
 ; the desktop's pictures: a line icon, a filled icon, a tile
 fn ic a:i64 x:i64 y:i64 s:i64 col:i64
   pl_put(8 | (a << 32), x, y, s, col & 0xffffff)
@@ -599,7 +604,7 @@ fn pix_draw sl:i64 x:i64 y:i64 wh:i64 sxy:i64 z:i64
   if pix_ok(sl) == 0
     ret
   end
-  pl_put(28 | (pix_g(sl, 7) << 32) | (clamp(z, 0, 800) << 40), x, y, wh, sxy)
+  pl_put(28 | (pix_g(sl, 7) << 32) | (clamp(z & 1023, 0, 800) << 40) | (((z >> 10) & 255) << 50), x, y, wh, sxy)
 endfn
 
 ; the Image Viewer's own picture

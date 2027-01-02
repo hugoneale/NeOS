@@ -9,7 +9,9 @@
 ;   Y i value                 a measurement (sys_set), as the kernel would have made it; i 99: one reading of the curves
 ;   C hhmm day                the time of day (the simulator has no clock without it), and the day in days since 1970 when it is given
 ;   f 0                       makes an empty Documents/Contacts.vcf and says its inode as "A value"
-;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"
+;   d c                       a letter of a path; d 0: that file is made, with the folders on the way, and its inode said as "A value"
+;   a v n                     n bytes (1 to 7) of v, the lowest first, behind what that file holds
+;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"; 0: the file of the last d 0
 ;   Z ms n                    n frames that took ms each, as the governor of shell/scene.p would have seen them; Z 0 level+1 sets the level by hand
 ;   J k value                 file jobs (apps/fileop.p): k below 64 sets a cell of the job (14 bytes a slice, 23 removals a slice);
 ;                             J 99 0: the job is cancelled; J 100 n: a made-up drive that writes about n bytes a tick, J 101 1: one that cannot be written
@@ -17,6 +19,7 @@
 ;   G strength                how strongly the colours follow the sound, 0..100; the sound level itself is measurement 41 (Y 41 n)
 ;   o place                   Settings opens at this category or page (SC_ and SP_ in build/setmap.p)
 ;   N cell                    a cell of the per-window app state to stderr as "A value" (window * 128 + k)
+;   u                         every line of words of the last picture (TEXTLOG=1)
 ;   q                         what the search in Start has found, a line each to stderr
 ;   j                         every control that has no tooltip to stderr, as "J number", and "TIP" when one is on the screen
 ;   A                         the colours in use to stderr as "A n": accent, writing, muted writing, card, and how far the sound has them (0..256)
@@ -25,6 +28,7 @@
 ;   O mods                    the keys held with the clicks that follow: 4 Ctrl, 8 Shift
 ;   E what id value           check: 34 the online AI service; 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
 ;                             33 a byte is as wide as "?" (the fonts hold no letter for it)
+;   p state n                 what the controllers hold (kernel/pad.p) and how many there are
 ;   B                         start-up begins, as the host begins it (shell/flow.p)
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
@@ -195,6 +199,69 @@ fn emit_tnum o:buf at:i64 v:i64 -> i64
   ret at
 endfn
 static SIMP 1024
+; files for a test, by their whole path: 0 letters so far, 1 the file made last, and the letters from byte 16 on
+static SIMPA 264
+fn sim_path c:i64 !os
+  p = static SIMPA
+  n = ld64 p 0
+  if ne c 0
+    if lt n 240
+      o = add n 16
+      st8 p o c
+      n = add n 1
+      st64 p 0 n
+    end
+    ret
+  end
+  d = 1
+  a = 16
+  e = add n 16
+  z = add e 1
+  for i 16 z
+    cut = 0
+    kind = VKIND_DIR
+    if eq i e
+      cut = 1
+      kind = VKIND_FILE
+    else
+      x = ld8 p i
+      if eq x 47
+        cut = 1
+      end
+    end
+    if eq cut 1
+      m = sub i a
+      if gt m 0
+        s = slice p a m
+        f = call vfs_find d s
+        if eq f 0
+          f = call vfs_make d s kind
+        end
+        d = f
+      end
+      a = add i 1
+    end
+  end
+  st64 p 0 0
+  st64 p 1 d
+  call emit_num d
+endfn
+fn sim_bytes v:i64 n:i64
+  p = static SIMPA
+  f = ld64 p 1
+  o = static OUTB
+  n = call clamp n 0 7
+  for k 0 n
+    w = mul k 8
+    x = shr v w
+    x = and x 255
+    st8 o k x
+  end
+  s = slice o 0 n
+  q = call afs_size f
+  w = call afs_write f q s n
+endfn
+
 fn sim_site w:i64 s:i64
   o = static SIMP
   for i 0 256
@@ -517,6 +584,32 @@ fn emit_bare !os
   end
 endfn
 
+; u: every line of words of the last picture, for the contrast map (tests/test_ground.py): "w x y width font colour", y the line they stand on.
+; Only the simulator built with TEXTLOG=1 writes them down (sim/textlog.p)
+static TLG 131072
+fn emit_words !os
+  t = static TLG
+  o = static HOUT
+  n = ld64 t 1
+  for i 0 n
+    b = mul i 5
+    b = add b 2
+    st8 o 0 119
+    p = 1
+    for f 0 5
+      j = add b f
+      v = ld64 t j
+      st8 o p 32
+      p = add p 1
+      p = call uw_utoa o p v
+    end
+    st8 o p 10
+    p = add p 1
+    s = slice o 0 p
+    r = syscall 1 2 s
+  end
+endfn
+
 fn emit_hits !os
   t = static UXT
   cnt = ld64 t 0
@@ -777,8 +870,13 @@ fn main -> i64 !os
     end
     if eq op 88
       if eq bb 0
-        ; X inode: what a file holds, for tests that read text (the Engram memory, a chat)
+        ; X inode: what a file holds, for tests that read text (the Engram memory, a chat); X 0: the file of the last d 0
         xo = static XOUT
+        if eq a 0
+          xo = static SIMPA
+          a = ld64 xo 1
+          xo = static XOUT
+        end
         xn = call afs_size a
         st8 xo 0 88
         st8 xo 1 32
@@ -824,6 +922,9 @@ fn main -> i64 !os
     if eq op 76
       call emit_hits
     end
+    if eq op 117
+      call emit_words
+    end
     if eq op 106
       call emit_bare
     end
@@ -852,6 +953,11 @@ fn main -> i64 !os
     if eq op 71
       call lc_put LK_PULSE a
     end
+    ; p state n: what the controllers hold, as kernel/pad.p lays it out, and how many there are
+    if eq op 112
+      v = call mgh_cross a
+      call mds_pads v bb
+    end
     if eq op 65
       call emit_alive
     end
@@ -876,6 +982,12 @@ fn main -> i64 !os
       s0 = slice b0 20 m0
       v0 = call vfs_make d0 s0 VKIND_FILE
       call emit_num v0
+    end
+    if eq op 100
+      call sim_path a
+    end
+    if eq op 97
+      call sim_bytes a bb
     end
     if eq op 66
       ; B: start-up, as the host begins it when it hands the screen to the shell
@@ -957,6 +1069,24 @@ fn main -> i64 !os
       if eq a 31
         v = call fl_kind
       end
+      ; E 40 0 value: how much is on the clipboard; E 41 i value: its byte i (apps/line.p, tests/test_line.py)
+      if eq a 40
+        v = call clip_len
+      end
+      if eq a 41
+        t = static CLIP
+        v = ld8 t bb
+      end
+      ; E 42 0 value: how many texts the clipboard history has; E 43 i and E 44 i: how long entry i is, and whether it is pinned
+      if eq a 42
+        v = call cls 0
+      end
+      if eq a 43
+        v = call cl_len bb
+      end
+      if eq a 44
+        v = call cl_pinned bb
+      end
       if eq a 12
         ; E 12 inode value: size of a file in the app file system
         v = call afs_size bb
@@ -1035,6 +1165,57 @@ fn main -> i64 !os
           v = call note_count
         end
       end
+      if eq a 39
+        ; E 39 what value: the modes (shell/mode.p). 0 to 4: the state of that mode, 4 the Tablet, 2 in front, 1 kept ready, 0 not loaded. 10: the mode
+        ; in front, 11: is the list open, 12: how many shells are loaded, 13: the row whose name shows and one more, 14: the app
+        ; of the game inside Games, 15: is its menu open, 21 to 23: the
+        ; first cell of that mode's shell, and of NeoMedia the page it shows
+        v = 0
+        if lt bb 5
+          v = call mds_state bb
+        end
+        if eq bb 10
+          v = call mds_cur
+        end
+        if eq bb 11
+          v = call mds_open
+        end
+        if eq bb 12
+          v = call mds_loaded
+        end
+        if eq bb 13
+          v = call mds_tipped
+        end
+        if eq bb 14
+          v = call mgh_on
+          if ne v 0
+            v = call wget v W_APP
+          end
+        end
+        if eq bb 15
+          v = call mgh_open
+        end
+        if gt bb 23
+          ; 24 and on: the Tablet (tab_say in shell/tablet.p): is it on, the app at the left, at the right, is the home page in front,
+          ; is a side being chosen, is the keyboard up, the left one's part of the width, the page of the apps
+          mm = sub bb 24
+          v = call tab_say mm
+          bb = 0
+        end
+        if gt bb 20
+          v = 0
+          mm = sub bb 20
+          mw = call mds_win mm
+          if ne mw 0
+            mm = 0
+            if eq bb 22
+              ; MDM_PAGE, by its number: the installer's simulator has no programs
+              mm = 50
+            end
+            v = call as_get mw mm
+          end
+        end
+      end
       if eq a 27
         ; E 27 inode value: what kind of thing the inode is, 0 nothing, 1 a file, 2 a folder
         v = call vget bb V_KIND
@@ -1079,8 +1260,12 @@ fn main -> i64 !os
       end
       if eq a 33
         ; E 33 byte 1: this byte, past the letters of a font, is as wide as "?"
-        v = call glyph_adv F_TINY bb
-        q33 = call glyph_adv F_TINY 63
+        t = static CLPB
+        st8 t 0 bb
+        s1 = slice t 0 1
+        v = call tbuf_w F_TINY s1
+        st8 t 0 63
+        q33 = call tbuf_w F_TINY s1
         if eq v q33
           v = 1
         end

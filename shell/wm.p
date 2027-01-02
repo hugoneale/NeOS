@@ -86,13 +86,8 @@ const DOCKM 10
 const M_ZONE 10
 const M_TALL 11
 ; layout
-const TOPH 66
+; toph and taskband: the room the two bars keep for themselves, 0 for one that hides (bars_now in shell/desk.p)
 ; what the dock keeps free at the foot of the screen: its icons and what stands around them (shell/desk.p)
-fn taskband -> i64
-  v = call lk_or LK_DOCK_SIZE 42
-  v = add v 30
-  ret v
-endfn
 
 ; Screen sizes (Settings > System > Screen size). The layout follows G_W and G_H, so every panel and window fits.
 fn res_w i:i64 -> i64
@@ -320,6 +315,11 @@ fn wm_screen_put id:i64 n:i64
 endfn
 
 fn wm_screen n:i64
+  ; the Tablet has one screen with every window on it
+  cur = call tab_on
+  if ne cur 0
+    ret
+  end
   cur = call wm_screen_now
   if eq n cur
     ret
@@ -484,12 +484,14 @@ endfn
 
 ; ---------------------------------------------------------------- work area
 fn wa_y -> i64
-  ret TOPH
+  v = call toph
+  ret v
 endfn
 
 fn wa_h -> i64
   h = call gget G_H
-  h = sub h TOPH
+  v = call toph
+  h = sub h v
   tb = call taskband
   h = sub h tb
   ret h
@@ -497,7 +499,8 @@ endfn
 
 ; how much of the title strip of a window at y is under the top bar: all of it when it fills the screen, part of it on the way
 fn win_under y:i64 -> i64
-  u = sub TOPH y
+  v = call toph
+  u = sub v y
   u = call clamp u 0 TITLEH
   ret u
 endfn
@@ -505,6 +508,11 @@ endfn
 ; how much of the title strip of a window that fills the screen has nothing to show and goes under the top bar. An app that keeps
 ; something of its own up there answers 0 here and stands below the bar whole
 fn win_strip id:i64 -> i64
+  ; without a bar that is always there, a window keeps its own title
+  v = call toph
+  if eq v 0
+    ret 0
+  end
   ; its tabs stand there, with its buttons at their end (shell/tabrow.p)
   t = call ts_has id
   if ne t 0
@@ -597,6 +605,13 @@ fn wm_open app:i64 -> i64
   if ne id 0
     ret id
   end
+  ; the shell of a mode is not a window among the others: opening it goes to its mode (shell/mode.p)
+  id = call mds_may_open app
+  if eq id 0
+    id = call mds_of app
+    call mds_go id
+    ret 0
+  end
   ; a number no app has opens nothing (the numbers have gaps: tools/genapps.py)
   h = call app_has app
   if eq app A_MOVE
@@ -688,6 +703,12 @@ fn wm_open app:i64 -> i64
     x = call dock_x id aw 1
     call win_slid id x y aw ah
   else
+    ; on the Tablet it stands in its place from the start
+    call tab_new id
+    x = call wget id W_X
+    y = call wget id W_Y
+    aw = call wget id W_W
+    ah = call wget id W_H
     call win_born id x y aw ah
   end
   call apps_open id app
@@ -774,6 +795,8 @@ fn wm_minimise id:i64
 endfn
 
 fn wm_restore id:i64
+  ; a game held in the mode Games comes to the desktop (shell/modegame.p)
+  call mgh_let id
   s = call wm_screen_of id
   call wm_screen s
   call wset id W_MIN 0
@@ -893,6 +916,11 @@ fn wm_toggle_max id:i64
     call wm_toggle_dock id
     ret
   end
+  m = call tab_on
+  if ne m 0
+    call tab_split id
+    ret
+  end
   m = call wget id W_MODE
   if eq m M_MAX
     call wm_set_mode id M_NORMAL
@@ -920,6 +948,11 @@ fn wm_arrow id:i64 dir:i64
     if eq dir 3
       call wm_minimise id
     end
+    ret
+  end
+  z = call tab_on
+  if ne z 0
+    call tab_arrow id dir
     ret
   end
   z = call wm_zone_of id
@@ -1042,7 +1075,10 @@ fn wm_hit x:i64 y:i64 -> i64
         dk = call wm_docked i
         if ne wmd M_MAX
           if eq dk 0
-            e = call edge_at dx dy ww wh
+            tb_ = call tab_on
+            if eq tb_ 0
+              e = call edge_at dx dy ww wh
+            end
           end
         end
         in = or inside e
@@ -1059,35 +1095,16 @@ fn wm_hit x:i64 y:i64 -> i64
             end
             if ult dy TITLEH
               reg = H_TITLE
-              r = sub ww dx
-              if eq wmd M_MAX
-                r = 100000
-              end
-              if le r BTNW
-                reg = H_CLOSE
-              end
-              if gt r BTNW
-                if le r 92
-                  reg = H_MAX
-                end
-              end
-              if gt r 92
-                if le r 138
-                  reg = H_MIN
-                end
-              end
-              if gt r 138
-                if le r 184
-                  pa = call wget i W_APP
-                  pa = call pn_is pa
-                  if ne pa 0
-                    reg = H_PIN
-                  end
-                end
-              end
+              reg = call wt_reg i dx ww
             end
             if ne e 0
               reg = add H_EDGE e
+            end
+            if eq reg H_MIN
+              tb_ = call tab_on
+              if ne tb_ 0
+                reg = H_TITLE
+              end
             end
           end
         end
@@ -1194,12 +1211,18 @@ fn wm_within id:i64
   hi = sub H tb
   hi = sub hi TITLEH
   y = call wget id W_Y
-  y = call clamp y TOPH hi
+  lo = call toph
+  y = call clamp y lo hi
   call wset id W_Y y
 endfn
 
 ; after a change of screen size every window is brought inside the work area, keeping its snapped or full state
 fn wm_fit
+  ; the Tablet places them itself, and brings the desktop's own places inside when it goes (shell/tablet.p)
+  ay = call tab_on
+  if ne ay 0
+    ret
+  end
   W = call gget G_W
   ay = call wa_y
   ah = call wa_h
