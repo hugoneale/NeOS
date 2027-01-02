@@ -652,10 +652,10 @@ fn sld_tools x:i64 y:i64 w:i64
   tx += 96
   sld_tb(22, tx, y, 72, AT_SLD_DEL, 0)
   tx += 76
-  sld_tb(23, tx, y, 84, AT_SLD_UP, 0)
-  tx += 88
-  sld_tb(24, tx, y, 100, AT_SLD_DOWN, 0)
-  tx += 116
+  sld_tb(23, tx, y, 92, AT_SLD_UP, 0)
+  tx += 96
+  sld_tb(24, tx, y, 112, AT_SLD_DOWN, 0)
+  tx += 128
   segs(30, tx, y, (4 << 32) | 96, (AT_SLD_L0 << 8) | sld_layout(sld_g(SLD_CUR)))
   tx += 400
   sld_tb(25, tx, y, 150, AT_SLD_T0 + sld_g(SLD_THEME), 0)

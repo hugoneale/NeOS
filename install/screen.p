@@ -151,7 +151,7 @@ fn pix_show !hw
   call ip_draw
   call ux_draw fb
   sd = static SCN
-  call present_diff fb sd
+  ch = call present_diff fb sd
   t = call ms_now
   call pix_put 6 t
 endfn

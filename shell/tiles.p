@@ -1203,7 +1203,7 @@ fn tl_month x:i64 y:i64 w:i64 mo:i64
       end
       n = uw_utoa(nb, 0, v % 100)
       s = slice nb 0 n
-      dsc(F_SMALL, cx, cy, s, fit(cw, c))
+      dsc(F_SMALL, cx, cy + 1, s, fit(cw, c))
       col += 1
       if col == 7
         col = 0
@@ -2165,8 +2165,13 @@ fn tl_disk size:i64 x:i64 y:i64 w:i64 h:i64
   tl_k(F_BTN, x + 146, y + 48, AT_TL_K1 + TK_DISK - 1, fit(w - 156, ink))
   tl_gbfree(x + 146, y + 74, w - 156, free)
 endfn
-; "12.4 GB free"
+; "12.4 GB free", or "31 MB free" on a small drive; free in KiB
 fn tl_gbfree x:i64 y:i64 w:i64 free:i64
+  if free < 1048576
+    n = dnum(F_SMALL, x, y, free / 1024, th_ink())
+    tl_k(F_SMALL, x + n, y, AT_TL_MBFREE, fit(w - n, th_ink()))
+    ret
+  end
   n = tl_gb(F_SMALL, x, y, free / 1024, th_ink())
   tl_k(F_SMALL, x + n, y, AT_TL_GBFREE, fit(w - n, th_ink()))
 endfn
@@ -2465,7 +2470,7 @@ fn td_grid k:i64 -> i64
   if k == 0
     ret clamp((gget(G_W) - 120) / 88, 4, 40)
   end
-  ret clamp((gget(G_H) - TOPH - taskband() - 40) / 88, 2, 40)
+  ret clamp((gget(G_H) - toph() - taskband() - 40) / 88, 2, 40)
 endfn
 const TD_C 76
 ; where tile i is drawn: k 0 x, 1 y, 2 w
@@ -2478,7 +2483,7 @@ fn tl_at i:i64 k:i64 -> i64
       ret (gget(G_W) - st_wide()) / 2 + tl_left() + tl(i, 3) * (c + 12)
     end
     if k == 1
-      top = gget(G_H) - taskband() + 2 - st_body()
+      top = dock_y() - st_body()
       ret top + 60 + tl(i, 4) * (c + 12)
     end
   else
@@ -2486,7 +2491,7 @@ fn tl_at i:i64 k:i64 -> i64
       ret gget(G_W) - 60 - (tl(i, 3) + tl_cw(s)) * 88 + 12
     end
     if k == 1
-      ret TOPH + 24 + tl(i, 4) * 88
+      ret tl_top() + 24 + tl(i, 4) * 88
     end
   end
   n = tl_cw(s)
@@ -2627,10 +2632,19 @@ fn tl_start x:i64 y:i64 w:i64 h:i64
   held = 0
   for i 0 tln(0)
     if tl(i, 0) == 1
+      fits = 1
+      if e == 0
+        ; a low sheet shows the rows it has room for
+        if tl_at(i, 1) + tl_high(tl(i, 2), tl_at(i, 2)) > y + h - 54
+          fits = 0
+        end
+      end
       if tln(4) == i + 1
         held = i + 1
       else
-        tl_one(i)
+        if fits != 0
+          tl_one(i)
+        end
       end
     end
   end
@@ -2842,7 +2856,7 @@ fn tl_desk
     right = gget(G_W) - 60
     upto = cols * rows
     for i 0 upto
-      tl_hole(right - (i % cols + 1) * 88 + 12, TOPH + 24 + i / cols * 88, TD_C)
+      tl_hole(right - (i % cols + 1) * 88 + 12, tl_top() + 24 + i / cols * 88, TD_C)
     end
   end
   held = 0
@@ -2882,7 +2896,7 @@ fn tl_desk
       if tln(8) == 0
         x = tl_at(i, 0)
         y = tl_at(i, 1) - 52
-        if y < TOPH + 4
+        if y < toph() + 4
           y = tl_at(i, 1) + tl_high(tl(i, 2), tl_at(i, 2)) + 12
         end
         w = tl_sizesw() + 8
@@ -3000,13 +3014,13 @@ fn tl_drop x:i64 y:i64 -> i64
   if tl(i, 0) == 1
     p = st_cell() + 12
     col = px - (gget(G_W) - st_wide()) / 2 - tl_left() + p / 2
-    row = py - (gget(G_H) - taskband() + 2 - st_body() + 60) + p / 2
+    row = py - (dock_y() - st_body() + 60) + p / 2
     col = imax(col, 0) / p
     row = imax(row, 0) / p
   else
     p = 88
     col = gget(G_W) - 60 + 12 - px - tl_cw(s) * 88 + p / 2
-    row = py - TOPH - 24 + p / 2
+    row = py - tl_top() - 24 + p / 2
     col = imax(col, 0) / p
     row = imax(row, 0) / p
   end
@@ -3144,4 +3158,9 @@ fn tl_click id:i64 x:i64 y:i64 -> i64
     ret 1
   end
   ret 0
+endfn
+
+; where the desktop's tiles begin: under the top bar, and they travel there when it changes
+fn tl_top -> i64
+  ret ani(AK_ONE | 34, toph(), 260)
 endfn

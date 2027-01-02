@@ -5,7 +5,7 @@ import math, sys
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 SIZE, S = 40, 8                                       # pixels, and how much larger it is drawn before it is made small
 INK, EDGE = (18, 8, 12), (255, 255, 255)
-NAMES = ['arrow', 'text', 'hand', 'ew', 'ns', 'nwse', 'nesw'] + ['wait%d' % i for i in range(8)]
+NAMES = ['arrow', 'text', 'hand', 'ew', 'ns', 'nwse', 'nesw'] + ['wait%d' % i for i in range(8)] + ['none']
 HOT = {'arrow': (9, 6), 'hand': (15, 6)}              # the others point with their middle
 
 def mask(): return Image.new('L', (SIZE * S, SIZE * S), 0)
@@ -66,6 +66,7 @@ def wait(k):
     return im.resize((SIZE, SIZE), Image.LANCZOS)
 
 def draw(name):
+    if name == 'none': return Image.new('RGBA', (SIZE, SIZE))        # the pointer put away while the keys are used (shell/mode.p)
     if name.startswith('wait'): return wait(int(name[4:]))
     if name in ('ew', 'ns', 'nwse', 'nesw'): return resize({'ew': 0, 'ns': 90, 'nwse': -45, 'nesw': 45}[name])
     return {'arrow': arrow, 'text': text, 'hand': hand}[name]()

@@ -9,6 +9,8 @@ trace.p
 tss.p
 idt.p
 pic.p
+boot/clock.p
+pmt.p
 apic.p
 build/smpgen.p
 smp.p

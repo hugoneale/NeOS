@@ -87,7 +87,7 @@ class Q:
         self.key(*keys); self.wait_for('k', n); time.sleep(settle)
 
     def typ(self, text, gap=0.06):
-        names = {' ': ['spc'], '-': ['minus'], '.': ['dot'], '/': ['slash'], '>': ['shift', 'dot'], '_': ['shift', 'minus'],
+        names = {' ': ['spc'], '-': ['minus'], '=': ['equal'], '.': ['dot'], '/': ['slash'], '>': ['shift', 'dot'], '_': ['shift', 'minus'],
                  ':': ['shift', 'semicolon'], '"': ['shift', 'apostrophe'], '\\': ['backslash']}
         for ch in text:
             n = self.count('k') + 1

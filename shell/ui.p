@@ -150,10 +150,18 @@ endfn
 ; minimise and maximise are plain glyphs, close is a disc, red in the window in front (on) and grey in the ones behind it
 ; (hit regions: wm_hit; the hover wash comes from ux.p)
 fn draw_winbtns fb:buf x:i64 y:i64 w:i64 on:i64
-  ink = call th_ink
   cx = add x w
   cx = sub cx 23
   cy = add y 22
+  call draw_close cx cy on
+  cx = sub cx 46
+  call draw_max cx cy
+  cx = sub cx 46
+  call draw_min cx cy
+endfn
+fn draw_close cx:i64 cy:i64 on:i64
+  fb = static FB
+  ink = call th_ink
   dc = 0xb0596a
   dark = call ss_get S_DARK
   if ne dark 0
@@ -171,17 +179,21 @@ fn draw_winbtns fb:buf x:i64 y:i64 w:i64 on:i64
   call sty 0 dc 256
   call disc fb cx cy 12
   call sty 1 0xffffff 256
-  for i 0 8
-    d = sub i 4
+  ; ten points wide, as even as the disc is: an odd cross stands half a point beside the middle
+  for i 0 9
+    d = sub i 5
     px = add cx d
     py = add cy d
     call flat fb px py 2 2
     qy = sub cy d
-    qy = sub qy 1
+    qy = sub qy 2
     call flat fb px qy 2 2
   end
-  mx = sub cx 46
-  ox = sub mx 6
+endfn
+fn draw_max cx:i64 cy:i64
+  fb = static FB
+  ink = call th_ink
+  ox = sub cx 6
   oy = sub cy 6
   call sty 1 ink 256
   call flat fb ox oy 12 2
@@ -190,9 +202,28 @@ fn draw_winbtns fb:buf x:i64 y:i64 w:i64 on:i64
   call flat fb ox oy 2 12
   ox2 = add ox 10
   call flat fb ox2 oy 2 12
-  nx = sub cx 92
-  lx = sub nx 6
-  call flat fb lx cy 12 2
+  tb_ = call tab_on
+  if ne tb_ 0
+    ; on the Tablet it gives half of the screen away: a line down the square
+    tb_ = call tb 1
+    if eq tb_ 0
+      ox = sub cx 1
+      call flat fb ox oy 2 12
+    end
+  end
+endfn
+fn draw_min cx:i64 cy:i64
+  ; on the Tablet there is no button to put a window away
+  tb_ = call tab_on
+  if ne tb_ 0
+    ret
+  end
+  fb = static FB
+  ink = call th_ink
+  lx = sub cx 6
+  ly = sub cy 1
+  call sty 1 ink 256
+  call flat fb lx ly 12 2
 endfn
 
 ; the window that is drawn solid: the one in front, or the one a side panel was opened over
@@ -352,65 +383,34 @@ fn draw_window fb:buf id:i64
     end
   end
   tabs = call ts_has id
+  if eq dk 0
+    un = call win_strip id
+    un = or un tabs
+    if eq un 0
+      md = M_NORMAL
+    end
+  end
+  ; its place for each thing (shell/latui.p), not while the top bar is the title bar or a panel has its own
+  call wt_clear id
+  if ne md M_MAX
+    call wt_lay id x y w
+  else
+    if ne tabs 0
+      call wt_lay id x y w
+    end
+  end
   if ne tabs 0
     ; its tabs stand there instead (shell/tabrow.p)
     call ts_draw id x y w h
   end
-  if ne md M_MAX
-    if eq tabs 0
-      tly = add y 10
-      gl = call app_glyph a
-      pu = call app_purpose a
-      call icon gl tx tly 24 pu
-      tx = add tx 30
-      r = call t_btn tx ty k col
-    end
-    lead = call win_lead
-    fr = 0
-    if eq lead id
-      fr = 1
-    end
-    call draw_winbtns fb x y w fr
-    call pn_btns id x y w
-  else
-    if ne tabs 0
-      ; a window that fills the screen has its buttons in the top bar (shell/desk.p), but at the end of its tabs when it has them
-      lead = call win_lead
-      fr = 0
-      if eq lead id
-        fr = 1
-      end
-      call draw_winbtns fb x y w fr
-    end
-  end
-  ; in the top bar while that is the window's title bar
-  wmd = call wget id W_MODE
-  un = call win_strip id
-  if eq un 0
-    wmd = M_NORMAL
-  end
-  if ne wmd M_MAX
-    base = shl id 12
-    k = add base UX_WINBTN
-    bx0 = add x w
-    bx0 = sub bx0 44
-    by0 = add y 2
-    call ux_hit k bx0 by0 42 40
-    k = add k 1
-    bx0 = sub bx0 46
-    call ux_hit k bx0 by0 44 40
-    k = add k 1
-    bx0 = sub bx0 46
-    call ux_hit k bx0 by0 44 40
-    pp = call pn_is a
-    if ne pp 0
-      k = add k 1
-      bx0 = sub bx0 46
-      call ux_hit k bx0 by0 44 40
-    end
+  if eq dk 0
+    call wt_draw id x y col
   end
   ; the title says what the app is for (shell/tip.p)
   call cw_set id
+  if ne dk 0
+    call wt_dock id x y w
+  end
   tw = sub w 150
   call tip_area 415 x y tw TITLEH
   call gset G_SEL id
@@ -425,7 +425,9 @@ fn draw_window fb:buf id:i64
   hd = call apps_draw src cx y cw h a
   call gset G_SEL id
   if eq hd 0
-    call plain_app x y w a
+    wh = shl h 16
+    wh = or wh w
+    call plain_app x y wh a id
   end
   if ne tabs 0
     call ts_seam id x y
@@ -437,6 +439,8 @@ fn draw_window fb:buf id:i64
   end
   md = call wget id W_MODE
   sz = call wm_docked id
+  tb_ = call tab_on
+  sz = or sz tb_
   if ne md M_MAX
     if eq sz 0
       ; the edges that change its size
@@ -774,10 +778,16 @@ fn shell_draw fb:buf
   if eq st ST_LOGIN
     call draw_login
   end
+  tb_ = call tab_on
   if eq st ST_DESK
-    call tl_desk
-    call draw_windows fb
-    call draw_preview fb
+    call tab_fit
+    if ne tb_ 0
+      call tab_draw fb
+    else
+      call tl_desk
+      call draw_windows fb
+      call draw_preview fb
+    end
     ; while Start is open the windows behind it step back
     sa = call mo_px mo.st_a
     if gt sa 7
@@ -793,7 +803,11 @@ fn shell_draw fb:buf
     call desk_trial
     ; Start is the bottom bar grown tall: it is drawn with the bars (shell/desk.p)
     call full_draw
-    call fl_bars
+    if ne tb_ 0
+      call tab_bars
+    else
+      call fl_bars
+    end
     call ov_draw
   end
   if eq st ST_DESK

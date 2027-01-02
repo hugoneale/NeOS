@@ -15,6 +15,7 @@
 const UD_MAX 8
 const UD_W 8
 const UD_WAIT 1500
+const UD_NOWAIT 1024
 static UMD 512
 ; UMD words per drive (8 each): 0 state (0 free, 1 there, 2 gone), 1 unit, 2 logical unit, 3 sectors, 4 what its first sector
 ;   adds up to, 5 its row in the block table + 1, 6 read-only, 7 nobody waits for it any more
@@ -816,8 +817,11 @@ fn ums_lost i:i64 !hw
   call xd_set u 27 pend
 endfn
 
-; at most 8 sectors between b (from word off) and drive i. 0, or -5 the drive failed, -19 it is gone, -30 it cannot be written
+; at most 8 sectors between b (from word off) and drive i. 0, or -5 the drive failed, -19 it is gone, -30 it cannot be written.
+; iw: i * 2, + 1 for a write, + UD_NOWAIT for a drive that is not waited for when it is pulled out
 fn ublk_chunk iw:i64 lba:i64 n:i64 b:buf off:i64 -> i64 !hw
+  brief = and iw UD_NOWAIT
+  iw = xor iw brief
   i = shr iw 1
   wr = and iw 1
   if ne wr 0
@@ -935,6 +939,10 @@ fn ublk_chunk iw:i64 lba:i64 n:i64 b:buf off:i64 -> i64 !hw
       call usb_lock
     else
       if eq st 0
+        call usb_unlock
+        ret -19
+      end
+      if ne brief 0
         call usb_unlock
         ret -19
       end

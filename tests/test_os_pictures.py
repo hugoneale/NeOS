@@ -47,6 +47,10 @@ def white_box(a):
     while y1 < len(full) and full[y1]: y1 += 1
     return int(x0), int(y0), int(x1 - x0), int(y1 - y0)
 def reds(a): return int(((abs(a[..., 0] - 0xc8) < 6) & (abs(a[..., 1] - 0x10) < 6) & (abs(a[..., 2] - 0x2e) < 6)).sum())
+def red_ink(a):
+    """the same stroke in a picture made smaller without squares: its edge is red mixed with the white beside it, and counts from half on"""
+    t = (255 - a[..., 1]) / (255 - 0x10)
+    return int(((t >= .5) & (abs(a - (255 + (np.array([0xc8, 0x10, 0x2e]) - 255) * t[..., None])) < 8).all(-1)).sum())
 
 q = Q(DISK, kernel='build/neos-os.bin', extra=['-smp', '2', '-cpu', 'max', '-device', 'qemu-xhci', '-device', 'usb-tablet'])
 try:
@@ -121,9 +125,9 @@ try:
         cmd(q, 'view Pictures/Painting.png', 10)
         for _ in range(30):
             c = shot(q, 'pictures-4')
-            if reds(c) > 1500: break
+            if red_ink(c) > 1500: break
             time.sleep(6)
-        check(q.count(prog_mark('viewer')) == 1 and reds(c) > 1500, 'the painting was saved as PNG and the Image Viewer shows it (%d red pixels)' % reds(c))
+        check(q.count(prog_mark('viewer')) == 1 and red_ink(c) > 1500, 'the painting was saved as PNG and the Image Viewer shows it (%d red pixels)' % red_ink(c))
         # a quarter turn in the Viewer: the stroke that lay wider than high now stands
         def red_box(a):
             a = a[250:695, 220:1140]          # where the Viewer shows its picture

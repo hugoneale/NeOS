@@ -10,6 +10,7 @@ in seconds without a virtual machine. `docs/DESIGN.md` is the rule book for how 
 | Tabs in the title bar | `tabs.p tabrow.p tabhand.p`, at the side `tabside.p`, the app's end `apps/tabs.p` (`docs/TABS.md`) | `tests/test_tabs.py`, whole system `tests/test_tabs_os.py` |
 | The menu of the right button, for the shell and every app | `ctx.p`, `ctx_*` in `apps/sdk.p` (`docs/WINDOWS.md`) | `tests/test_menus.py` |
 | "Change this": a wish in words for the part pointed at | `change.p`, `apps/bywords.p` (`docs/LOOK.md`) | `tests/test_change.py` |
+| Lattice: layout, its motion, Edit layout, contrast on glass. **A new screen is laid out with it** | `lattice.p`, `latmove.p`, `latedit.p`, `latui.p`, `ground.p` (`docs/LATTICE.md`) | `tests/test_lattice.py`, `tests/test_edit_layout.py`, `tests/test_ground.py` |
 | The two bars | `ui.p desk.p` | `tests/test_ux.py`, `tests/test_layout.py` |
 | Files carried with the mouse | `carry.p` (`docs/APPS.md`) | `tests/test_carry.py` |
 | Start: all apps and search | `find.p`, its sheet in `desk.p` | `tests/test_ux.py`, `tests/test_controls.py`, `tests/test_pkg.py` |
@@ -22,6 +23,7 @@ in seconds without a virtual machine. `docs/DESIGN.md` is the rule book for how 
 | Tooltips after two seconds: every control has words in `tips/` | `tip.p` (`docs/TIPS.md`) | `tests/test_tips.py` |
 | Materials, themes, icons, pointer | `theme.p glass.p icons.p draw2.p cursor.p` (`docs/LOOK.md`) | `tests/test_contrast.py`, `tests/test_frame.py` |
 | Live backgrounds | `lava.p fluid.p liquid.p scene.p` (`docs/DEPTH.md`) | `tests/test_fluid.py`, `tests/test_scene.py` |
+| When a picture is drawn and when the processor rests | `scene.p` (`rs_want`), `host_nap` in `boot/os.p` (`docs/DEPTH.md`) | `tests/test_os_rest.py` |
 | Motion | `motion.p` (`docs/MOTION.md`) | `tests/test_motion.py` |
 | The small motions of controls, dock, bell and clock | `live.p` (`docs/MOTION.md`, "What answers the hand") | `tests/test_idle.py` |
 | Saving to the drive (full image only) | `persist.p pstbump.p` | `tests/test_os.py` |

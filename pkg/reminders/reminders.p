@@ -955,31 +955,31 @@ fn rmd_side win:i64 x:i64 y:i64 h:i64
   ry = top
   for r 0 rows
     if r == 4
-      sep(x + 12, ry + 5, 192)
+      sep(x + 16, ry + 5, 184)
       ry += 12
     end
     on = 0
     if r == view
       on = 1
     end
-    row_bg(x + 10, ry, 196, 34, on)
+    row_bg(x + 16, ry, 184, 34, on)
     if r < 4
       ; a clock, an arrow, the grid, a tick
-      ic((0x34163518 >> (r * 8)) & 255, x + 20, ry + 8, 18, pu_ink(PU_ROSE))
-      dk(F_BODY, x + 48, ry + 6, AT_RMD_V0 + r, ink)
+      ic((0x34163518 >> (r * 8)) & 255, x + 24, ry + 8, 18, pu_ink(PU_ROSE))
+      dk(F_BODY, x + 52, ry + 6, AT_RMD_V0 + r, ink)
     else
-      rrect(x + 24, ry + 12, 10, 10, pk(5, pu_bar((r - 4) % 8), 256))
+      rrect(x + 28, ry + 12, 10, 10, pk(5, pu_bar((r - 4) % 8), 256))
       k = r - 4
       at = k * 24
       m = rmd_g(16 + k)
       t = slice l at m
-      dtf(F_BODY, x + 48, ry + 6, t, fit(112, ink))
+      dtf(F_BODY, x + 52, ry + 6, t, fit(108, ink))
     end
     c = rmd_count(r)
     if c > 0
-      rmd_numr(x + 194, ry + 8, c, mut)
+      rmd_numr(x + 190, ry + 8, c, mut)
     end
-    hit(40 + r, x + 10, ry, 196, 34)
+    hit(40 + r, x + 16, ry, 184, 34)
     ry += 36
   end
   btni(60, x + 16, y + h - 52, 184, 28 << 16 | AT_RMD_NEWLIST)
@@ -1182,7 +1182,7 @@ fn rmd_main win:i64 x:i64 y:i64 w:i64 h:i64
     end
   end
   if n == 0
-    dk(F_BODY, x + 4, ly + 10, AT_RMD_NONE, mut)
+    dk(F_BODY, x, ly + 10, AT_RMD_NONE, mut)
   end
   if n > vis
     ; how far down the list shows

@@ -423,7 +423,8 @@ try:
         check(has(a, MARK) > 200, 'Ctrl+F: what is looked for is marked on the page')
         q.key('ctrl', 'a'); time.sleep(1); q.typ('line'); q.press('ret'); [q.press('ret') for _ in range(20)]; a = still('browser-10c-next')
         check(has(a, (255, 226, 138)) > 1000 and has(a, MARK) > 100 and has(a, GREEN) < 500, 'Enter goes on, and the page moves along')
-        q.press('esc'); a = still('browser-10d-closed'); check(has(a, MARK) == 0 and has(a, (255, 226, 138)) == 0, 'Esc takes the marks away')
+        q.press('esc'); a = still('browser-10d-closed')[234:900, 190:1110]      # the page alone: the Browser's picture in the dock has an amber bead
+        check(has(a, MARK) == 0 and has(a, (255, 226, 138)) == 0, 'Esc takes the marks away')
         check(go(q, SITE + '/ask.html'), 'a page to make larger'); a = shown(q, 'browser-10e-size', TEAL); a = still('browser-10e-size'); b0 = box(a, TEAL)
         for _ in range(2): q.key('ctrl', 'equal'); time.sleep(3)
         b1 = box(still('browser-10f-larger'), TEAL); q.key('ctrl', '0'); time.sleep(3); b2 = box(still('browser-10g-back'), TEAL)

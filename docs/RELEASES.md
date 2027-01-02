@@ -42,12 +42,25 @@ Worked on beside the releases, joining one only after passing their own check: a
 native NeOS on open glasses hardware, the JEPA prototype (E.4) and one shared learned state for all agents (C.7), more sensors,
 tomography and calibration (E.8). Twin kernels, the install pipeline and the Compute Chain form a later 2.0 line and are not split yet.
 
-## The next two, as Hugo set them (31 December 2026)
+## The next two, as Hugo set them (31 December 2026 and 1 January 2027)
 
 | Version | Goes in |
 |---|---|
 | NeOS 0.16.0 | The shell switcher. Polishing the shells (the desktop, AI and projects, NeoGames). Performance. The P-Type upgrade (Prism). Behind those four, and still open when it went out: ARM64, and the first start on Hugo's own PC |
-| NeOS 0.17.0 | First a shell for tablets and the whole shell for films and music (Hugo, 1 January 2027: five shells, Desktop, Tablet, Media, Projects and Games). Then PyTorch in NeOS. AI shared between NeOS computers. More SmartDrivers. A full review of the whole system |
+| NeOS 0.17.0 | A shell for tablets, and the whole shell for films and music: five shells, Desktop, Tablet, Media, Projects and Games. The design put in order in the whole system: even spacing and padding both ways, tests of contrast, colour and translucency on every screen. The first part of Lattice, the one way to lay out and draw every element, in P-Type, as web pages have it: researched, shown, tested, and in use for the top bar, the dock, title bars, menus and Edit layout |
+| NeOS 0.18.0 | Major performance upgrades. A performance monitor inside the system that records what the processor, memory, drawing and every program cost, and a new Task Manager on top of it. A new Notification Centre. Moved here from 0.17.0: Settings and the apps on Lattice, so that everything can be edited anywhere and adapts live; more SmartDrivers; a full review of the whole system, names of files longer than 31 letters among it |
+| NeOS 0.19.0 | Updates that cannot leave the PC without a system. Bedrock as a basic desktop. Moved here from 0.17.0: PyTorch in NeOS, and AI shared between NeOS computers |
+| NeOS 0.20.0 | P-Type grows: memory for data that grows and the ready-made building blocks other languages have, good handling of text, a debugger, and a large set of libraries where there are ten small ones now |
+| NeOS 0.21.0 | The Linux twin: a Linux kernel stripped down as far as it goes beside NeOS, so that Linux programs run nearly as its own, and can add to the twin what they need. The connectors and containers for the Windows twin: Windows stays packed and apart until the user activates their own copy |
+| NeOS 0.22.0 | Everyday use: more websites, Discord |
+| NeOS 0.23.0 | Real hardware, touch, RTX cards. The Tablet drawn anew, now that it can be touched: the one in 0.17.0 works and is meant to get much better |
+| NeOS 0.24.0 | Languages and accessibility |
+| NeOS 0.25.0 | A kit for developers and an app store |
+| NeOS 0.26.0 | VEGA and the agents, saved layouts |
+| NeOS 0.27.0 | A public test, and then 1.0 |
+
+What 0.20.0 and 0.21.0 hold was set by Hugo on 1 January 2027. What moved from 0.17.0 to 0.18.0 and 0.19.0 was proposed on 2 January 2027, when 0.17.0 was ready. How the rest is spread over 0.19.0 and 0.22.0 to 0.27.0 is a proposal and
+may change.
 
 ## Working assumptions
 
@@ -56,6 +69,34 @@ Coordinator proposes changes in autonomy and Hugo grants them, a rung needs four
 Engram memories or brain signals, and nothing outside the four running builds starts before release 2 has passed.
 
 ## Notes by release
+
+### Five modes, and everything in its place: NeOS 0.17.0
+
+* **The Tablet**, the fifth mode: the same apps as on the desktop, still open, laid out for a finger. One fills the screen or two stand side by
+  side with a handle between them, a home page has every app, the dock has large tiles with names, and a keyboard on the screen types
+  where the real one would. Going back, every window is where it was ([MODES.md](MODES.md), "The Tablet").
+* **NeoMedia**, the shell of the mode Media: every film, show and song of this PC on the whole screen, for the keys, a mouse or
+  a controller. It finds them in Videos and Music by itself, goes on where you stopped, shows subtitles and chapters, goes on to the next
+  episode, plays albums with their covers, and searches as you write ([MEDIA.md](MEDIA.md), "NeoMedia"). Nothing it does leaves the PC.
+* **The five modes** are Desktop, Tablet, Media, Project and Games, in this order in the list and on the keys 1 to 5.
+* **The desktop rests.** With nobody at the keys or the pointer, NeOS draws only what changed and lets the processor halt: in QEMU about 28% of
+  one processor instead of 100%, and about half while the pointer moves ([DEPTH.md](DEPTH.md), "When nothing needs drawing").
+* **Lattice**, the new way to lay things out, as web pages have it: the top bar, the dock, title bars, menus and Edit layout use it. They keep their
+  spacing at every size, bars attach and hide, title bars and menus can be edited, and a layout someone made is kept over a restart
+  ([LATTICE.md](LATTICE.md)).
+* **Even spacing, and words that read.** About 35 places in Settings, All apps, search, the top bar and the apps had words too close to an edge,
+  a row out of line or a gap of its own. Words stand in the middle of buttons, fields and tabs, and the X in the middle of the red Close
+  button. Tests measure spacing and contrast on every screen, and spacing in every packaged app on a large and a small display
+  ([LATTICE.md](LATTICE.md), "The tests of spacing").
+* **The true speed, and a steady pointer.** How fast the processor counts is measured with several clocks and checked against the battery clock:
+  on PCs without the old timer chip animations ran too fast. The pointer no longer flickers while the picture under it is drawn again.
+* **New pictures** for the Browser, a small Earth with a ring around it, and for VEGA.
+* **Put right.** The three buttons of a window with tabs that fills the screen answer to the mouse. Files finds room for everything in a
+  narrow window. The small icons in Settings and the Browser are their own again: a heart stood where the arrow of a drop-down
+  list belongs. The pointer is an arrow right after signing in. The desktop goes on when a USB stick is pulled out during a copy, and the half copied file is gone at once. When `pc`
+  refuses a program, the Terminal says why.
+* **Not in it.** Settings and the apps on Lattice, more SmartDrivers and the full review, which are in 0.18.0; PyTorch and AI shared between
+  NeOS computers, which are in 0.19.0. No touch screen and no real controller was tried; a driver for touch screens is planned for 0.23.0.
 
 ### The shells and the switcher: NeOS 0.16.0
 

@@ -1,4 +1,4 @@
-; pkg/modeai: the shell of the mode "AI and projects" (shell/mode.p, docs/MODES.md). It covers the whole screen and leaves the top left
+; pkg/modeai: the shell of the mode Project (shell/mode.p, docs/MODES.md). It covers the whole screen and leaves the top left
 ; corner to the switcher. Compact P-Type; every name here starts with mda_ or MDA_.
 ;
 ; A project is a folder of the user's: one in /home/neo/Projects, or any other whose path is a line of Projects/Folders.txt. The folders in

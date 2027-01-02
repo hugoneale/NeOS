@@ -41,16 +41,18 @@ fn tk_make
   t = static TKT
   now = gget(G_TICK) + 1
   if t.u64[1] != 0
-    if now - t.u64[1] < 15
-      ret
+    ; made anew with every reading of the processor too: an older list stood beside a newer total
+    if t.u64[2] == sys_get(SYS_UP)
+      if now - t.u64[1] < 15
+        ret
+      end
     end
   end
   t.u64[1] = now
+  t.u64[2] = sys_get(SYS_UP)
   t.u64[0] = 0
-  desk = sys_get(SYS_TDESK)
-  left = desk
-  ; the wallpaper and the bars count as one screen of paint
-  all = task_total_paint() + gget(G_W) * gget(G_H)
+  ; a window drawn inside the desktop has no time of its own that is measured (- 1: not shown); it is part of the desktop's
+  left = sys_get(SYS_TDESK)
   sp = static SYSP
   for w 1 WMAXW
     ; a window that is closing is no longer listed, though it is still in the table while it fades
@@ -60,11 +62,7 @@ fn tk_make
     end
     if live != 0
       a = wget(w, W_APP)
-      cpu = 0
-      if all > 0
-        cpu = desk * as_get(w, 126) / all
-      end
-      left -= cpu
+      cpu = 0 - 1
       kib = (app_mem(a, w) + 1023) / 1024
       kind = TKK_WIN
       state = 1
@@ -74,7 +72,7 @@ fn tk_make
       if ua_get(w, UA_ST) == US_RUN
         kind = TKK_PROG
         p = ua_get(w, UA_PID) & 31
-        cpu += sp.u64[p * 2]
+        cpu = sp.u64[p * 2]
         kib = sp.u64[p * 2 + 1]
       end
       if ua_get(w, UA_ST) == US_DEAD

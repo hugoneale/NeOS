@@ -38,7 +38,7 @@ fn st_wide -> i64
 endfn
 ; the most it may hold above its bar
 fn st_most -> i64
-  ret imin(700, gget(G_H) - TOPH - taskband() - 24)
+  ret imin(700, dock_y() - toph() - 26)
 endfn
 ; the side of one cell of the tiles' grid, ten across with 12 between them
 fn st_cell -> i64
@@ -46,12 +46,12 @@ fn st_cell -> i64
 endfn
 ; all apps: how many go side by side, and how many rows of them there are
 fn dr_cols -> i64
-  ret (st_wide() - 48) / 85
+  ret (st_wide() - 48) / 106
 endfn
 fn dr_rows -> i64
   n = dr_count(gget(G_DTAB))
   c = dr_cols()
-  ret clamp((n + c - 1) / c, 1, imax((st_most() - 92) / 88, 1))
+  ret clamp((n + c - 1) / c, 1, imax((st_most() - 92) / 84, 1))
 endfn
 ; how high what it shows now is, above its bar
 fn st_body -> i64
@@ -63,7 +63,7 @@ fn st_body -> i64
       ret imin(imax(ds_high(), 384), st_most())
     end
     if gget(G_DVIEW) != 0
-      ret 92 + dr_rows() * 88
+      ret 92 + dr_rows() * 84
     end
   end
   ret imin(60 + tl_rows() * (st_cell() + 12) + 52, st_most())
@@ -124,8 +124,10 @@ fn st_sheet x:i64 yb:i64 w:i64 g:i64
   if iabs(w - fw) > 1
     still = 0
   end
+  ; a dock that hides brings it from below the screen: only what is on the screen is kept and mixed
+  ye = imin(yb, gget(G_H))
   if still == 0
-    snap_rect(fx, fy, fw, yb - fy)
+    snap_rect(fx, fy, fw, ye - fy)
   end
   nh = ux_mark()
   draw_start(fx, fy, fw, yb - dock_h() - fy)
@@ -140,13 +142,13 @@ fn st_sheet x:i64 yb:i64 w:i64 g:i64
       blend_rect(fx, fy, fw, top - fy, 0)
     end
     if x > fx
-      blend_rect(fx, top, x + 2 - fx, yb - top, 0)
-      blend_rect(x + w - 2, top, fx + fw - x - w + 2, yb - top, 0)
+      blend_rect(fx, top, x + 2 - fx, ye - top, 0)
+      blend_rect(x + w - 2, top, fx + fw - x - w + 2, ye - top, 0)
     end
     x0 = imax(x + 2, fx)
     x1 = imin(x + w - 2, fx + fw)
     if a < 256
-      blend_rect(x0, top, x1 - x0, yb - top, a)
+      blend_rect(x0, top, x1 - x0, ye - top, a)
     end
   end
 endfn
@@ -500,7 +502,7 @@ fn dr_tile a:i64 x:i64 y:i64 cw:i64
     s = slice t 0 n
   end
   dsc(F_TINY, x, y + 60, s, fit(cw + 2, th_ink()))
-  ux_hit(UX_PIN + a, x + 2, y - 4, cw - 4, 84)
+  ux_hit(UX_PIN + a, x + 2, y - 4, cw - 4, 82)
 endfn
 ; how many pages there are, and another page: d is -1 or 1 (the arrow keys while nothing is typed)
 fn dr_pages -> i64
@@ -554,7 +556,7 @@ fn dr_all x:i64 y:i64 w:i64 h:i64
       p = at - from
       if p >= 0
         if p < per
-          dr_tile(a, x + 24 + p % cols * cw, y + 68 + p / cols * 88, cw)
+          dr_tile(a, x + 24 + p % cols * cw, y + 68 + p / cols * 84, cw)
         end
       end
       at += 1
@@ -645,7 +647,7 @@ fn dr_carry x:i64 y:i64 w:i64
     files_pic(ino, cx + 12, y + 12, 22)
     m = vfs_name(ino, t)
     s = slice t 0 e
-    dtf(F_SMALL, cx + 40, y + 13, s, fit(cw - 50, th_ink()))
+    dtf(F_SMALL, cx + 40, y + 14, s, fit(cw - 50, th_ink()))
     ux_hit(UX_DRECENT + i, cx, y + 5, cw, 36)
     cx += cw + 8
   end
@@ -660,7 +662,7 @@ endfn
 ; what is chosen here, the group or the row, wh its width << 32 and height: the accent let through, in the dark a lighter layer
 fn ds_on x:i64 y:i64 wh:i64 r:i64
   if ss_get(S_DARK) != 0
-    rrect(x, y, wh >> 32, wh & 0xffff, pk(r, th_sel(), 256))
+    rrect(x, y, wh >> 32, wh & 0xffff, pk(r, th_sel(), 176))
   else
     rrect(x, y, wh >> 32, wh & 0xffff, pk(r, th_acc(), 40))
   end
@@ -909,7 +911,7 @@ endfn
 
 ; how many rows the list has room for beside the five headings
 fn ds_room -> i64
-  ret clamp((st_most() - 84 - 6 * 24) / 48, 4, DS_MOST)
+  ret clamp((st_most() - 240) / 48, 4, DS_MOST)
 endfn
 ; the kinds in the order they stand: apps, people, settings, by meaning, files, inside files. "anna's number": people first
 fn ds_order j:i64 -> i64
@@ -966,7 +968,7 @@ fn ds_exact -> i64
   end
   ret 0
 endfn
-; the app whose whole name was typed ("AI and projects" is a name, not a question), or 0
+; the app whose whole name was typed ("Quick settings" is a name, not a question), or 0
 fn ds_isapp ql:i64 -> i64
   nb = static DRN
   for a 1 NAPPS
@@ -1360,7 +1362,7 @@ fn ds_chip x:i64 y:i64 k:i64 what:i64 -> i64
   if what == 0
     ret x + w + 5
   end
-  ret x + w + 7 + dk(F_SMALL, x + w + 7, y, what, th_muted()) + 18
+  ret x + w + 7 + dk(F_SMALL, x + w + 7, y + 1, what, th_muted()) + 18
 endfn
 ; the words of a file around the place where the search text stands, that marked
 fn ds_line ino:i64 at:i64 x:i64 y:i64 w:i64
@@ -1405,13 +1407,13 @@ fn ds_line ino:i64 at:i64 x:i64 y:i64 w:i64
   s = slice b p ql
   mw = dtw(F_SMALL, s)
   rrect(cx - 1, y, mw + 2, 20, pk(4, hue_pale(PU_AMBER), 256))
-  dt(F_SMALL, cx, y, s, th_ink())
+  dt(F_SMALL, cx, y + 1, s, th_ink())
   cx += mw
   p += ql
   l2 = e - p
   if l2 > 0
     s = slice b p l2
-    dtf(F_SMALL, cx, y, s, fit(imax(x + w - cx, 8), mut))
+    dtf(F_SMALL, cx, y + 1, s, fit(imax(x + w - cx, 8), mut))
   end
 endfn
 ; the folder a file is in, at x
@@ -1781,12 +1783,12 @@ endfn
 ; how high the list is. From the bottom up: the best match, then each kind with its heading above it
 fn ds_high -> i64
   n = ds_rows()
-  h = 12 + 64 + 24 + 14
+  h = 12 + 64 + 34 + 8
   was = 0 - 1
   for i 1 n
     g = ds_group(ds_at(i))
     if g != was
-      h += 26
+      h += 34
       was = g
     end
     h += 48
@@ -1823,14 +1825,16 @@ fn ds_walk x:i64 yb:i64 w:i64 k:i64
     end
     if last != 0
       if i == 0
-        y -= 26
+        ; more above a heading than below it: it belongs to what stands under it
+        y -= 34
         if k != 0
-          dk(F_SMALL, x + 12, y + 3, AT_TL_BEST, mut)
+          dk(F_SMALL, x + 12, y + 11, AT_TL_BEST, mut)
         end
       else
-        y -= 26
+        ; more above a heading than below it: it belongs to what stands under it
+        y -= 34
         if k != 0
-          dk(F_SMALL, x + 12, y + 3, AT_DS_S0 + ds_group(v), mut)
+          dk(F_SMALL, x + 12, y + 11, AT_DS_S0 + ds_group(v), mut)
         end
       end
     end
@@ -1839,9 +1843,17 @@ endfn
 fn ds_list x:i64 y:i64 w:i64 h:i64
   pw = 306
   lw = w - pw - 24 - 14 - 20
+  ; over the Tablet's keyboard on a small screen there is room for the list alone
+  low = 0
+  if h < 384
+    low = 1
+    lw = w - 28
+  end
   ds_walk(x + 14, y + h, lw, 0)
   ds_walk(x + 14, y + h, lw, 1)
-  ds_pane(x + w - 24 - pw, y + h - 14 - 40 - 12 - pw, pw)
+  if low == 0
+    ds_pane(x + w - 24 - pw, y + h - 14 - 40 - 12 - pw, pw)
+  end
 endfn
 
 ; what is in Start above its bar, x y w h

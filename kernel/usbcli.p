@@ -23,7 +23,8 @@ static UCS 256
 ;   questions' turn, 4 the reads' and writes' turn, 5 the number of the last request, 6 controllers running, 7 devices,
 ;   8 the service's buffer, 9 drives go into the block table as they come, 10 which service this is (its process and that
 ;   process's generation), 11 a service has answered, 12 times left to end the service in the middle of a request (the test),
-;   13 requests since that was asked for, 14 requests asked again, 15 reads and writes
+;   13 requests since that was asked for, 14 requests asked again, 15 reads and writes, 16 something was written to a drive
+;   since the drives last wrote out what they hold
 static UCD 512
 ; UCD words per drive (8 each): 0 known, 1 its place at the service + 1 (0: not there now), 2 sectors, 3 what its first sector
 ;   adds up to, 4 its row in the block table + 1, 5 read-only, 6 what the first sector will add up to once the write that is
@@ -456,15 +457,21 @@ fn uc_copy out:i64 b:buf off:i64 n:i64 -> i64 !hw
   ret r
 endfn
 
-; at most 16 sectors between b (from byte off) and place j at the service as it is now (jw: j * 2, + 1 for a write). 0 when
-; done, -1 when the service has to be found again, any other value is the service's own answer
+; at most 16 sectors between b (from byte off) and place j at the service as it is now (jw: j * 2, + 1 for a write, + 256 for a
+; read that does not wait for the drive when it is pulled out). 0 when done, -1 when the service has to be found again, any other value is the service's own answer
 fn uc_once jw:i64 lba:i64 n:i64 b:buf off:i64 -> i64 !hw
   a = static UCA2
+  op = 2
+  brief = and jw 256
+  if ne brief 0
+    op = 7
+  end
+  jw = and jw 255
   j = shr jw 1
   wr = and jw 1
   nb = shl n 9
   if eq wr 0
-    r = call uc_ask 1 2 j lba n
+    r = call uc_ask 1 op j lba n
     if lt r 0
       ret -1
     end
@@ -513,6 +520,9 @@ fn uc_rw i:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
     end
   end
   call uc_take 1
+  if ne wr 0
+    call ucs_set 16 1
+  end
   x = call ucs_get 15
   x = add x 1
   call ucs_set 15 x
@@ -560,6 +570,12 @@ fn uc_rw i:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
       jw = sub at 1
       jw = shl jw 1
       jw = or jw wr
+      fl = call ucd_get i 7
+      fl = and fl 2
+      if ne fl 0
+        ; nobody waits for this drive (shell/stick.p): the service is told, or it would wait for it itself
+        jw = or jw 256
+      end
       rc = call uc_once jw l c b off
       if eq rc -1
         ; the service is gone, or is another one than a moment ago: this drive has no place there until it is found again
@@ -602,8 +618,13 @@ fn uc_rw i:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
   ret rc
 endfn
 
-; every drive writes out what it holds in its own memory
+; every drive writes out what it holds in its own memory. With nothing written since the last time there is nothing to ask, and no turn
+; to wait for: a read of a stick that was just pulled out keeps the turn until it gives up, and every save of the desktop comes by here
 fn uc_flush !hw
+  k = call ucs_get 16
+  if eq k 0
+    ret
+  end
   k = 0
   for i 0 UC_MAX
     x = call ucd_get i 1
@@ -615,7 +636,12 @@ fn uc_flush !hw
     ret
   end
   call uc_take 1
+  call ucs_set 16 0
   r = call uc_ask 1 4 0 0 0
+  if lt r 0
+    ; not answered: the next flush asks again
+    call ucs_set 16 1
+  end
   call uc_give 1
 endfn
 
