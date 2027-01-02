@@ -2,7 +2,7 @@
 """The Terminal's own commands (docs/COMMANDS.md) in the booted NeOS, where the Terminal is a program of its own and what it asks about the PC
 comes from the kernel (shell/machine.p, boot/netask.p). What they say goes into a file, over the transfer drive (`export`) and is read here. What
 each command does in every detail is tests/test_commands.py, in the simulator.
-Run: python3 tests/test_commands_os.py [--built]   (about 2 minutes; QEMU, numpy and Pillow needed)"""
+Run: python3 tests/test_commands_os.py [--built]   (about 8 minutes; QEMU, numpy and Pillow needed)"""
 import hashlib, os, re, shutil, subprocess, sys, time
 import numpy as np
 from PIL import Image
