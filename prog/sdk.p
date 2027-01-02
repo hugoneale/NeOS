@@ -692,6 +692,9 @@ fn lk k:i64 -> i64
     ret 0 - 1
   end
   if k >= 32
+    if k < 44
+      ret env(116 + k)
+    end
     ret 0 - 1
   end
   ret env(80 + k)
@@ -711,6 +714,9 @@ fn lk_or k:i64 d:i64 -> i64
 endfn
 
 fn lk_acc_off
+endfn
+fn lk_fresh
+  env_load()
 endfn
 
 ; living colour (apps/alive.p): the sums are the desktop's. A program asks for each colour once and keeps the answer until the accent,

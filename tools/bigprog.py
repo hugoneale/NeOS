@@ -34,7 +34,7 @@ for a, z in (('JROOM', 'JROOMZ'), ('MROOM', 'MROOMZ')):      # the engine for sc
     t = t[:i] + re.sub(r'^static \w+ .*\n', lambda m: '' if waits(m[0]) else m[0], t[i:j], flags=re.M) + t[j:].replace('static %s 16\n' % z, '', 1)
 early = sum(size(l) for l in re.findall(r'^static .*\n', t, re.M))
 open(src, 'w').write(t + ''.join(late))
-run(os.path.abspath(pc), t + ''.join(late), out)
+if subprocess.run(['sh', 'tools/pcmap.sh', os.path.abspath(pc), src, out, out[:-4] + '.map']).returncode > 1: sys.exit('bigprog: ' + src)
 b = bytearray(open(out, 'rb').read())
 code, data = struct.unpack_from('<II', b, 8)
 # 16 bytes of the compiler's own come first

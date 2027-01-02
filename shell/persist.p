@@ -68,6 +68,9 @@ fn os_mod_name i:i64 -> i64
   if eq i 2
     ret 0x627375
   end
+  if eq i 3
+    ret 0x6863756f74
+  end
   ret 0x74656e
 endfn
 
@@ -1249,6 +1252,7 @@ fn pst_boot !hw
   call uw_install
   call lkf_load
   call clips_load
+  call sek_boot
   call shr_start
 endfn
 
@@ -1310,6 +1314,7 @@ endfn
 fn lkf_tick !hw
   call dv_tick
   call clips_save
+  call sek_tick
   call shr_tick
   s = static DVS
   c = ld64 s 7
@@ -1638,6 +1643,9 @@ fn sys_read !hw
   mv = or mv x
   x = call os_mod_state 2
   x = shl x 8
+  mv = or mv x
+  x = call os_mod_state 3
+  x = shl x 12
   mv = or mv x
   call sys_set SYS_MODS mv
   ; the sound service and the USB service
@@ -2278,6 +2286,7 @@ fn pst_final !hw
   end
   call pst_settings_save
   call pst_state_save
+  call sek_final
   call dkf_final
   dirty = ld64 q 1
   if ne dirty 0

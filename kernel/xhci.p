@@ -530,6 +530,7 @@ endfn
 fn xhci_wait u:i64 dci:i64 -> i64 !hw
   c = call xd_get u 32
   slot = call xd_get u 33
+  port = call xd_get u 38
   call xl_lock
   call xs_set c 21 slot
   call xs_set c 22 dci
@@ -553,6 +554,15 @@ fn xhci_wait u:i64 dci:i64 -> i64 !hw
     late = call waited t0 pat
     if ne late 0
       break
+    end
+    ; slow: is there still anything in the socket? Nothing will come from a stick that was pulled out, however long this waits
+    late = call waited t0 1
+    if ne late 0
+      ps = call portsc c port
+      ps = and ps 1
+      if eq ps 0
+        break
+      end
     end
     ; the unit is being taken away (kernel/usbms.p): nothing will come any more
     ab = call ug_get 11

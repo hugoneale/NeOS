@@ -2,14 +2,16 @@
 """Boots the NeOS kernel in QEMU with each supported sound card (Intel HDA, AC'97), records what the card plays to a
 WAV file on the host and checks it: a tone, a muted tone that must stay silent, then the boot chime, which is compared
 with the original recording.
-python3 tests/test_audio.py [hda|ac97 ...]"""
+python3 tests/test_audio.py [hda|second|ac97 ...]"""
 import os, subprocess, sys, tempfile, wave
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.path.join(ROOT, 'build', 'neos.bin')
 CHIME = os.path.join(ROOT, 'assets', 'audio', 'neos-boot-chime.wav')
+# second: a card without anything on it comes first, as a graphics card's does when no screen with sound is connected
 CARDS = {'hda': ['-device', 'intel-hda', '-device', 'hda-output,audiodev=snd0'],
+         'second': ['-device', 'intel-hda,id=none', '-device', 'ich9-intel-hda,id=real', '-device', 'hda-output,bus=real.0,audiodev=snd0'],
          'ac97': ['-device', 'AC97,audiodev=snd0']}
 fails = []
 

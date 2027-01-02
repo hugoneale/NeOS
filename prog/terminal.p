@@ -3,12 +3,20 @@
 ; look, devices and chat are the desktop's own: the line that was typed goes to it, and the lines it answers with come back.
 static TSY 4096
 
+; for testing (`crash line`): a byte that is not in the buffer. P-Type's check stops the program here
+fn term_past i:i64
+  b = static TSY
+  c = b[i * 100]
+  b[0] = c
+endfn
+
 fn app_init win:i64
+  tabs_init(win)
   term_init(win)
 endfn
 
 fn app_key win:i64 c:i64 mods:i64
-  nsh_key(win, c, mods)
+  term_keys(win, c, mods)
 endfn
 
 fn app_click win:i64 hit:i64 x:i64 y:i64
@@ -16,11 +24,12 @@ fn app_click win:i64 hit:i64 x:i64 y:i64
 endfn
 
 fn app_tick win:i64
-  term_tick(win)
+  term_ticks(win)
 endfn
 
 fn app_draw win:i64 w:i64 h:i64
   term_draw(win, 0, 0, w, h)
+  tabs_tell(win)
 endfn
 
 ; kind: 0 look, 1 devices, 2 chat. Each line comes as its kind, its length and its letters
@@ -138,4 +147,37 @@ endfn
 
 fn app_right win:i64 hit:i64
   term_right(win, hit)
+endfn
+
+; its tabs (apps/tabs.p, apps/termwin.p)
+fn app_tab win:i64 op:i64 s:i64 t:i64
+  term_tab(win, op, s, t)
+endfn
+fn ap_pack win:i64 o:buf -> i64
+  ret term_pack(win, o)
+endfn
+fn ap_unpack win:i64 s:buf
+  term_unpack(win, s)
+endfn
+fn ap_fresh win:i64
+  term_fresh(win)
+endfn
+fn ap_tell win:i64 o:buf -> i64
+  ret term_tabname(win, o)
+endfn
+fn ap_ask win:i64 -> i64
+  ret 1
+endfn
+fn ap_dirty win:i64 -> i64
+  ret 0
+endfn
+; what of a tab is kept after a restart, and where files are named in it; and the last moment before this program ends
+fn ap_keep win:i64 b:buf -> i64
+  ret term_keep(win, b)
+endfn
+fn ap_file win:i64 b:buf k:i64 -> i64
+  ret term_file(b, k)
+endfn
+fn app_leave win:i64
+  tabs_bye(win)
 endfn

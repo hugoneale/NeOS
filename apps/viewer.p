@@ -1209,3 +1209,22 @@ fn view_right win:i64 hit:i64
   ctx_hit(AT_CX_NEXT, 53, 2, no)
   ctx_show(win)
 endfn
+
+; what is there again when it is opened the next time (apps/keep.p): the picture, as its file is now, and how large
+fn view_kept win:i64
+  if kp_ver(1) == 0
+    ret
+  end
+  ino = kp_file(as_get(win, I_INO))
+  z = kp_in(as_get(win, I_ZOOM), 0, 10000)
+  if kp_back() == 0
+    if ino == 0
+      kp_none()
+    end
+    ret
+  end
+  if ino != 0
+    view_load(win, ino)
+    as_set(win, I_ZOOM, z)
+  end
+endfn

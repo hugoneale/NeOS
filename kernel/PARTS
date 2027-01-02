@@ -133,5 +133,8 @@ ktesthvl.p
 ktesthv.p
 build/aml.p
 build/battery.p
+build/i2crow.p
+build/i2cdev.p
+build/hotkey.p
 build/acpi.p
 main.p

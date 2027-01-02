@@ -1,0 +1,32 @@
+about|Change every colour of NeOS at once, and keep looks as themes.
+1|The six main colours.
+2|Title bars, window buttons and corners.
+3|Save, open, send and delete themes.
+10|The main colour. Everything without a colour of its own follows it.
+11|The colour of the filled button.
+12|The colour of the top bar and the dock.
+13|The colour of windows, menus and panels.
+14|The colour of words. It is moved until it can be read.
+15|The colour behind your windows.
+20|Slide to choose the colour.
+21|Slide for a greyer or a stronger colour.
+22|Slide for a darker or a brighter colour.
+23|Type six letters or digits, such as 245edb.
+24|Takes this colour away, so it follows Main again.
+30-41|Uses this colour.
+50|How much colour the title bar of the window you are in has.
+51|How round corners are.
+52|How much shows through windows.
+60-70|Uses these buttons on every window.
+80|Takes the last change back.
+81|Brings back the look NeOS comes with. Ctrl+Alt+Home does it too.
+82|Keeps the look you see.
+90|The name this theme is saved under.
+91|Saves the look you see now as a theme.
+93|Shows the themes above.
+94|Shows more themes.
+5|Deletes the theme for good.
+6|Leaves the theme where it is.
+200-223|Tries this theme on everything. Nothing is kept until you say so.
+230-253|Copies the theme to the Desktop, to send to someone.
+260-283|Deletes this theme.

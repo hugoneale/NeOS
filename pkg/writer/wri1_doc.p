@@ -429,5 +429,6 @@ fn wri_clear
   wri_s(WRI_STALE, 1)
   wri_s(WRI_UNSAVED, 0)
   wri_s(WRI_INO, 0)
+  wri_s(WRI_FROM, 0)
   wri_s(WRI_NAMEN, 0)
 endfn

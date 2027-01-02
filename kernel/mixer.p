@@ -61,11 +61,33 @@ fn mix_init -> i64 !hw
   end
   call pci_scan
   kind = 0
-  bdf = call pci_find_cs 0x0403 0
-  if ge bdf 0
+  ; a laptop or a PC with a graphics card has two or more of these, and the first is often the screen's (HDMI): the first one with a speaker
+  ; or a socket is taken, and a screen's only when there is no other
+  spare = -1
+  for i 0 4
+    bdf = call pci_find_cs 0x0403 i
+    if lt bdf 0
+      break
+    end
     ok = call hda_init bdf
     if ne ok 0
-      kind = 1
+      hs = static HDS
+      dv = ld64 hs 7
+      if ne dv HDA_SCREEN
+        kind = 1
+        break
+      end
+      if lt spare 0
+        spare = bdf
+      end
+    end
+  end
+  if eq kind 0
+    if ge spare 0
+      ok = call hda_init spare
+      if ne ok 0
+        kind = 1
+      end
     end
   end
   if eq kind 0

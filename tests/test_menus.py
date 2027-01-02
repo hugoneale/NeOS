@@ -86,7 +86,7 @@ CASES = [
     ('Notes', typed('note', 'hello') + right(700, 400), 7, None, ()),
     ('Calculator: Paste types the number', typed('edit', '42') + key(97, 4) + key(99, 4) + app('calc') + right(300, 300), 4, 0, cell(3, 1, 420000)),
     ('Calculator: Clear', typed('calc', '12') + right(300, 300), 4, 2, cell(2, 1, 0)),
-    ('Terminal', app('term') + right(500, 400), 6, None, ()),
+    ('Terminal', app('term') + right(500, 400), 9, None, ()),
     ('Calendar', app('calen') + right(500, 500), 5, None, ()),
     ('Settings: no Paste where no line takes the keys', app('settings') + right(1000, 600), 10, None, ()),     # the window's own, with where its tabs stand
     ('an app without a menu of its own: its window\'s', app('mixer') + right(400, 400), 9, 7, E(6, 2, 0)),

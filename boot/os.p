@@ -58,7 +58,7 @@ fn hw_r8125 bdf:i64 id:i64 !hw
   st = 0
   t0 = call nc_now
   loop
-    st = call nc_nic 9
+    st = call nc_nic 12
     if uge st 2
       break
     end
@@ -75,7 +75,7 @@ fn hw_r8125 bdf:i64 id:i64 !hw
     call knl
     ret
   end
-  xv = call nc_nic 10
+  xv = call nc_nic 13
   x = and xv 0xfff
   if uge st 16
     call pr_HW_R25FAIL
@@ -220,6 +220,7 @@ fn hw_report !hw
     if eq top 3
       call pr_HW_DISP
       call hw_line bdf id
+      call am_look bdf id
     end
     if eq top 1
       call pr_HW_STOR
@@ -612,6 +613,8 @@ fn panic_keep k:buf !hw
   end
   hm = call rtc_hm
   st64 k KS_CLOCK hm
+  b = call ln_build
+  st64 k KS_BUILD b
   ; a drive the disk service holds: a stopped kernel cannot ask a process, so it writes the sector with its own hands
   m = ld64 d 1
   if eq m 2

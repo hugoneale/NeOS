@@ -124,6 +124,10 @@ def full(q):
         print('     %-13s %s; the model so far: %s' % (name, 'started' if q.count('u1') > n else 'no new program', ' '.join(got) or 'kept'), flush=True)
         if not q.alive() or 'PANIC' in q.dbg(): break
     q.shot('/tmp/os-model-full.ppm')
+    # the window of the last one says "Not enough memory to open this app" (apps/prog.p); the picture is build/os-model-full.ppm
+    shutil.copy('/tmp/os-model-full.ppm', 'build/os-model-full.ppm')
+    check(bool(lines(q, 'app nor')), 'an app that does not fit is refused for want of memory before it starts')
+    check('user process fault' not in q.dbg(), 'and no app was started into too little memory and died of it')
     check(bool(lines(q, 'mdl rst')), 'the programs needed the room, and the model gave its caches back')
     f0 = frames(q); time.sleep(3); q.key('ctrl', 'spc'); time.sleep(4)
     check(q.alive() and frames(q) > f0, 'the desktop still draws and answers the keyboard')

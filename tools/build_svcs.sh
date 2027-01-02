@@ -10,6 +10,10 @@ mkdir -p build/svc
 python3 svc/gen_text.py USBX USBKBD USBMOUSE USBTAB USBPAD USBGAME USBMS USBHUB USBGONE USBFAIL > build/usbtext.p
 # what a driver that learns says (kernel/strings_smart.txt)
 python3 svc/gen_text.py --words SM_HEAD SM_NEW SM_TRY SM_KEPT SM_WORSE SM_BACK SM_UNDONE SM_UNSURE SM_DIED SM_FACTORY SM_NODATA SM_KNOB SM_LEVEL SM_COST SM_WAS > build/smarttext.p
+# trackpads and touch screens: what they say, and their sources, which are in compact P-Type
+python3 svc/gen_text.py --words I2C_HEAD I2C_PAD I2C_MOUSE I2C_SCREEN I2C_PEN I2C_NO I2C_STEP I2C_ERR I2C_LOST > build/touchtext.p
+for f in kernel/i2crow kernel/touch kernel/i2chid; do python3 "$PL/bin/p" op $f.p -o build/${f#kernel/}.p; done
+python3 "$PL/bin/p" op svc/touch.p -o build/svctouch.p
 # the room the sound service keeps for the sounds the desktop hands it (svc/cues.p)
 python3 tools/mksndsize.py > build/sndsize.p
 grep -v '^#' svc/SVCS | while read name class srcs; do
@@ -24,7 +28,8 @@ grep -v '^#' svc/SVCS | while read name class srcs; do
   } > $o.all.p
   python3 tools/mark_os.py $o.all.p $o.os.p
   python3 tools/shake.py $o.os.p $o.p
-  "$PC" < $o.p > $o.bin
+  rc=0; sh tools/pcmap.sh "$PC" $o.p $o.bin $o.map || rc=$?
+  [ $rc -lt 2 ] || { echo "build_svcs: $name failed" >&2; exit 1; }
   echo "built $o.bin ($(wc -c < $o.bin) bytes)"
 done
 python3 svc/gen.py > build/svcgen.p
@@ -33,6 +38,8 @@ mkdir -p build/mod
 grep -v '^#' svc/SVCS | while read name class srcs; do
   match=${class#*/}; class=${class%%/*}
   [ "$class" -ge 0 ] || continue
+  # what is not a PCI device comes with the system only
+  [ "$class" -lt 256 ] || continue
   [ "$match" != "$class" ] || match=$((class * 65536))
   python3 tools/mkpkg.py --kind driver --name $name --a $match --b 1 build/svc/$name.bin build/mod/$name.mod
 done

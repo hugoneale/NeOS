@@ -341,6 +341,9 @@ d_ts_take       ts_take           -      w i<40 i o         -> i
 d_ts_took       ud_ts_took         -      w i<40             -> v
 d_ts_vert       ts_vert            -      w i                -> i
 d_ts_site       ts_site            -      w i<32 s           -> v
+# a program that ends by itself hands over what is in its tabs first; and the person had what was closed forgotten (shell/session.p)
+d_ts_ask        se_last            -      w i<32             -> i
+d_ts_forget     se_forget_w        -      w                  -> v
 d_win_more      ud_win_more        nw     w                  -> v
 # a shell of a mode (shell/mode.p) opened an app and goes to the desktop with it
 mds_leave       mds_leave          op                        -> v
@@ -353,3 +356,15 @@ mds_bare        mds_bare           op     i<2                   -> v
 d_bst           ud_bst             -      p o                   -> i
 # what was moved, resized or hidden in what it laid out with Lattice (prog/lay.p)
 d_lay           ud_lay             -      p o                   -> i
+# the ground of a window in a colour of its own, and how solid it is (the Terminal)
+d_ts_paper      ts_paper           -      w i                -> v
+# the Theme Maker (pkg/thememaker, apps/themes.p): one of the six main colours tried, a theme file's text tried, the look in effect as
+# such a text. tm_hold makes the 20 seconds of a trial begin again and tm_keep keeps it: both only for the Theme Maker, and only while the
+# person is at its window. The look NeOS comes with
+tm_main         tm_main            st     i<6 i              -> i
+tm_open         tm_open            st     s                  -> i
+tm_text         tm_text            -      s o                -> i
+tm_hold         tm_hold            st                        -> v
+tm_keep         tm_keep            st                        -> i
+tm_normal       tm_normal          st                        -> i
+lk_trial        lk_trial           -                         => i

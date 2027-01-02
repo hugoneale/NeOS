@@ -79,6 +79,12 @@ endfn
 ; what token k is now, or -1 when the theme decides
 fn lk k:i64 -> i64
   if lko_on() != 0
+    if k == LK_BUTTON
+      ; the filled button of a sheet in a colour of its own has that colour
+      if lko(LK_ACCENT) >= 0
+        ret 0 - 1
+      end
+    end
     v = lko(k)
     if v >= 0
       ret v
@@ -131,6 +137,10 @@ fn lk_acc_off
     lkv_set(LKB_NOW, LK_ROOM, 0 - 1)
     lks_set(5, 1)
   end
+endfn
+
+; after a change: a program reads the look again (prog/sdk.p); the desktop has it at once
+fn lk_fresh
 endfn
 
 fn lk_or k:i64 d:i64 -> i64
@@ -268,6 +278,11 @@ fn lk_check -> i64
   if lk_contrast(0xffffff, th_acc()) < 45
     if lkv(LKB_NOW, LK_ACCENT) >= 0
       ret 1 + LK_ACCENT
+    end
+  end
+  if lkv(LKB_NOW, LK_BUTTON) >= 0
+    if lk_contrast(0xffffff, lkv(LKB_NOW, LK_BUTTON)) < 45
+      ret 1 + LK_BUTTON
     end
   end
   ret 0
@@ -513,45 +528,50 @@ fn lk_read s:buf -> i64
   ret 0
 endfn
 
+; "token = value" for token k of the look in effect at t[p ..]; returns where it ends
+fn lk_line t:buf p:i64 k:i64 -> i64
+  b = static ATB
+  n = atext(AT_LK_T0 + k)
+  for i 0 n
+    t[p + i] = b[i]
+  end
+  p += n
+  t[p] = 32
+  t[p + 1] = 61
+  t[p + 2] = 32
+  p += 3
+  v = lkv(LKB_NOW, k)
+  if v < 0
+    t[p] = 45
+    t[p + 1] = 49
+    p += 2
+  else
+    if lk_kind(k) == 0
+      p = uw_utoa(t, p, v)
+    else
+      t[p] = 48
+      t[p + 1] = 120
+      p += 2
+      for i 0 6
+        d = (v >> (20 - i * 4)) & 15
+        if d > 9
+          d += 39
+        end
+        t[p] = 48 + d
+        p += 1
+      end
+    end
+  end
+  t[p] = 10
+  ret p + 1
+endfn
+
 ; the look in effect as text into LKT; returns the length
 fn lk_text -> i64
   t = static LKT
-  b = static ATB
   p = 0
   for k 0 LK_N
-    n = atext(AT_LK_T0 + k)
-    for i 0 n
-      t[p + i] = b[i]
-    end
-    p += n
-    t[p] = 32
-    t[p + 1] = 61
-    t[p + 2] = 32
-    p += 3
-    v = lkv(LKB_NOW, k)
-    if v < 0
-      t[p] = 45
-      t[p + 1] = 49
-      p += 2
-    else
-      if lk_kind(k) == 0
-        p = uw_utoa(t, p, v)
-      else
-        t[p] = 48
-        t[p + 1] = 120
-        p += 2
-        for i 0 6
-          d = (v >> (20 - i * 4)) & 15
-          if d > 9
-            d += 39
-          end
-          t[p] = 48 + d
-          p += 1
-        end
-      end
-    end
-    t[p] = 10
-    p += 1
+    p = lk_line(t, p, k)
   end
   ret p
 endfn

@@ -358,6 +358,16 @@ fn files_unpack win:i64 s:buf
   as_set(win, F_MSGT, 0)
   as_set(win, F_MARKS, 0)
   as_set(win, F_NOTE, fop_note())
+  if tk_drove() != 0
+    ; folders that are not there any more
+    home = files_path(AT_P_HOME)
+    for k 0 17
+      i = files_file(s, k)
+      if as_get(win, i) == 0
+        as_set(win, i, home)
+      end
+    end
+  end
   ; the folder may have gone meanwhile
   if as_get(win, F_DIR) > 1
     if vfs_kind(as_get(win, F_DIR)) != VKIND_DIR
@@ -366,6 +376,25 @@ fn files_unpack win:i64 s:buf
       as_set(win, F_TOP, 0)
     end
   end
+endfn
+; what is kept after a restart (apps/tabs.p): all of it, with the folders by their paths
+fn files_keep win:i64 b:buf -> i64
+  b.u64[F_MODE] = 0
+  b.u64[F_MSGT] = 0
+  b.u64[F_MARKS] = 0
+  ret len(b)
+endfn
+fn files_file b:buf k:i64 -> i64
+  if k == 0
+    ret F_DIR
+  end
+  if k <= 8
+    ret F_HIST + k - 1
+  end
+  if k <= 16
+    ret F_FWD + k - 9
+  end
+  ret 0 - 1
 endfn
 ; a new tab begins at home, sorted and shown as the last one
 fn files_fresh win:i64
@@ -1413,6 +1442,13 @@ endfn
 
 fn files_key win:i64 c:i64 mods:i64
   mode = as_get(win, F_MODE)
+  if c == 205
+    ; F2
+    if mode == 0
+      files_start_edit(win, 3)
+    end
+    ret
+  end
   if mode == 6
     so_key(win, c, mods)
     ret

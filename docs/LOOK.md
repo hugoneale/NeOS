@@ -134,4 +134,43 @@ To teach it a word, add a line to `apps/lookwords.txt`: `word | token=value toke
 | File | edit `interface.txt` (lines `token = value`, `-1` for "as the theme has it"), then `look file` |
 | Code | `lk_begin`, `lk_put(token, value)`, `lk_go` (0, or 1 + the token in the way), `lk_keep`, `lk_undo`, `lk_trial` (seconds left) |
 
+## Themes: the Theme Maker
+
+**Theme Maker** (`pkg/thememaker`) changes all of NeOS from six main colours. What is changed is on the real desktop at once. The trial of 20
+seconds begins again as long as the person is at the app's window (`tm_hold`); **Keep this look** keeps it, and after leaving without that it
+goes back by itself. **Ctrl+Alt+Home** brings the look NeOS comes with from anywhere on the desktop, whatever a theme did; Undo takes that back.
+
+| Main colour | Its own numbers | What is worked out from it (`tm_main`, `apps/themes.p`) |
+|---|---|---|
+| Main | `accent` | everything without a colour of its own turns along (`lc_tint`); made deeper until white words read on it |
+| Buttons | `button` | the filled button; the same |
+| Bars | `bar_top`, `bar_dock` | the words on a bar are white or dark, whichever reads |
+| Windows | `card` | fields, edges, chosen rows and lines (`th_from`, `apps/sdk.p`), light or dark, and the words when they no longer read |
+| Words | `ink`, `muted`, `line` | moved lighter or darker until they have 4.5 to 1 on the window |
+| Background | `scene`, `scene_a` to `scene_c`, `glow` | a drawn background in shades of it |
+
+**A theme is a file**, `/home/neo/Themes/<name>.theme`, so NeOS Backup copies it with the home folder and it can be sent like any other:
+
+```
+NeOS theme 1
+name = Meadow
+accent = 0x245edb
+front = 100
+```
+
+The tokens are those of `apps/look.txt`; one that is not named is as NeOS has it. It holds numbers only and nothing in it is run. A file with
+another first line, an unknown token, a value outside its limits or words that could not be read is refused whole. What belongs to the
+person is neither written nor taken: larger words (`text_big`) and where panels stand. Opening a `.theme` file in Files tries it at once.
+Themes in Downloads and on the Desktop are listed beside the ones in Themes, and Export puts a copy on the Desktop.
+
+## The window in use and its buttons
+
+`front` (0 to 100, 35 when nothing is kept) says how much of the accent the title bar of the window in use takes; the ones behind it are greyer
+(`wl_mix`, `apps/winbtn.p`). Words and signs on it are the look's ink, white or nearly black, whichever reads. With more contrast
+switched on there is no colour.
+
+`winbtn` is the look of Minimise, Maximise and Close: 0 NeOS, 1 Thin, 2 Rounds, 3 Dots, 4 Beads, 5 Gloss, 6 Glass, 7 Flat, 8 Bevel, 9 Words,
+10 Arrows. Small ones stand closer together (`wb_room`), and each keeps at least 26 points to press. Which side they stand on and which are
+shown is Edit layout's (docs/LATTICE.md). Test for both parts: `tests/test_themes.py`.
+
 To make a new number changeable, add a line to `apps/look.txt` and read it with `lk_or(LK_NAME, default)` where it is drawn.

@@ -11,6 +11,11 @@ fn ui_glass -> i64
   if ge v 0
     ret v
   end
+  ; a look with a colour of its own for windows: the whole window has it
+  v = call lk LK_CARD
+  if ge v 0
+    ret v
+  end
   d = call th_dark
   c = 0xffffff
   if ne d 0
@@ -22,6 +27,12 @@ endfn
 fn ui_field -> i64
   v = call lk LK_FIELD
   if ge v 0
+    ret v
+  end
+  ; a look with a colour of its own for windows: the whole window has it
+  v = call lk LK_CARD
+  if ge v 0
+    v = call th_field
     ret v
   end
   d = call th_dark
@@ -147,84 +158,7 @@ endfn
 
 ; setup and sign-in: shell/welcome.p
 
-; minimise and maximise are plain glyphs, close is a disc, red in the window in front (on) and grey in the ones behind it
-; (hit regions: wm_hit; the hover wash comes from ux.p)
-fn draw_winbtns fb:buf x:i64 y:i64 w:i64 on:i64
-  cx = add x w
-  cx = sub cx 23
-  cy = add y 22
-  call draw_close cx cy on
-  cx = sub cx 46
-  call draw_max cx cy
-  cx = sub cx 46
-  call draw_min cx cy
-endfn
-fn draw_close cx:i64 cy:i64 on:i64
-  fb = static FB
-  ink = call th_ink
-  dc = 0xb0596a
-  dark = call ss_get S_DARK
-  if ne dark 0
-    dc = call lc_tint 0x5a534f
-  end
-  if eq on 0
-    dc = call th_card
-    fade = 110
-    dark = call ss_get S_DARK
-    if ne dark 0
-      fade = 185
-    end
-    dc = call mix ink dc fade
-  end
-  call sty 0 dc 256
-  call disc fb cx cy 12
-  call sty 1 0xffffff 256
-  ; ten points wide, as even as the disc is: an odd cross stands half a point beside the middle
-  for i 0 9
-    d = sub i 5
-    px = add cx d
-    py = add cy d
-    call flat fb px py 2 2
-    qy = sub cy d
-    qy = sub qy 2
-    call flat fb px qy 2 2
-  end
-endfn
-fn draw_max cx:i64 cy:i64
-  fb = static FB
-  ink = call th_ink
-  ox = sub cx 6
-  oy = sub cy 6
-  call sty 1 ink 256
-  call flat fb ox oy 12 2
-  oy2 = add oy 10
-  call flat fb ox oy2 12 2
-  call flat fb ox oy 2 12
-  ox2 = add ox 10
-  call flat fb ox2 oy 2 12
-  tb_ = call tab_on
-  if ne tb_ 0
-    ; on the Tablet it gives half of the screen away: a line down the square
-    tb_ = call tb 1
-    if eq tb_ 0
-      ox = sub cx 1
-      call flat fb ox oy 2 12
-    end
-  end
-endfn
-fn draw_min cx:i64 cy:i64
-  ; on the Tablet there is no button to put a window away
-  tb_ = call tab_on
-  if ne tb_ 0
-    ret
-  end
-  fb = static FB
-  ink = call th_ink
-  lx = sub cx 6
-  ly = sub cy 1
-  call sty 1 ink 256
-  call flat fb lx ly 12 2
-endfn
+; the buttons of a window, and the colour of its title bar: apps/winbtn.p
 
 ; the window that is drawn solid: the one in front, or the one a side panel was opened over
 fn win_lead -> i64
@@ -352,6 +286,17 @@ fn draw_window fb:buf id:i64
   if ne pp 0
     ma = 238
   end
+  ; or a ground the app has chosen for itself (ts_paper in shell/tabs.p): its colour, and how solid
+  pv = call tw id TW_PAPER
+  ph = call ts_has id
+  if eq ph 0
+    pv = 0
+  end
+  if ne pv 0
+    surf = and pv 0xffffff
+    ma = shr pv 24
+    ma = and ma 255
+  end
   xy = shl x 32
   yy = and sy 0xffffffff
   xy = or xy yy
@@ -369,12 +314,16 @@ fn draw_window fb:buf id:i64
   wh = shl w 32
   wh = or wh sh
   call lt_thing LS_APPW a x sy wh id
-  ; title bar: the app's tile, its name
+  ; title bar: in the colour of the window in use (apps/winbtn.p), the app's tile, its name
   tx = add x 16
   ty = add y 11
   k = call app_tk a
   col = ink
-  if ne lead id
+  call wl_set 0 0
+  call wl_set 1 0
+  if eq lead id
+    call wl_set 1 1
+  else
     col = mut
   end
   md = call wget id W_MODE
@@ -414,6 +363,27 @@ fn draw_window fb:buf id:i64
       call wt_lay id x y w
     end
   end
+  if ne md M_MAX
+    if eq tabs 0
+      tc = call wl_bar
+      if ge tc 0
+        tx = add x 1
+        ty = add y 1
+        tw = sub w 2
+        wr = sub rad 1
+        wr = call imax wr 0
+        sty_ = call pk wr tc 256
+        call rrect tx ty tw 32 sty_
+        ty = add y 20
+        th = sub TITLEH 20
+        sty_ = call pk 0 tc 256
+        call rrect tx ty tw th sty_
+        tc1 = add tc 1
+        call wl_set 0 tc1
+        col = call wl_read col tc
+      end
+    end
+  end
   if ne tabs 0
     ; its tabs stand there instead (shell/tabrow.p)
     call ts_draw id x y w h
@@ -421,6 +391,7 @@ fn draw_window fb:buf id:i64
   if eq dk 0
     call wt_draw id x y col
   end
+  call wl_set 0 0
   ; the title says what the app is for (shell/tip.p)
   call cw_set id
   if ne dk 0
@@ -446,6 +417,7 @@ fn draw_window fb:buf id:i64
   end
   if ne tabs 0
     call ts_seam id x y
+    call ts_halfdraw id x y w h
   end
   if eq a A_CTL
     ny = add y h

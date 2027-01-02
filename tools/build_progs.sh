@@ -26,7 +26,8 @@ python3 tools/genapps.py reg   # build/appreg.p: the apps' numbers, and what the
   if [ "$name" = "pc" ]; then
     # P-Type's own compiler: its source as it is in the P-Type repository, with reading and writing done NeOS's way (tools/genpc.py)
     python3 tools/genpc.py "$PL/selfhost/pc.p" > $o.p
-    "$PC" < $o.p > $o.bin || { echo "build_progs: pc failed" >&2; head -c 600 $o.bin >&2; exit 1; }
+    rc=0; sh tools/pcmap.sh "$PC" $o.p $o.bin $o.map || rc=$?
+    [ $rc -lt 2 ] || { echo "build_progs: pc failed" >&2; exit 1; }
     continue
   fi
   main=prog/$name.p; txt=prog/$name.txt
@@ -64,10 +65,12 @@ python3 tools/genapps.py reg   # build/appreg.p: the apps' numbers, and what the
   python3 tools/shake.py $o.os.p $o.p > /dev/null
   # with the JavaScript engine in it: more code than P-Type gives a program, and memory that is only taken when a page has scripts
   if grep -q '^static JROOM ' $o.p; then python3 tools/bigprog.py $o.p $o.bin "$PL"; continue; fi
-  if ! "$PC" < $o.p > $o.bin 2> $o.err; then
+  rc=0; sh tools/pcmap.sh "$PC" $o.p $o.bin $o.map 2> $o.err || rc=$?
+  if [ $rc -ge 2 ]; then
     # a P-Type before 1.3 allows a program 16 MiB: the Image Viewer is then built with less room (photos up to about two megapixels)
     sed -e 's/^static AMEM 67111936$/static AMEM 6291456/' -e 's/^static VD 16777216$/static VD 3145728/' $o.p > $o.small.p
     "$PC" < $o.small.p > $o.bin || { echo "build_progs: $name failed" >&2; cat $o.err >&2; head -c 600 $o.bin >&2; exit 1; }
+    cp $o.small.p $o.p; : > $o.map
     echo "build_progs: $name built small (old P-Type)" >&2
   fi
 done

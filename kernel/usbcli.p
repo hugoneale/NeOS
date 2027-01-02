@@ -457,15 +457,21 @@ fn uc_copy out:i64 b:buf off:i64 n:i64 -> i64 !hw
   ret r
 endfn
 
-; at most 16 sectors between b (from byte off) and place j at the service as it is now (jw: j * 2, + 1 for a write). 0 when
-; done, -1 when the service has to be found again, any other value is the service's own answer
+; at most 16 sectors between b (from byte off) and place j at the service as it is now (jw: j * 2, + 1 for a write, + 256 for a
+; read that does not wait for the drive when it is pulled out). 0 when done, -1 when the service has to be found again, any other value is the service's own answer
 fn uc_once jw:i64 lba:i64 n:i64 b:buf off:i64 -> i64 !hw
   a = static UCA2
+  op = 2
+  brief = and jw 256
+  if ne brief 0
+    op = 7
+  end
+  jw = and jw 255
   j = shr jw 1
   wr = and jw 1
   nb = shl n 9
   if eq wr 0
-    r = call uc_ask 1 2 j lba n
+    r = call uc_ask 1 op j lba n
     if lt r 0
       ret -1
     end
@@ -564,6 +570,12 @@ fn uc_rw i:i64 wr:i64 lba:i64 n:i64 b:buf -> i64 !hw
       jw = sub at 1
       jw = shl jw 1
       jw = or jw wr
+      fl = call ucd_get i 7
+      fl = and fl 2
+      if ne fl 0
+        ; nobody waits for this drive (shell/stick.p): the service is told, or it would wait for it itself
+        jw = or jw 256
+      end
       rc = call uc_once jw l c b off
       if eq rc -1
         ; the service is gone, or is another one than a moment ago: this drive has no place there until it is found again

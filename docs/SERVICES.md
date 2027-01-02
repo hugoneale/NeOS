@@ -34,6 +34,7 @@ from a USB stick while the service is ended under it); for sound `tests/test_sou
 | `kernel/usbcli.p` | the kernel's table of USB drives and its requests to the service; finds each drive again after a restart |
 | `kernel/input.p` | the keyboard and pointer rings, which the USB service fills through system call 38 |
 | `svc/sound.p` | the sound service: the drivers and mixer of [AUDIO.md](AUDIO.md), polled there |
+| `svc/touch.p` | the touch service: trackpads and touch screens on a laptop's I2C bus, see [TOUCH.md](TOUCH.md) |
 | `svc/cues.p` | NeOS's fifteen sounds in the sound service: the bank the desktop hands over, unpacked and played by number |
 | `kernel/sndcli.p` | sound as the desktop sees it: volume, mute, the chime, a sound by number, how loud it is; each a request that waits half a second at most |
 | `kernel/blkdrv.p` | the same drivers called directly, where they still run in one program with the block layer: the kernel of the tests and the installer |

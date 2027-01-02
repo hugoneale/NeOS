@@ -30,9 +30,22 @@ endfn
 fn tk_took win:i64 t:i64
   d_ts_took(t)
 endfn
+; this program is about to end: the transfer for what is in slot s, -1 when the desktop does not want it
+fn tk_ask win:i64 s:i64 -> i64
+  ret d_ts_ask(s)
+endfn
+; what was closed in this program is not to come back
+fn tk_forget
+  d_ts_forget()
+endfn
 ; another window of this program, beside this one
 fn tk_window win:i64
   d_win_more()
+endfn
+
+; the ground behind this window, as tms_paper in apps/termlook.p says it
+fn tk_paper win:i64 v:i64
+  d_ts_paper(v)
 endfn
 
 ; where the tabs of this window stand: 0 on top, 1 at the side, 2 at the side and folded; -1 only asks. The answer is what was chosen

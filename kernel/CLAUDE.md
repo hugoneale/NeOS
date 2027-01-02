@@ -18,6 +18,7 @@ AArch64 kernel (`tools/build_a64.sh`, `docs/ARM64.md`).
 | Network | `nic.p virtio.p e1000.p rtl8139.p rtl8125.p net.p dhcp.p tcp.p ip6.p wifi.p` (`docs/NETWORK.md`) | `tests/test_net.py`, `tests/test_wifi.py` |
 | Crypto, TLS, HTTPS | `sha.p sha1.p aes.p gcm.p aead.p curve25519.p ed25519.p bn.p pk.p x509.p tls.p https.p rng.p hwrng.p` | `tests/test_tls.py`, `tests/test_https.py` |
 | USB | `xhci.p usb.p hid.p usbms.p input.p` (`docs/USB.md`) | `tests/test_usb.py`, `tests/test_usbdrive.py` |
+| Trackpads and touch screens inside a laptop, its keys for the light | `i2crow.p i2cdev.p i2chid.p touch.p hotkey.p`, `svc/touch.p` (`docs/TOUCH.md`) | `tests/test_touch.py`, `tests/test_aml.py i2c keys`, `tests/test_laptop.py` |
 | Sound | `hda.p ac97.p mixer.p chime.p` (`docs/AUDIO.md`) | `tests/test_audio.py`, `tests/test_sound.py` |
 | ACPI, battery, power, TPM | `aml.p acpi.p battery.p power.p tpm.p` (`docs/POWER.md`) | `tests/test_aml.py`, `tests/test_battery.py`, `tests/test_power.py`, `tests/test_tpm.py` |
 | PS/2, PCI | `ps2.p pci.p` | `tests/test_kernel.py` |

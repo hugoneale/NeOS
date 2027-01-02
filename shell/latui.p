@@ -959,7 +959,7 @@ fn wt_lay id:i64 x:i64 y:i64 w:i64
   m = imin(pn_is(a), 1) * 46
   i = el_box(WT_PIN, m, m, 40)
   for k WT_MIN WT_ROW
-    m = 46
+    m = wb_room()
     if k == WT_MIN
       if tab_on() != 0
         m = 0
@@ -1020,7 +1020,7 @@ fn wt_draw id:i64 x:i64 y:i64 col:i64
       if k == WT_CLOSE
         draw_close(cx, y + 22, fr)
       end
-      ux_hit(id << 12 | UX_WINBTN + wt_ux(k), cx - 21, y + 2, 42 + 2 * el_ge(5, k), 40)
+      ux_hit(id << 12 | UX_WINBTN + wt_ux(k), cx - wb_room() / 2 + 2, y + 2, wb_room() - 4 + 2 * el_ge(5, k), 40)
     end
   end
 endfn

@@ -45,7 +45,7 @@ def start(n, append=''):
     extra = ['-smp', '2', '-cpu', 'max', '-netdev', 'user,id=n0', '-device', 'e1000,netdev=n0', '-serial', 'file:' + SER % n]
     if append: extra += ['-append', append]
     return Q(DISK, kernel='build/neos-os.bin', extra=extra)
-syms = sorted((int(l.split()[0], 16), l.split()[1]) for l in open('build/neos-os.map') if len(l.split()) == 2)
+syms = sorted((int(l.split()[0], 16), l.split()[1]) for l in open('build/neos-os.map') if len(l.split()) == 2 and ' :' not in l)
 def name_of(addr):
     i = bisect.bisect_right([a for a, _ in syms], addr) - 1
     return syms[i][1] if i >= 0 else '?'

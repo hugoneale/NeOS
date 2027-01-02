@@ -307,6 +307,8 @@ TAB_CLOSE|Close
 TAB_OTHERS|Close the others
 TAB_RIGHT|Close those to the right
 TAB_BACK|Reopen the closed tab
+TAB_BESIDE|Put beside this one
+TAB_BESIDE1|Put the next tab beside it
 TAB_GNAME|Name this group
 TAB_B0|New tab in the group
 TAB_B1|Ungroup

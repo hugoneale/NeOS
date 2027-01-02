@@ -1633,3 +1633,40 @@ fn pdf_open win:i64 ino:i64
   end
   pdf_mirror(win)
 endfn
+
+; what is there again when it is opened the next time (apps/keep.p): the file, the page and how it stood
+fn pdf_kept win:i64
+  if pdf_g(PDF_READY) != 1
+    kp_none()
+    ret
+  end
+  if kp_ver(1) == 0
+    ret
+  end
+  f = 0
+  if pdf_g(PDF_LOADED) == 1
+    f = pdf_g(PDF_INO)
+  end
+  ino = kp_file(f)
+  p = kp_word(pdf_g(PDF_CUR))
+  z = kp_in(pdf_g(PDF_Z), 10, 1600)
+  w = kp_in(pdf_g(PDF_FITW), 0, 1)
+  y = kp_word(pdf_g(PDF_SY))
+  if kp_back() == 0
+    if ino == 0
+      kp_none()
+    end
+    ret
+  end
+  if ino == 0
+    ret
+  end
+  pdf_load(ino)
+  if pdf_g(PDF_LOADED) == 1
+    pdf_s(PDF_Z, z)
+    pdf_s(PDF_FITW, w)
+    pdf_show_page(p)
+    pdf_s(PDF_SY, clamp(y, 0, pdf_max_sy()))
+  end
+  pdf_mirror(win)
+endfn

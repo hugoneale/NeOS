@@ -1565,6 +1565,10 @@ fn desk_trial
   if left == 0
     ret
   end
+  ; so does the Theme Maker, in its own window
+  if tm_at() != 0
+    ret
+  end
   x = (gget(G_W) - 520) / 2
   y = bar_foot() + 12
   desk_panel(x, y, 520, 56, 240)

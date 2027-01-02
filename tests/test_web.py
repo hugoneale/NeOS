@@ -89,13 +89,15 @@ p = Page('<style>a{color:red} .u{text-transform:uppercase} .k{font-family:Courie
 check(p.t('plain')[4] == 'ff0000' and p.t('UP') and p.t('mono')[3] == 4 and p.links == [(p.t('link')[1], p.t('link')[2], '/x')], 'capitals, the fixed font, and a link is an <a> with an address')
 
 # ------------------------------------------------------------------ layout
+# how high a line of ordinary words is: what the asset pack says of the font they are shown in (tools/mkassets.py)
+LINE = int(re.search(r'const F_BODY_LH (\d+)', open('build/assets_gen.p').read()).group(1))
 p = Page('<body style="margin:0"><div style="width:300px;margin:0 auto;padding:10px;border:5px solid #abcdef;background:#fedcba">x</div>')
 r = p.rect('fedcba')
-check(r and r[:4] == (235, 0, 330, 22 + 30) and p.t('x')[1] == 250 and p.t('x')[2] == 15, 'width, padding, border and automatic margins: the box stands in the middle: %s' % (r,))
+check(r and r[:4] == (235, 0, 330, LINE + 30) and p.t('x')[1] == 250 and p.t('x')[2] == 15, 'width, padding, border and automatic margins: the box stands in the middle: %s' % (r,))
 p = Page('<body style="margin:0"><div style="box-sizing:border-box;width:50%;padding:10px;background:#010101">x</div><div style="max-width:200px;background:#020202">y</div>')
 check(p.rect('010101')[2] == 400 and p.rect('020202')[2] == 200, 'a share of the width, the border-box way of counting, a largest width')
 p = Page('<body style="margin:0"><p style="margin:10px 0 30px">a</p><p style="margin:20px 0">b</p><div style="height:100px;background:#030303"></div><p>c')
-check(p.t('a')[2] == 10 and p.t('b')[2] == 10 + 22 + 30 and p.rect('030303')[3] == 100 and p.t('c')[2] == p.rect('030303')[1] + 100 + 16, 'the larger of two margins that meet; a height')
+check(p.t('a')[2] == 10 and p.t('b')[2] == 10 + LINE + 30 and p.rect('030303')[3] == 100 and p.t('c')[2] == p.rect('030303')[1] + 100 + 16, 'the larger of two margins that meet; a height')
 words = ' '.join(['word'] * 200)
 p = Page('<body style="margin:0;width:300px"><p style="margin:0">' + words + '</p><p style="text-align:center;margin:0">mid</p>')
 lines = [e for e in p.texts if 'word' in e[0]]

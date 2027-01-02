@@ -180,10 +180,14 @@ Drives and partitions|Format, split or repair a drive.|go:
 Network folders|A folder on another computer or a home server.|btn:Add
 ## windows|snap|Windows and desktops|Tabs, snapping, switching and virtual desktops
 ### Where the tabs are
-=Browser|Along the top of the window, or in a column at its left.|seg:On top*,At the side|tabs3
+=Every app|Along the top of the window, or in a column at its left.|seg:On top*,At the side|tabsall
+=Browser||seg:On top*,At the side|tabs3
 =Files||seg:On top*,At the side|tabs1
 =Text Editor||seg:On top*,At the side|tabs0
 =Settings||seg:On top*,At the side|tabs2
+=Terminal||seg:On top*,At the side|tabs4
+### What comes back
+=Persistence after closure|Your tabs, and what was in them, when you open an app again or restart. Private tabs never come back.|seg:Always*,After a restart,Never|persist
 ### Snapping|@win
 Snap windows to the sides|Works today. It cannot be turned off yet.|sw:1
 Suggest what goes beside it||sw:1
@@ -196,7 +200,6 @@ Peek at the desktop from the corner||sw:1
 ### Virtual desktops|@win
 The dock shows windows from||dd:This desktop
 A picture for each desktop||sw:0
-Bring back my windows after a restart||sw:0
 ## clipboard|clip|Clipboard|Copy, paste and what was copied before|@clip
 ### Clipboard
 Keep a history|Paste something you copied earlier.|sw:0

@@ -1335,3 +1335,24 @@ fn zip_key win:i64 c:i64 mods:i64
   end
   as_set(win, ZIP_SEL, uw_list_key(as_get(win, ZIP_SEL), cnt, c))
 endfn
+
+; what is there again when it is opened the next time (apps/keep.p): the archive
+fn zip_kept win:i64
+  if kp_ver(1) == 0
+    ret
+  end
+  f = 0
+  if as_get(win, ZIP_PHASE) == 1
+    f = as_get(win, ZIP_FILE)
+  end
+  ino = kp_file(f)
+  if kp_back() == 0
+    if ino == 0
+      kp_none()
+    end
+    ret
+  end
+  if ino != 0
+    zip_load(win, ino)
+  end
+endfn

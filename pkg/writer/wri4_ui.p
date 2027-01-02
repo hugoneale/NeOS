@@ -18,6 +18,8 @@ const WRI_WASTXT 67
 const WRI_OSEL 68
 const WRI_SERIF 69
 const WRI_MONO 70
+; the plain text it was read from, 0 when it is a document of its own
+const WRI_FROM 71
 bytes WRI_P_SERIF "serif"
 bytes WRI_P_MONO "mono"
 
@@ -149,6 +151,7 @@ fn wri_load ino:i64
   ; a text file is not written over: its name is ready for a Rich Text copy
   if wri_g(WRI_WASTXT) != 0
     wri_s(WRI_INO, 0)
+    wri_s(WRI_FROM, ino)
     if m > 4
       b[m - 3] = 114
       b[m - 2] = 116
@@ -1426,4 +1429,82 @@ fn wri_may_close win:i64 -> i64
   wri_s(WRI_MODE, 3)
   wri_s(WRI_MENU, 0)
   ret 0
+endfn
+
+; what is there again when it is opened the next time (apps/keep.p): the document as its file is now, or, when it was not saved, every letter
+; with its looks; and where it was read to. What can be undone is not
+fn wri_kept win:i64
+  if wri_g(WRI_READY) != 1
+    kp_none()
+    ret
+  end
+  if kp_ver(1) == 0
+    ret
+  end
+  t = static WRI_T
+  a = static WRI_A
+  nm = static WRI_NM
+  d = kp_in(wri_g(WRI_UNSAVED), 0, 1)
+  f = wri_g(WRI_INO)
+  if f == 0
+    if d == 0
+      f = wri_g(WRI_FROM)
+    end
+  end
+  ino = kp_file(f)
+  cur = kp_word(wri_g(WRI_CUR))
+  sc = kp_word(wri_g(WRI_SCROLL))
+  z = kp_in(wri_g(WRI_ZOOM), 25, 400)
+  if d == 0
+    if kp_back() == 0
+      if ino == 0
+        kp_none()
+      end
+      ret
+    end
+    if ino == 0
+      ret
+    end
+    wri_load(ino)
+  else
+    if kp_back() != 0
+      wri_clear()
+    end
+    paper = kp_in(wri_g(WRI_PAPER), 0, 1)
+    s = slice nm 0 90
+    nn = kp_bytes(s, wri_g(WRI_NAMEN))
+    s = slice t 0 WRI_MAX
+    n = kp_bytes(s, wri_g(WRI_LEN))
+    w = (n + 1) / 2
+    for i 0 w
+      a.u64[i] = kp_word(a.u64[i])
+    end
+    if kp_back() == 0
+      ret
+    end
+    bad = kp_isbad()
+    if n < 1
+      bad = 1
+    else
+      if t[n - 1] != 10
+        bad = 1
+      end
+    end
+    if bad != 0
+      wri_clear()
+      ret
+    end
+    wri_s(WRI_LEN, n)
+    wri_s(WRI_PAPER, paper)
+    wri_s(WRI_NAMEN, nn)
+    wri_s(WRI_INO, ino)
+    wri_s(WRI_UNSAVED, 1)
+    wri_s(WRI_STALE, 1)
+  end
+  cur = clamp(cur, 0, imax(wri_g(WRI_LEN) - 1, 0))
+  wri_s(WRI_CUR, cur)
+  wri_s(WRI_ANC, cur)
+  wri_s(WRI_ZOOM, z)
+  wri_s(WRI_SCROLL, imax(sc, 0))
+  wri_mirror(win)
 endfn

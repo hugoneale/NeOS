@@ -1,6 +1,7 @@
 ; sim_linux.p: run the real shell as a Linux program. Reads a script on stdin, one command per line:
 ;   M x y | D x y | U x y     pointer move, button down, button up
 ;   K code mods               key
+;   h n | g 2, g 3, g 5      pointer to control n; the left button down, up, the right one down, where the pointer is
 ;   X x y                     the right button goes down
 ;   T                         tick (clients answer pending configures)
 ;   S                         render the frame and write it to stdout as a PPM
@@ -297,6 +298,24 @@ fn emit_tabs !os
     m = call wget w W_MIN
     if ne m 0
       on = 0
+    else
+      if eq on 0
+        u = call wget w W_USED
+        if ne u 0
+          ; one without tabs: w, and where it is
+          st8 o 0 119
+          st8 o 1 32
+          at = call emit_tnum o 2 w
+          for k W_X W_MODE
+            v = call wget w k
+            at = call emit_tnum o at v
+          end
+          st8 o at 10
+          at = add at 1
+          s = slice o 0 at
+          r = syscall 1 2 s
+        end
+      end
     end
     if ne on 0
       st8 o 0 87
@@ -361,6 +380,8 @@ fn emit_tabs !os
           at = call emit_tnum o at v
           v = call tgr w g 9
           v = shr v 8
+          at = call emit_tnum o at v
+          v = call tgr w g 12
           at = call emit_tnum o at v
           v = call tgr w g 3
           a = mul w TSG_N
@@ -611,6 +632,48 @@ fn emit_words !os
   end
 endfn
 
+; h n: the pointer goes to the middle of the control numbered n, of the window in front or of the desktop
+fn to_hit n:i64
+  t = static UXT
+  cnt = ld64 t 0
+  m = call gget G_FOCUS
+  m = shl m 12
+  m = add m n
+  got = 0
+  x = -1
+  y = 0
+  for i 0 cnt
+    b = mul i 5
+    b = add b 1
+    v = ld64 t b
+    if ne got 0
+      if eq v n
+        v = -1
+      end
+    end
+    if eq v m
+      v = n
+      got = 1
+    end
+    if eq v n
+      j = add b 1
+      x = ld64 t j
+      j = add b 3
+      w = ld64 t j
+      w = shr w 1
+      x = add x w
+      j = add b 2
+      y = ld64 t j
+      j = add b 4
+      w = ld64 t j
+      w = shr w 1
+      y = add y w
+    end
+  end
+  if ge x 0
+    call shell_event 1 x y
+  end
+endfn
 fn emit_hits !os
   t = static UXT
   cnt = ld64 t 0
@@ -843,6 +906,15 @@ fn main -> i64 !os
       w2 = and a 0xffffff
       call le_put w1 w2 bb c
     end
+    if eq op 104
+      call to_hit a
+    end
+    if eq op 103
+      ; g 2, g 3, g 5: the left button goes down, comes up, the right one goes down, where the pointer is
+      hx = call gget G_MX
+      hy = call gget G_MY
+      call shell_event a hx hy
+    end
     if eq op 109
       ; m x y: the middle button
       call shell_event 8 a bb
@@ -854,6 +926,10 @@ fn main -> i64 !os
     if eq op 105
       ; i window slot: that tab plays sound and has a picture of its own (shell/tabside.p)
       call sim_site a bb
+    end
+    ; z n: the machine goes off and starts again, and the person is in (shell/session.p). n 0: shut down, 1: the power was cut
+    if eq op 122
+      call se_cut a
     end
     if eq op 116
       ; t: the tabs of every window
@@ -1075,6 +1151,13 @@ fn main -> i64 !os
       end
       if eq a 31
         v = call fl_kind
+      end
+      ; E 90 k value: a Settings value, E 91 0 value: the menu or panel that is open
+      if eq a 90
+        v = call ss_get bb
+      end
+      if eq a 91
+        v = call gget G_MENU
       end
       ; E 40 0 value: how much is on the clipboard; E 41 i value: its byte i (apps/line.p, tests/test_line.py)
       if eq a 40
