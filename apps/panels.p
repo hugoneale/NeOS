@@ -1464,7 +1464,8 @@ fn ctl_draw win:i64 x:i64 y:i64 w:i64 h:i64
   yy += 80
   ; how the computer is doing: a word, the two numbers it comes from, and the last minute of the processor. Opens System Monitor
   lifted(bx, yy, bw, 60, 12)
-  cpu = clamp(sys_get(SYS_LOAD), 0, 100)
+  ; of the whole computer, as the Task Manager counts it
+  cpu = clamp(sys_get(SYS_LOAD) / imax(sys_get(SYS_CPUS), 1), 0, 100)
   ram = sys_get(SYS_RAM)
   rp = 0
   if ram > 0

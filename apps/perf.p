@@ -183,6 +183,8 @@ fn pf_load -> i64
     pf_plain()
   end
   s.u64[1] = n.u64[NW_SEQ]
+  ; when a minute begins is noticed also while no time is shown
+  m = pf_clock(0)
   if was == n.u64[NW_SEQ]
     if s.u64[2] != 0
       ret 0

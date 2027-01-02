@@ -534,12 +534,15 @@ fn rs_steps m:i64 a:i64 n:i64
 endfn
 
 ; 1 when a moment already covers second t
-fn rs_covered t:i64 -> i64
+fn rs_covered t:i64 long:i64 -> i64
   n = rpx(RR_NM)
   for m 0 n
     if t + 3 >= mmt(m, MM_AT)
       if t <= mmt(m, MM_AT) + mmt(m, MM_LEN) + 3
-        ret 1
+        ; a mark of some seconds does not stand for minutes that were slow
+        if mmt(m, MM_LEN) * 3 >= long
+          ret 1
+        end
       end
     end
   end
@@ -599,7 +602,7 @@ fn rs_runs what:i64 min:i64
             end
           end
           if big != 0
-            if rs_covered((from + last) / 2) == 0
+            if rs_covered((from + last) / 2, last - from + 1) == 0
               rs_moment(what, from, last - from + 1)
             end
           end

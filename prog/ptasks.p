@@ -73,7 +73,7 @@ fn graph x:i64 y:i64 wh:i64 col:i64 n:i64 top:i64
   end
   m = n * 2
   s = slice o 0 m
-  pl_put(26 | (m << 16), x, y, wh, col)
+  pl_put(38 | (m << 16), x, y, wh, col)
   pl_str(s)
 endfn
 

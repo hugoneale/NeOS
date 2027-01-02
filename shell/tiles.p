@@ -2093,7 +2093,8 @@ fn tl_sys size:i64 x:i64 y:i64 w:i64 h:i64
   mut = th_muted()
   tl_tinted(x, y, w, h, PU_GREEN)
   ok = sys_get(SYS_OK)
-  cpu = clamp(sys_get(SYS_LOAD), 0, 100)
+  ; of the whole computer, as the Task Manager counts it
+  cpu = clamp(sys_get(SYS_LOAD) / imax(sys_get(SYS_CPUS), 1), 0, 100)
   if size == TL_S
     if ok == 0
       app_tile(A_RES, x + (w - 44) / 2, y + (h - 44) / 2, 44)

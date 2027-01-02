@@ -1615,7 +1615,10 @@ fn scr_bars x:i64 y:i64 w:i64 h:i64
   for i 0 k
     rrect(x + i * 10, ly0, 5, 1, pk(0, th_muted(), 256))
   end
-  dkr(F_TINY, x + w, ly0 - 18, AT_TM_LINE60, th_muted())
+  ; slow pictures reach over the line: the words have a ground of their own
+  k = dkw(F_TINY, AT_TM_LINE60)
+  rrect(x + w - k - 8, ly0 - 21, k + 8, 19, pk(4, th_card(), 256))
+  dkr(F_TINY, x + w - 4, ly0 - 18, AT_TM_LINE60, th_muted())
 endfn
 
 fn pe_screen win:i64 x:i64 y:i64 w:i64 h:i64
@@ -2272,7 +2275,9 @@ fn cd_draw win:i64 c:i64 x:i64 y:i64 wh:i64
     ic(cd_ic(c), x + 20, y + 15, 18, pu_ink(hu))
     dk(F_BTN, x + 48, y + 14, AT_TM_CD0 + c, pu_ink(hu))
     if me_has(m) == 0
-      dk(F_SMALL, x + 20, y + 48, AT_TM_NOBATT, th_muted())
+      tx_open()
+      tx_k(AT_TM_NOBATT)
+      tx_wrap(F_SMALL, x + 20, y + 48, fit(w - 32, th_muted()), 20 << 32 | 3)
       ret
     end
     at = y + 40

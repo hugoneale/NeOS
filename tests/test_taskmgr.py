@@ -56,6 +56,11 @@ P = desk(monitor=False)
 for hit in range(30, 39): P.push(hit); P.p.key(0)
 P.push(37); P.push(532); P.p.key(0); check(P.sees('no performance'), 'without a monitor it says that it cannot record')
 
+# what a program asks the desktop to draw goes by a number (apps/prog.p): no two have the same, and the curves send the one it knows
+UL = re.findall(r'^const (UL_\w+) (\d+)', open('apps/prog.p').read(), re.M)
+check(len({n for _, n in UL}) == len(UL), 'every drawing of a program has a number of its own')
+check('pl_put(%s |' % dict(UL)['UL_GRAPH'] in open('prog/ptasks.p').read(), 'a program asks for its curves by the number the desktop knows')
+
 # ---------------------------------------------------------------- the desktop
 def run(what, sc):
     data = open('build/assets.bin', 'rb').read() + ('\n'.join(shot.login() + sc.c) + '\n').encode()

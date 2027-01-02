@@ -2309,7 +2309,7 @@ RC_NOEARLY|None yet
 RC_RUNS|Recording
 RC_HALF|reminder
 RC_STOPS|stops by itself
-RC_SLOWSO|Slow moments so far
+RC_SLOWSO|Seconds with slow pictures
 RC_COST|Used by the recording
 RC_OFPROC| of the processor, 
 RC_MEMONLY|You can close the Task Manager, the recording goes on. Until it ends it is only in memory: a restart loses it.
