@@ -31,6 +31,8 @@ times. All other words become a flat bar, and pictures a flat box. So an app tha
 - **Programs have no say.** An app runs as a program of its own and sends a list of what to draw (`docs/PROGRAMS.md`). The desktop covers
   that list (`ua_draw` in `apps/prog.p`), so a program that is not told about privacy mode, or lies, is covered all the same.
 
+**When a program shows or records the screen**, NeOS asks first, and offers privacy mode as the first answer: [SHARE.md](SHARE.md).
+
 What can still be seen: which apps are open, how many files there are and how large, on which days something is planned, how many lines
 the preview of a text has, and what you type into the search of Start. A camera or a person beside you sees what you uncover.
 

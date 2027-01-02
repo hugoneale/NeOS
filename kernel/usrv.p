@@ -13,6 +13,7 @@
 ;  16 args(ptr, len)                       the words it was started with
 ;  17 to 20                                messages between programs (kernel/umsg.p)
 ;  54, 55                                  a game's picture and its controllers (kernel/game.p)
+;  56                                      the picture of the screen, for a program the person lets see it (apps/share.p)
 ;  21 desk(what, ptr, len)                 ask the desktop for something an app needs: a setting, one of the user's files, another app.
 ;                                          The words at ptr go there and its answer comes back in them, at most 4096 bytes. What a
 ;                                          program may ask is decided there, by the rights it was started with (shell/usrwin.p)
@@ -574,7 +575,7 @@ fn usrv_call pid:i64 nr:i64 f:buf -> i64 !hw
     ret r
   end
   if uge nr SYS_PIXROWS
-    if ule nr SYS_GAMEIN
+    if ule nr SYS_SEE
       r = call gm_call pid nr f
       ret r
     end

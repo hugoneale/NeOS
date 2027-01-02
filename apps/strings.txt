@@ -1977,3 +1977,23 @@ PM_WHY|It may hold something private.
 PM_SHOW|Show this window
 PM_MSG|New message
 PM_MSGH|Who and what are hidden
+SH_WSEE|wants to show your screen to others
+SH_WREC|wants to record your screen
+SH_WHY|Choose what it may see. Super+Esc stops it at any time.
+SH_SCREEN1|The whole screen
+SH_YES|Share with privacy mode
+SH_YES1|Record with privacy mode
+SH_YESH|Messages, names, photos and private windows are covered
+SH_ALL|Share everything
+SH_ALL1|Record everything
+SH_ALLH|All you see is seen
+SH_NO|Cancel
+SH_SEES|sees
+SH_RECS|records
+SH_SCREEN|your screen
+SH_WINDOW|this window
+SH_STOP|Stop
+SH_SURE|Show what is private too?
+SH_SUREH|Others see this. Without privacy mode they see it all.
+SH_KEEP|Keep it covered
+SH_OPEN|Show everything

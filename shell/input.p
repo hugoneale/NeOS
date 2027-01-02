@@ -797,6 +797,11 @@ fn shell_key c:i64 mods:i64
     call ov_set 13 0
     ret
   end
+  ; a question of apps/share.p is open, or Super+Esc ends what it shows
+  shk = call share_key c mods
+  if ne shk 0
+    ret
+  end
   ; Print Screen, or Super+Shift+S: a picture of the screen into Pictures/Screenshots (shell/shot.p)
   if eq c 209
     call shot_take
@@ -1174,6 +1179,11 @@ fn shell_down x:i64 y:i64
   if ne st ST_DESK
     ret
   end
+  ; what apps/share.p asks or says lies over everything
+  s = call share_mine key
+  if ne s 0
+    ret
+  end
   ; a mode covers the desktop, or the list of modes is open: nothing of the desktop is held or dragged (shell/mode.p)
   s = call mds_busy
   if ne s 0
@@ -1344,6 +1354,11 @@ fn shell_right x:i64 y:i64
   if ne s 0
     ret
   end
+  s = call ux_key x y
+  s = call share_mine s
+  if ne s 0
+    ret
+  end
   call ctx_right x y
 endfn
 
@@ -1430,6 +1445,11 @@ fn shell_click x:i64 y:i64 key:i64
   W = call gget G_W
   if ne st ST_DESK
     call welcome_click key
+    ret
+  end
+  used = call share_mine key
+  if ne used 0
+    used = call share_click key
     ret
   end
   ; the switcher between the modes takes its own presses, and in a mode every other one is the shell's (shell/mode.p)

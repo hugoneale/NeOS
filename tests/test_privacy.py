@@ -134,26 +134,58 @@ Sc.press = press
 def same(a, b): return differ(a, b) is None
 def last(s): return frames(Sc.shot(away(Sc.rest(copy(s), 12)).rest(30)))[-1]
 def copy(s): n = Sc(); n.c = list(s.c); return n
+def done(r):
+    with ThreadPoolExecutor(os.cpu_count() or 2) as ex: return list(zip(ex.map(lambda c: c[0](), r), [w for _, w in r]))
 def controls():
     r = []
     note = lambda: Sc().rest(4).app('note').typ('abc')
     COVER = UX_PMSHOW + 2            # Getting Started is window 1
     on = note().press(UX_PM)
-    r.append((there(on, COVER), 'the button covers a window'))
-    r.append((there(note().key(112, SUPER | SHIFT).rest(12), COVER), 'Super+Shift+P does the same'))
-    r.append((not there(copy(on).press(UX_PM), COVER), 'a second press takes the covers off'))
+    r.append((lambda: there(on, COVER), 'the button covers a window'))
+    r.append((lambda: there(note().key(112, SUPER | SHIFT).rest(12), COVER), 'Super+Shift+P does the same'))
+    r.append((lambda: not there(copy(on).press(UX_PM), COVER), 'a second press takes the covers off'))
     shown = copy(on).press(COVER)
-    r.append((not there(shown, COVER), 'Show this window takes the cover off that window'))
+    r.append((lambda: not there(shown, COVER), 'Show this window takes the cover off that window'))
     lst = copy(shown).press(UX_PM, True)
-    r.append((there(lst, UX_PMT) and there(lst, UX_PMHIDE + 2), 'the right button opens the list, which names the window that is shown'))
-    r.append((there(lst.press(UX_PMHIDE + 2).key(ESC).rest(12), COVER), 'Cover again covers it'))
+    r.append((lambda: there(lst, UX_PMT) and there(lst, UX_PMHIDE + 2), 'the right button opens the list, which names the window that is shown'))
+    r.append((lambda: there(lst.press(UX_PMHIDE + 2).key(ESC).rest(12), COVER), 'Cover again covers it'))
     off = copy(shown).press(UX_PM).press(UX_PM)
-    r.append((there(off, COVER), 'switched off and on again, a window that was shown is covered'))
+    r.append((lambda: there(off, COVER), 'switched off and on again, a window that was shown is covered'))
     own = copy(on).press(UX_PM, True).press(UX_PMT + 3).key(ESC).rest(12)
-    r.append((not there(own, COVER), 'with "Calendar, notes and contacts" off, Notes is not covered'))
-    r.append((there(copy(own).app('terminal').rest(12), UX_PMSHOW + 3), 'and the Terminal still is'))
+    r.append((lambda: not there(own, COVER), 'with "Calendar, notes and contacts" off, Notes is not covered'))
+    r.append((lambda: there(copy(own).app('terminal').rest(12), UX_PMSHOW + 3), 'and the Terminal still is'))
     return r
+# ---------------------------------------------------------------- the screen for a program that shows or records it (apps/share.p)
+UX_SHW, UX_SHYES, UX_SHALL, UX_SHNO, UX_SHEND, UX_SHKEEP, UX_SHOPEN = 3640, 3656, 3657, 3658, 3659, 3660, 3661
+def seen(s):
+    """the picture the program gets from here on; 2 x 2 when it gets none"""
+    return frames(away(copy(s)).raw('h 0 2').rest(30).raw('h 0 2').rest(3).raw('v'))[-1]
+def close(a, b):
+    """the same but for the typing bar, which blinks, and what moves in the glass"""
+    return a[:2] == b[:2] and sum(abs(x - y) > 40 for x, y in zip(a[2], b[2])) < 400
+def ask(v=0, more=lambda s: s): return more(files(Sc().rest(4), v).app('note').pad(WHAT[v]).app('recorder')).raw('h 3 1').rest(20)
+def sharing():
+    r, got = [], lambda f: f[0] > 2
+    a, b = ask(0), ask(1)
+    r.append((lambda: there(a, UX_SHYES) and not got(seen(a)), 'a program that asks gets nothing before the person answers'))
+    yes = [copy(s).press(UX_SHYES) for s in (a, b)]; p = [seen(s) for s in yes]
+    r.append((lambda: got(p[0]) and same(*p), 'with privacy mode it gets the same picture whatever is private'))
+    r.append((lambda: p[0][:2] == (1280, 720), 'which is 1280 x 720 of the whole screen'))
+    allp = [seen(copy(s).press(UX_SHALL)) for s in (a, b)]
+    r.append((lambda: got(allp[0]) and not same(*allp), 'with "everything" it gets what is there'))
+    r.append((lambda: not got(seen(copy(a).press(UX_SHNO))) and not got(seen(copy(a).key(ESC))), 'Cancel and Esc give it nothing'))
+    r.append((lambda: there(copy(a).key(ENTER).rest(12), UX_SHEND), 'Enter takes the one with privacy mode'))
+    r.append((lambda: not got(seen(copy(yes[0]).press(UX_SHEND))) and not got(seen(copy(yes[0]).key(ESC, SUPER).rest(4))), 'Stop and Super+Esc end it, and the last picture is gone'))
+    q = copy(yes[0]).key(112, SUPER | SHIFT).rest(20)
+    r.append((lambda: there(q, UX_SHKEEP) and same(*[seen(copy(s).key(112, SUPER | SHIFT).rest(20).press(UX_SHKEEP)) for s in yes]), 'privacy mode asks before it goes off, and "Keep it covered" keeps it'))
+    r.append((lambda: not same(*[seen(copy(s).key(112, SUPER | SHIFT).rest(20).press(UX_SHOPEN)) for s in yes]), '"Show everything" shows everything'))
+    one = [seen(x(copy(a).press(UX_SHW + 2).press(UX_SHALL))) for x in (lambda s: s, lambda s: s.app('calc'))]
+    r.append((lambda: got(one[0]) and one[0][0] < 1280 and close(*one), 'one window: nothing that lies over it is in the picture'))
+    r.append((lambda: not there(Sc().rest(4).app('recorder').app('note').raw('h 2 1').rest(20), UX_SHYES), 'a program behind another window cannot ask'))
+    return r
+if not ONLY or ONLY == 'sharing':
+    for ok, what in done(sharing()): check(ok, what)
 if not ONLY or ONLY == 'controls':
-    for ok, what in controls(): check(ok, what)
+    for ok, what in done(controls()): check(ok, what)
 print('privacy: %s' % ('%d failed' % bad if bad else 'all passed'))
 sys.exit(bad != 0)

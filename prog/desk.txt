@@ -349,3 +349,9 @@ mds_play        mds_play           op     i<NAPPS               -> v
 mds_info        mds_info           op     i<400                 -> i
 # Media leaves the corner empty while a film plays and nobody touches anything (shell/mode.p)
 mds_bare        mds_bare           op     i<2                   -> v
+# the screen, or one window, for a program that shows or records it (apps/share.p, docs/SHARE.md). NeOS asks the person first; the
+# pixels come through system call 56
+d_share_ask     ud_share_ask      se     p w i<2            -> i
+d_share_state   ud_share_state    se     p                  -> i
+d_share_next    ud_share_next     se     p                  -> i
+d_share_stop    ud_share_stop     se     p                  -> i

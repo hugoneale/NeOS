@@ -45,6 +45,7 @@ The simulator and the installer still build the apps into one program, from the 
 | 21 | `desk(op, ptr, len)` | ask the desktop, see below; 64 to 4096 bytes |
 | 22 | `lend(op \| buffer << 8, ptr, len, off)` | large pieces of files, see below |
 | 54, 55 | a game's picture; its controllers and held keys | see [GAMES.md](GAMES.md); -13 without the right `px` (54) or `gm` (55) |
+| 56 | the picture of the screen the person lets it see | see [SHARE.md](SHARE.md); -13 without the right `se`, or without the person's yes |
 | 30 to 36 | a device for a service | see [SERVICES.md](SERVICES.md); -13 for a program that was given none |
 
 Events are: 10 a new round of the desktop (a game only), 1 size (w, h), 2 key (code, modifiers), 3 click (region, x, y), 4 the window is closing, 5 tick (time has passed, or the
@@ -387,6 +388,14 @@ nothing else stops.
 | 267 | `d_ts_vert(i)` | none |
 | 268 | `d_ts_site(i<32, s)` | none |
 | 269 | `d_win_more()` | ask for pages |
+| 270 | `mds_leave()` | open apps |
+| 271 | `mds_play(i<NAPPS)` | open apps |
+| 272 | `mds_info(i<400)` | open apps |
+| 273 | `mds_bare(i<2)` | open apps |
+| 274 | `d_share_ask(i<2)` | see the screen, when the person agrees |
+| 275 | `d_share_state()` | see the screen, when the person agrees |
+| 276 | `d_share_next()` | see the screen, when the person agrees |
+| 277 | `d_share_stop()` | see the screen, when the person agrees |
 
 ## The Browser
 

@@ -28,6 +28,8 @@
 ;   O mods                    the keys held with the clicks that follow: 4 Ctrl, 8 Shift
 ;   E what id value           check: 34 the online AI service; 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
 ;                             33 a byte is as wide as "?" (the fonts hold no letter for it)
+;   h win kind                the program in that window asks to show (0) or record (1) the screen (apps/share.p); 2: the next picture
+;   v                         the picture it was given, in place of a frame
 ;   p state n                 what the controllers hold (kernel/pad.p) and how many there are
 ;   B                         start-up begins, as the host begins it (shell/flow.p)
 ; R renders a frame without output (click regions are registered while apps draw).
@@ -495,6 +497,23 @@ fn emit_ppm fb:buf !os
   end
 endfn
 
+fn emit_share !os
+  w = call gget G_W
+  h = call gget G_H
+  b = static SSHB
+  pw = call shg 4
+  ph = call shg 5
+  if eq pw 0
+    pw = 2
+    ph = 2
+  end
+  call gset G_W pw
+  call gset G_H ph
+  call emit_ppm b
+  call gset G_W w
+  call gset G_H h
+endfn
+
 fn dec4 o:buf at:i64 v:i64
   d = 1000
   for i 0 4
@@ -918,6 +937,18 @@ fn main -> i64 !os
       call shell_tick
       call shell_draw fb
       call emit_ppm fb
+    end
+    if eq op 104
+      ; h win kind: the program in that window asks to show (0) or record (1) the screen (apps/share.p); kind 2: it wants the next picture
+      if eq bb 2
+        r = call share_next 9
+      else
+        r = call share_ask 9 a bb
+      end
+    end
+    if eq op 118
+      ; v: the picture that program has been given, in place of a frame
+      call emit_share
     end
     if eq op 76
       call emit_hits

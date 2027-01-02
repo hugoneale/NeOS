@@ -1394,6 +1394,12 @@ fn gpu_sync !hw
   wh = or wh h
   s = static GWH
   old = ld64 s 0
+  ; the whole screen is shown to others: the picture they get is made by the processor (apps/share.p)
+  on = call share_cpu
+  if ne on 0
+    call gpu_leave 0
+    ret
+  end
   on = call gq_get 23
   if ne on 0
     if eq old wh

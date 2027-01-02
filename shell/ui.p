@@ -756,6 +756,7 @@ fn shell_draw fb:buf
   call fxset FX_T t
   if eq st ST_DESK
     call th_capture
+    call share_win
   end
   gw = call gf_win
   if ne gw 0
@@ -764,7 +765,9 @@ fn shell_draw fb:buf
     call cur_clear
     call gf_draw
     call apps_post fb
+    call share_draw
     call xfade_apply
+    call share_frame
     ret
   end
   ; a mode covers the desktop: its shell and the switcher are all there is, and the desktop paints nothing (shell/mode.p)
@@ -832,6 +835,7 @@ endfn
 
 ; what ends every frame: the controls' marks, the pointer, the fade
 fn shell_tail fb:buf
+  call share_draw
   call ux_draw fb
   call cy_draw
   call apps_post fb
@@ -847,4 +851,5 @@ fn shell_tail fb:buf
     call draw_cursor
   end
   call xfade_apply
+  call share_frame
 endfn

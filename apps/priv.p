@@ -40,14 +40,23 @@ fn pm_kind k:i64 -> i64
   end
   ret 1 - ((v >> k) & 1)
 endfn
-fn pm_flip
-  v = pm_bits() ^ 1
-  ss_put(S_PRIV, PM_MARK | v)
+fn pm_set on:i64
+  ss_put(S_PRIV, PM_MARK | (pm_bits() & 254) | on)
   w = static PMW
   for i 0 16
     w.u64[i] = 0
   end
   pm_changed()
+endfn
+; the button and the keys. While others see the screen it does not go off without a question (apps/share.p)
+fn pm_flip
+  on = pm_on()
+  if on != 0
+    if share_holds() != 0
+      ret
+    end
+  end
+  pm_set(1 - on)
 endfn
 fn pm_shown win:i64 -> i64
   w = static PMW

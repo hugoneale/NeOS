@@ -1184,3 +1184,25 @@ fn ctx_show win:i64
   s = slice b 0 392
   d_ctx(s)
 endfn
+
+; ---------------------------------------------------------------- the screen, for a program that shows or records it (docs/SHARE.md)
+fn see_ask win:i64 kind:i64 -> i64
+  ret d_share_ask(kind)
+endfn
+fn see_state -> i64
+  ret d_share_state()
+endfn
+fn see_next
+  r = d_share_next()
+endfn
+fn see_stop
+  r = d_share_stop()
+endfn
+; bytes of the picture from byte off on, into o: both multiples of 8, at most 65536. 1, or 0 when it may not be seen
+fn see_rows o:buf off:i64 -> i64
+  r = syscall 56 o off
+  if r < 0
+    ret 0
+  end
+  ret 1
+endfn
