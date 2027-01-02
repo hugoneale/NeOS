@@ -775,6 +775,17 @@ endfn
 
 fn shell_key c:i64 mods:i64
   call ln_mods mods
+  ; Ctrl+Alt+Home: the look NeOS comes with, whatever a theme did (apps/themes.p)
+  if eq c 208
+    if eq mods 6
+      st = call gget G_STAGE
+      if eq st ST_DESK
+        r = call tm_normal
+        r = call lk_keep
+        ret
+      end
+    end
+  end
   call tip_keyed
   call gset G_CMODS 0
   st = call cy_key c

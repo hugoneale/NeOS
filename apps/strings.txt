@@ -2028,3 +2028,9 @@ CX_ONE|Back to one Terminal
 CX_CLASSIC|Classic view
 CX_MODERN|New view
 CX_STYLE|Terminal style
+WB_CLOSE|Close
+WB_MAX|Full
+WB_MIN|Hide
+TMF_HEAD|NeOS theme 1
+TMF_NAME|name
+TMF_BY|by

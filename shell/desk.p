@@ -43,10 +43,10 @@ endfn
 ; a sheet of light frosted glass (dark in dark mode)
 fn desk_panel x:i64 y:i64 w:i64 h:i64 a:i64
   fb = static FB
-  raise(x, y, w, h, 14, 4)
+  raise(x, y, w, h, th_wr(), 4)
   fxset(FX_STR, 420)
-  material(ui_glass(), a, 3, 2, 14)
-  fx_rect(x, y, w, h, 14)
+  material(ui_glass(), a, 3, 2, th_wr())
+  fx_rect(x, y, w, h, th_wr())
   glass(fb, x, y, w, h)
   sheet_depth(x, y, w, h, a)
 endfn
@@ -1534,6 +1534,10 @@ fn desk_trial
   end
   left = lk_trial()
   if left == 0
+    ret
+  end
+  ; so does the Theme Maker, in its own window
+  if tm_at() != 0
     ret
   end
   x = (gget(G_W) - 520) / 2

@@ -45,8 +45,14 @@ text_big|0|1|n
 own|0|3|n
 # the colour the background and the bars follow while windows have an accent of their own; -1: the accent
 room|0|0xffffff|c
+# how much of the accent the title bar of the window in use takes (apps/winbtn.p): 0 none, 100 all of it
+front|0|100|n
+# the look of Minimise, Maximise and Close: 0 NeOS, 1 Thin, 2 Rounds, 3 Dots, 4 Beads, 5 Gloss, 6 Glass, 7 Flat, 8 Bevel, 9 Words, 10 Arrows
+winbtn|0|10|n
+# the filled button, where it is not the accent
+button|0|0xffffff|c
 # looks known by name: what someone may call it, then its tokens
-= Windows XP|xp|dark=0 ink=0x101010 muted=0x4a4a4a line=0xaca899 card=0xece9d8 card_opacity=256 accent=0x245edb corner=3
+= Meadow|xp|dark=0 ink=0x101010 muted=0x4a4a4a line=0xaca899 card=0xece9d8 card_opacity=256 accent=0x245edb corner=3
 = Midnight|midnight|dark=1 ink=0xe8ecf6 muted=0xa8b2cc line=0x2c3650 card=0x0c1222 card_opacity=250 accent=0x3f6fd8 corner=12
 = Paper|paper|dark=0 ink=0x1c1a17 muted=0x5a554c line=0xd8d2c4 card=0xfbf8f1 card_opacity=256 accent=0x8a5a2b corner=6
 = High contrast|contrast|dark=1 ink=0xffffff muted=0xffffff line=0xffffff card=0x000000 card_opacity=256 accent=0x0050c8 corner=4
