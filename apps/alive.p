@@ -124,7 +124,7 @@ fn lc_sync
     a = lk(LK_ROOM)
   end
   h = lc_home()
-  k = (a | (h << 24) | (imin(ss_get(S_DARK), 1) << 48)) + 1
+  k = (a | (h << 24) | (imin(st_dark(), 1) << 48)) + 1
   if s.u64[o + 4] == k
     ret
   end
@@ -200,7 +200,7 @@ fn lc_tint c:i64 -> i64
   end
   gn_lch(c)
   hue = (gns(2) + s.u64[o + 5]) % 360
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     if s.u64[o + 5] != 0
       if gns(1) < 60
         ; dark glass and its lines are nearly grey and lie a little beside the theme's accent. Turned along they would lie as far
@@ -408,7 +408,7 @@ fn lc_tables
     sat = s.u64[o + 6]
   end
   if w == 2
-    dk = ss_get(S_DARK)
+    dk = st_dark()
   end
   k = 1 + am + (d << 8) + (sat << 20) + (dk << 32) + (w << 34)
   if s.u64[7] == k

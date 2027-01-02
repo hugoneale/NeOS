@@ -154,7 +154,7 @@ endfn
 ; ---------------------------------------------------------------- kept over a restart
 ; layout.txt, beside tiles.txt: a line for each change: surface, key, what (LP_), how much + 4096. An empty or broken file is the layout NeOS
 ; ships, and whatever it holds is solved like a change made by hand
-static LTB 6144
+static LTB 16384
 bytes LT_NAME "layout.txt"
 fn lt_file make:i64 -> i64
   f = lk_file(make)
@@ -183,16 +183,13 @@ fn lt_save
   b = static LTB
   p = 0
   for j 0 LE_N
-    r = le_rec(j)
-    if r != 0
-      if p < 6100
-        p = uw_utoa(b, p, r >> 48)
-        b[p] = 32
-        p = uw_utoa(b, p + 1, (r >> 16) & 0xffffff)
-        b[p] = 32
-        p = uw_utoa(b, p + 1, (r >> 40) & 255)
-        b[p] = 32
-        p = uw_utoa(b, p + 1, r & 65535)
+    if le_rec(j, 0) >= 0
+      if p < 16340
+        p = uw_utoa(b, p, le_rec(j, 0))
+        for k 1 4
+          b[p] = 32
+          p = uw_utoa(b, p + 1, le_rec(j, k) + (k / 3) * 4096)
+        end
         b[p] = 10
         p += 1
       end
@@ -211,8 +208,8 @@ fn lt_load
     ret
   end
   b = static LTB
-  s = slice b 0 6144
-  n = afs_read(f, 0, s, 6144)
+  s = slice b 0 16384
+  n = afs_read(f, 0, s, 16384)
   a0 = 0
   a1 = 0
   a2 = 0
@@ -588,7 +585,7 @@ fn lt_do k:i64
     le_reset(LS_BARS)
     le_reset(LS_TITLE)
     for i 0 LE_N
-      s = le_rec(i) >> 48
+      s = le_rec(i, 0)
       if (s - LS_MENU) u< 700
         le_reset(s)
       end

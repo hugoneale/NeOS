@@ -29,6 +29,7 @@
 ;   E what id value           check: 34 the online AI service; 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
 ;                             33 a byte is as wide as "?" (the fonts hold no letter for it)
 ;   p state n                 what the controllers hold (kernel/pad.p) and how many there are
+;   l thing what value        a change as Edit layout makes it (shell/latedit.p): surface << 24 | key, LP_, how much
 ;   B                         start-up begins, as the host begins it (shell/flow.p)
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
@@ -835,6 +836,12 @@ fn main -> i64 !os
       if gt bb 0
         call shell_event 5 a bb
       end
+    end
+    if eq op 108
+      ; l thing what value: a change by hand (shell/latedit.p). thing is the surface << 24 | the key
+      w1 = shr a 24
+      w2 = and a 0xffffff
+      call le_put w1 w2 bb c
     end
     if eq op 109
       ; m x y: the middle button

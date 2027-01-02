@@ -679,7 +679,9 @@ fn tip_draw
   if tp(5) == 0
     ret
   end
+  sty_on(0, 0, OF_MENU)
   tip_show(now, big)
+  sty_off()
 endfn
 
 fn tip_show now:i64 big:i64

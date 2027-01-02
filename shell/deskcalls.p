@@ -323,6 +323,7 @@ fn ud_env pid:i64 b:buf -> i64
   for i 0 64
     b.u64[16 + i] = ss_get(i)
   end
+  sty_on(LS_APPW, b.u64[146], OF_WIN)
   for i 0 32
     v = 0 - 1
     if i < LK_N
@@ -330,6 +331,8 @@ fn ud_env pid:i64 b:buf -> i64
     end
     b.u64[80 + i] = v
   end
+  b.u64[148] = st_dark()
+  sty_off()
   for i 0 32
     b.u64[112 + i] = sys_get(i)
   end
@@ -416,7 +419,14 @@ fn ud_ss_put k:i64 v:i64
 endfn
 
 ; living colour for a program (apps/alive.p): it has not the sums, so it asks for each colour once and keeps the answer (prog/sdk.p)
-fn ud_lc_col kind:i64 c:i64 bg:i64 -> i64
+fn ud_lc_col pid:i64 kind:i64 c:i64 bg:i64 -> i64
+  ; for its own window, which may have colours of its own (shell/style.p)
+  sty_on(LS_APPW, wget(uw_of(pid), W_APP), OF_WIN)
+  v = ud_lc_one(kind, c, bg)
+  sty_off()
+  ret v
+endfn
+fn ud_lc_one kind:i64 c:i64 bg:i64 -> i64
   if kind == 0
     ret lc_tint(c & 0xffffff)
   end

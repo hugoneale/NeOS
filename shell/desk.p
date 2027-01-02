@@ -43,10 +43,12 @@ endfn
 ; a sheet of light frosted glass (dark in dark mode)
 fn desk_panel x:i64 y:i64 w:i64 h:i64 a:i64
   fb = static FB
-  raise(x, y, w, h, 14, 4)
+  r = sheet_r(h)
+  raise_at(x, y, w, h, r, sheet_z(64))
+  a = sheet_a(ui_glass(), th_muted(), a, x << 32 | y & 0xffffffff, w << 32 | h)
   fxset(FX_STR, 420)
-  material(ui_glass(), a, 3, 2, 14)
-  fx_rect(x, y, w, h, 14)
+  material(ui_glass(), a, 3, 2, r)
+  fx_rect(x, y, w, h, r)
   glass(fb, x, y, w, h)
   sheet_depth(x, y, w, h, a)
 endfn
@@ -65,10 +67,21 @@ fn dkg_set k:i64 v:i64
 endfn
 ; the colour bar p (PT_TOP, PT_DOCK) was given for itself, or -1 (apps/bywords.p)
 fn bar_own p:i64 -> i64
+  ; what was chosen for it in Edit layout, else what a look in words gave it
+  v = bar_sty(p, LP_FILL)
+  if v != 0
+    ret v - 1
+  end
   if p == PT_DOCK
     ret lk(LK_BAR_DOCK)
   end
   ret lk(LK_BAR_TOP)
+endfn
+fn bar_sty p:i64 what:i64 -> i64
+  if p == PT_DOCK
+    ret sty_get(LS_BARS, 2, OF_BARS, what)
+  end
+  ret sty_get(LS_BARS, 1, OF_BARS, what)
 endfn
 ; the colour it was last drawn in
 fn bar_tint p:i64 -> i64
@@ -89,7 +102,7 @@ fn bar_night -> i64
     end
     ret 0
   end
-  ret ss_get(S_DARK)
+  ret st_dark()
 endfn
 ; what pale writing on a bar is mixed towards
 fn bar_paper -> i64
@@ -165,7 +178,7 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   end
   ; Soda Fluid at night: the bars are the same dark glass as the windows and menus, a little clearer so the soda glows through
   night = 0
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     if ss_get(S_THEME) == TH_SODA
       tint = ui_glass()
       if lk(LK_ROOM) >= 0
@@ -200,6 +213,14 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   lc_room(0)
   ; what lies under the bar is looked at first, so that the writing on it can be promised (shell/ground.p). A card draws without this
   see = 0
+  rad = sty_r(bar_sty(which, LP_FORM), gh, 14)
+  clear = bar_sty(which, LP_CLEAR)
+  if clear != 0
+    a = (101 - clear) * 256 / 100
+    if own >= 0
+      a = sty_a(clear, tint << 32 | bar_ink(), 0, x << 32 | y & 0xffffffff, w << 32 | h)
+    end
+  end
   if gq_on() == 0
     if own < 0
       see = 1
@@ -210,9 +231,12 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
       gnd_layer(tint, a)
     end
   end
-  raise(x, y, w, h, 14, 3)
-  material(tint, a, 3, 2, 14)
-  fx_rect(x, y, w, h, 14)
+  deep = bar_sty(which, LP_DEEP)
+  if deep != 1
+    raise(x, y, w, h, rad, 3 + deep / 3 * 2)
+  end
+  material(tint, a, 3, 2, rad)
+  fx_rect(x, y, w, h, rad)
   glass(fb, x, y, w, h)
   ; darker towards the bottom, so the white writing keeps its contrast when bright lava drifts behind it
   if own >= 0
@@ -220,7 +244,7 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
   end
   if night != 0
     if lk(LK_BAR) < 0
-      veil(x, y, w, h, 14, 20 << 40 | 0xffffff)
+      veil(x, y, w, h, rad, 20 << 40 | 0xffffff)
       ret
     end
   end
@@ -230,12 +254,12 @@ fn desk_bar x:i64 y:i64 w:i64 h:i64
     if see != 0
       need = imin(gnd_need(shade, 0xffffff, 450), 220)
     end
-    veil(x, y, w, h, 14, imax(24, need) << 40 | imax(84, need) << 24 | shade)
+    veil(x, y, w, h, rad, imax(24, need) << 40 | imax(84, need) << 24 | shade)
   else
     if see != 0
       need = imin(gnd_need(0xffffff, bar_ink(), 450), 220)
     end
-    veil(x, y, w, h, 14, imax(60, need) << 40 | need << 24 | 0xffffff)
+    veil(x, y, w, h, rad, imax(60, need) << 40 | need << 24 | 0xffffff)
   end
 endfn
 ; a text button; hot = filled with the accent
@@ -1236,7 +1260,7 @@ fn dock_mark -> i64
   if bar_ink() == 0xffffff
     ret 0xffffff
   end
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret bar_ink()
   end
   ret th_acc()
@@ -1457,7 +1481,7 @@ fn dock_search x:i64 y:i64 w:i64
   open = gget(G_START)
   if open != 0
     c = th_acc()
-    if ss_get(S_DARK) != 0
+    if st_dark() != 0
       c = th_soft()
     end
     rrect(x - 1, y - 1, w + 2, 44, pk(22, c, 256))
@@ -1516,7 +1540,7 @@ fn dock_tip cx:i64 y:i64 k:i64
   ani_fade(lx - 2, y - 38, lw + 4, 38, a)
   y += (256 - a) * 6 / 256
   c = 0x240a10
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     c = th_field()
   end
   rrect(lx, y - 36, lw, 28, pk(8, c, 235))

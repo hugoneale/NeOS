@@ -434,7 +434,7 @@ endfn
 ; the round picture of agent i (-1: VEGA), 46 px, in a ring of its colour
 fn hive_face i:i64 x:i64 y:i64 hu:i64
   c = 0xffffff
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     c = lc_tint(0x3a3634)
   end
   rrect(x, y, 46, 46, pk(23, c, 256))

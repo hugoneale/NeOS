@@ -29,7 +29,7 @@ fn mda_sqrt v:i64 -> i64
 endfn
 
 fn mda_dark -> i64
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret 1
   end
   ret 0

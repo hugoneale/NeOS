@@ -579,6 +579,8 @@ fn uw_tick !hw
     h = mul h 31
     h = add h x
   end
+  x = call le_ver
+  h = add h x
   x = ld64 sm 2
   st64 sm 2 h
   st64 sm 1 0

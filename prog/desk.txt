@@ -78,7 +78,7 @@ ag_tool         ud_ag_tool        ab     p i i i            -> i
 ag_end          ud_ag_end         ab     p i                -> i
 # living colour (apps/alive.p): a colour turned to the accent in use (kind 0), a writing colour for a ground (1), the hue of the
 # accent (2) and a step of the strip to choose from (3); Settings sets the accent, its hue (64) or how far the colours follow the sound
-d_lc_col        ud_lc_col         -      i<4 i i            => i
+d_lc_col        ud_lc_col         -      p i<4 i i            => i
 d_lc_put        ud_lc_put         st     i<65 i             -> v
 # file jobs (apps/fileop.p): the desktop does the copying, moving and removing and shows the window with its progress; while one
 # job runs another is refused

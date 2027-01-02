@@ -881,6 +881,8 @@ fn menu_draw
   end
   h = cm_h()
   mw = cm_w()
+  whose = static CMX
+  sty_on(whose.u64[2], KEY_ALL, OF_MENU)
   desk_panel(x, y, mw, h, 245)
   ux_hit(UX_BLOCK, x, y, mw, h)
   was = cw()
@@ -923,6 +925,7 @@ fn menu_draw
     end
   end
   cw_set(was)
+  sty_off()
   if lt_on() != 0
     c = static CMX
     lt_over(c.u64[2], 255)

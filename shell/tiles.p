@@ -885,7 +885,7 @@ fn tl_card x:i64 y:i64 w:i64 h:i64 top:i64 low:i64
     veil(x, y, w, h, r, 256 << 24 | low)
   end
   ; a line of light where the edge catches it
-  if ss_get(S_DARK) == 0
+  if st_dark() == 0
     rrect(x + r, y, w - 2 * r, 1, pk(0, 0xffffff, 150))
   else
     rrect(x + r, y, w - 2 * r, 1, pk(0, 0xffffff, 30))
@@ -894,14 +894,14 @@ endfn
 fn tl_paper x:i64 y:i64 w:i64 h:i64
   c = th_card()
   ; in the dark a sheet is lighter than what it lies on
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     c = mix(c, 0xffffff, 20)
   end
   tl_card(x, y, w, h, c, c)
 endfn
 fn tl_tinted x:i64 y:i64 w:i64 h:i64 p:i64
   c = pu_tint(p)
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     tl_card(x, y, w, h, mix(c, 0xffffff, 14), c)
   else
     tl_card(x, y, w, h, mix(c, 0xffffff, 60), mix(c, pu_bar(p), 24))
@@ -1281,7 +1281,7 @@ endfn
 fn tl_mus size:i64 x:i64 y:i64 w:i64 h:i64
   dark = 0x3a0f1a
   low = 0x25070f
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     dark = lc_tint(0x2b2826)
     low = lc_tint(0x1d1b1a)
   end
@@ -1731,7 +1731,7 @@ fn tl_box x:i64 y:i64 on:i64 p:i64
   rrect(x, y, 18, 18, pk(5, c, 256))
   if on != 0
     c2 = 0xffffff
-    if ss_get(S_DARK) != 0
+    if st_dark() != 0
       c2 = pu_tint(p)
     end
     ic(52, x + 1, y + 1, 16, c2)
@@ -1963,7 +1963,7 @@ fn tl_hand cx:i64 cy:i64 a:i64 r:i64 r0:i64 wc:i64
 endfn
 fn tl_face cx:i64 cy:i64 r:i64
   ink = th_ink()
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     rrect(cx - r, cy - r, 2 * r, 2 * r, pk(r, lc_tint(0x211f1d), 256))
   else
     rrect(cx - r, cy - r, 2 * r, 2 * r, pk(r, 0xffffff, 256))
@@ -2012,7 +2012,7 @@ fn tl_sec m:i64 -> i64
   ret clamp((now - t.u64[1]) / 1000, 0, 59)
 endfn
 fn tl_clk size:i64 x:i64 y:i64 w:i64 h:i64
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     c = lc_tint(0x3a3230)
     tl_card(x, y, w, h, mix(c, 0xffffff, 14), c)
   else
@@ -2193,7 +2193,7 @@ fn tl_snap size:i64 x:i64 y:i64 w:i64 h:i64
   if at != 0
     rrect(px + s - 14, py - 4, 20, 20, pk(10, pu_ink(PU_GREEN), 256))
     c = 0xffffff
-    if ss_get(S_DARK) != 0
+    if st_dark() != 0
       c = 0x10251a
     end
     ic(52, px + s - 12, py - 2, 16, c)

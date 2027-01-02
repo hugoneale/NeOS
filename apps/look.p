@@ -37,8 +37,53 @@ fn lkv_set b:i64 k:i64 x:i64
   v.u64[b + k] = x
 endfn
 
+; colours of its own for the sheet that is being drawn (shell/style.p): 0 on, 1 dark, 2 ink, 3 muted, 4 line, 5 card, 6 glass, 7 field, 8 accent
+static LKO 80
+fn lko_off
+  o = static LKO
+  o.u64[0] = 0
+endfn
+fn lko_set k:i64 v:i64
+  o = static LKO
+  o.u64[0] = 1
+  o.u64[k + 1] = v
+endfn
+fn lko_on -> i64
+  o = static LKO
+  ret o.u64[0]
+endfn
+; whether what is drawn now stands on a dark sheet: whoever draws asks this. S_DARK is what the person chose for the desktop
+fn st_dark -> i64
+  o = static LKO
+  if o.u64[0] != 0
+    ret o.u64[1]
+  end
+  ret ss_get(S_DARK)
+endfn
+fn lko k:i64 -> i64
+  o = static LKO
+  if k <= LK_CARD
+    ret o.u64[2 + k]
+  end
+  if k == LK_ACCENT
+    ret o.u64[8]
+  end
+  if k == LK_GLASS
+    ret o.u64[6]
+  end
+  if k == LK_FIELD
+    ret o.u64[7]
+  end
+  ret 0 - 1
+endfn
 ; what token k is now, or -1 when the theme decides
 fn lk k:i64 -> i64
+  if lko_on() != 0
+    v = lko(k)
+    if v >= 0
+      ret v
+    end
+  end
   if lks(0) == 0
     ret 0 - 1
   end

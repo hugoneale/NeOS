@@ -190,7 +190,7 @@ endfn
 ; a small round close button in the top right corner of a card
 fn card_x key:i64 x:i64 y:i64
   c = 0xb0596a
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     c = lc_tint(0x5a534f)
   end
   rrect(x, y, 24, 24, pk(12, c, 256))
@@ -902,19 +902,27 @@ fn ov_draw
     sa_draw()
   end
   if o == OV_FLY
+    sty_on(0, 0, OF_MENU)
     fly_draw()
+    sty_off()
   end
   if o == OV_ALT
+    sty_on(0, 0, OF_MENU)
     sw_draw()
+    sty_off()
   end
   if o == OV_STICKY
+    sty_on(0, 0, OF_MENU)
     sw_draw()
+    sty_off()
   end
   if o == OV_TASK
     tv_draw()
   end
   if o == OV_PEEK
+    sty_on(0, 0, OF_MENU)
     pv_draw()
+    sty_off()
   end
   if o == OV_GROUP
     ts_bdraw()

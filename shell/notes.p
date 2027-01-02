@@ -561,7 +561,9 @@ fn notes_under id:i64 x:i64 y:i64 w:i64
   if gget(G_MENU) == 9
     ret
   end
+  sty_on(0, 0, OF_MENU)
   notes_list(x, y, w, notes_room(id))
+  sty_off()
 endfn
 
 ; the bell: at the right, or beside a panel that stands there
@@ -623,7 +625,9 @@ fn desk_notes
       end
     end
   end
+  sty_on(0, 0, OF_MENU)
   notes_list(imax(x, DOCKM), bar_foot() + DOCKM, w, dock_head() - bar_foot() - 2 * DOCKM)
+  sty_off()
 endfn
 
 ; a press on the list; 1 when it was one

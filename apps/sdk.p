@@ -121,7 +121,7 @@ endfn
 ; Soda Fluid (theme 3, docs/DESIGN.md section 0): a pale room, pale frost and dark writing on every screen, also before the desktop
 fn th_soda -> i64
   ; in dark mode the same room stands in the dark (apps/alive.p): then glass is smoky and writing pale, as over the lava
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret 0
   end
   if ss_get(S_THEME) == 3
@@ -138,7 +138,7 @@ fn wall_back -> i64
   if th_soda() != 0
     ret lc_tint(0xfffaf9)
   end
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret lc_tint(0x0b0a0a)
   end
   ret lc_tint(0x14050a)
@@ -177,7 +177,7 @@ endfn
 
 ; ---------------------------------------------------------------- theme
 fn th_dark -> i64
-  ret ss_get(S_DARK)
+  ret st_dark()
 endfn
 
 fn th_ink -> i64
@@ -185,7 +185,7 @@ fn th_ink -> i64
   if v >= 0
     ret v
   end
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret lc_ink(0xf5f1ee, 0x171615)
   end
   ret lc_ink(0x300f12, 0xf7f1f1)
@@ -199,7 +199,7 @@ fn th_muted -> i64
   if ss_get(S_CONTRAST) != 0
     ret th_ink()
   end
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret lc_ink(0xbdb5b0, 0x171615)
   end
   ret lc_ink(0x664850, 0xf7f1f1)
@@ -210,7 +210,7 @@ fn th_line -> i64
   if v >= 0
     ret v
   end
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret lc_tint(0x3d3936)
   end
   ret lc_tint(0xebd5da)
@@ -222,7 +222,7 @@ fn th_card -> i64
   if v >= 0
     ret v
   end
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret lc_tint(0x171615)
   end
   ret lc_tint(0xf7f1f1)
@@ -233,7 +233,7 @@ fn th_card_a -> i64
   if v >= 0
     ret v
   end
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret 246
   end
   ret 246
@@ -285,7 +285,7 @@ endfn
 
 ; accent-coloured words: the accent, lifted on dark and deepened on light so it reads as text (docs/DESIGN.md)
 fn th_acc_text -> i64
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret mix(th_acc(), 0xffffff, 115)
   end
   ret mix(th_acc(), 0x000000, 40)
@@ -293,7 +293,7 @@ endfn
 
 ; the edge of an input, 3:1 or better against the card
 fn th_outline -> i64
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret lc_tint(0x8c8580)
   end
   ret lc_tint(0x9a7f86)
@@ -345,7 +345,7 @@ fn pu_dark p:i64 a:i64 b:i64
 endfn
 ; the fill of a card or chip, a progress bar or graph, and the words and glyphs on that fill, in the current mode
 fn pu_tint p:i64 -> i64
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret pu_col(p, 3)
   end
   ret pu_col(p, 0)
@@ -354,7 +354,7 @@ fn pu_bar p:i64 -> i64
   ret pu_col(p, 1)
 endfn
 fn pu_ink p:i64 -> i64
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret pu_col(p, 4)
   end
   ret pu_col(p, 2)
@@ -588,7 +588,7 @@ fn tile3d_o g:i64 x:i64 y:i64 s:i64 ov:i64 -> i64
   edge = 0xe6d3d6
   face = 0xfff8f7
   lit = 0xfffdfd
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ; in the dark a tile is a lighter pane of the same dark glass, so that the picture is what shines and not the tile
     drop = 0x000000
     edge = lc_tint(0x4d4844)
@@ -1032,14 +1032,14 @@ fn th_soft -> i64
   if ss_get(S_CONTRAST) != 0
     ret th_acc_text()
   end
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret lc_tint(0xa39b96)
   end
   ret mix(th_acc(), lc_tint(0xc4b4ba), 150)
 endfn
 ; the fill of a button or text field, and the thin edge around it
 fn th_field -> i64
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret lc_tint(0x2f2c2a)
   end
   ret lc_tint(0xfefcfc)
@@ -1048,7 +1048,7 @@ fn th_edge -> i64
   if ss_get(S_CONTRAST) != 0
     ret th_outline()
   end
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret lc_tint(0x4d4844)
   end
   ret lc_tint(0xd6c9cc)
@@ -1072,7 +1072,7 @@ fn track x:i64 y:i64 w:i64 h:i64 r:i64
 endfn
 fn pill x:i64 y:i64 w:i64 h:i64 r:i64
   rrect(x, y + 1, w, h, pk(r, 0x30121a, 26))
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     rrect(x, y, w, h, pk(r, lc_tint(0x57514d), 256))
   else
     rrect(x, y, w, h, pk(r, lc_tint(0xfffdfd), 256))
@@ -1366,14 +1366,14 @@ fn th_sel -> i64
 endfn
 ; how far along a slider or a drive is: the accent by day, pale in the dark
 fn th_far -> i64
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret lc_tint(0xd9d2cd)
   end
   ret th_acc()
 endfn
 ; the sheet under a picture or the Terminal's lines: dark by day and by night
 fn th_deep -> i64
-  if ss_get(S_DARK) != 0
+  if st_dark() != 0
     ret lc_tint(0x100f0e)
   end
   ret 0x1b1218
@@ -1381,7 +1381,7 @@ endfn
 ; a selected row: a quiet grey, dark enough to see without relying on colour
 fn row_bg x:i64 y:i64 w:i64 h:i64 sel:i64
   if sel != 0
-    if ss_get(S_DARK) != 0
+    if st_dark() != 0
       rrect(x, y, w, h, pk(8, th_sel(), 256))
     else
       rrect(x, y, w, h, pk(8, th_ink(), 30))

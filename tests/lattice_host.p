@@ -22,6 +22,8 @@ fn h_tree a:i64 n:i64
       a += 21
   end
 endfn
+fn le_other slot:i64
+endfn
 static HOUT 33554432
 fn el_lines i:i64 w:i64 -> i64
   a = el_get(i, EC_IW)

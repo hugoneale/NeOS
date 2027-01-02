@@ -257,6 +257,9 @@ fn win_lead -> i64
 endfn
 
 fn draw_window fb:buf id:i64
+  ; the colours and the form this window has of its own, for all that is drawn in it (shell/style.p)
+  a = call wget id W_APP
+  call sty_on LS_APPW a OF_WIN
   W = call gget G_W
   H = call gget G_H
   ink = call th_ink
@@ -335,7 +338,9 @@ fn draw_window fb:buf id:i64
   end
   sy = add y un
   sh = sub h un
-  call raise_at x sy w sh 14 mv
+  rad = call sheet_r sh
+  mv = call sheet_z mv
+  call raise_at x sy w sh rad mv
   ; frost: the window in front is nearly opaque, the ones behind let more through, panels are lighter glass
   ma = 230
   lead = call win_lead
@@ -347,8 +352,14 @@ fn draw_window fb:buf id:i64
   if ne pp 0
     ma = 238
   end
+  xy = shl x 32
+  yy = and sy 0xffffffff
+  xy = or xy yy
+  wh = shl w 32
+  wh = or wh sh
+  ma = call sheet_a surf mut ma xy wh
   call fxset FX_STR 300
-  call material surf ma 16 3 14
+  call material surf ma 16 3 rad
   call glass fb x sy w sh
   call sheet_depth x sy w sh ma
   base = shl id 12
@@ -453,6 +464,7 @@ fn draw_window fb:buf id:i64
     ab = add al ab
     call blend_rect bx by bw bh ab
   end
+  call sty_off
 endfn
 
 fn draw_windows fb:buf
@@ -519,7 +531,9 @@ fn draw_menu fb:buf
     ret
   end
   if eq om 10
+    call sty_on 0 0 OF_MENU
     call desk_vol
+    call sty_off
     ret
   end
 endfn
@@ -802,7 +816,9 @@ fn shell_draw fb:buf
     end
     call desk_trial
     ; Start is the bottom bar grown tall: it is drawn with the bars (shell/desk.p)
+    call sty_on 0 0 OF_MENU
     call full_draw
+    call sty_off
     if ne tb_ 0
       call tab_bars
     else

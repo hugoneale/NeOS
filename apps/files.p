@@ -2336,7 +2336,7 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
         files_tile(win, 100 + i, lx + 8 + i % cols * cw2, ry2, cw2, selflag << 32 | ino)
       else
         if selflag != 0
-          if ss_get(S_DARK) != 0
+          if st_dark() != 0
             rrect(lx, ry2, lw, 44, pk(0, th_sel(), 256))
           else
             rrect(lx, ry2, lw, 44, pk(0, th_ink(), 30))

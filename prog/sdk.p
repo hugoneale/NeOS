@@ -659,6 +659,11 @@ fn lk k:i64 -> i64
   ret env(80 + k)
 endfn
 
+; whether its window is a dark sheet: one window can be dark on a light desktop (shell/style.p)
+fn st_dark -> i64
+  ret env(148)
+endfn
+
 fn lk_or k:i64 d:i64 -> i64
   v = lk(k)
   if v < 0
@@ -676,7 +681,7 @@ endfn
 static LCP 1040
 fn lc_ask kind:i64 c:i64 bg:i64 -> i64
   t = static LCP
-  st = (th_acc0() | (ss_get(S_DARK) << 24) | (ss_get(S_THEME) << 25)) + 1
+  st = (th_acc0() | (st_dark() << 24) | (ss_get(S_THEME) << 25)) + 1
   if t.u64[128] != st
     for i 0 128
       t.u64[i] = 0

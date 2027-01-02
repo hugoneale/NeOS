@@ -211,6 +211,9 @@ endfn
 fn raise_at x:i64 y:i64 w:i64 h:i64 r:i64 z:i64
   fb = static FB
   fx_rect(x, y, w, h, r)
+  if z <= 0
+    ret
+  end
   if z < 32
     glass_shadow(fb, 2, 6, 34)
     ret
@@ -230,14 +233,19 @@ fn sheet_depth x:i64 y:i64 w:i64 h:i64 a:i64
     ret
   end
   c = ui_glass()
+  r = sheet_r(h)
   q = clamp((256 - a) * 3 / 2, 0, 120)
+  if styc(2) != 0
+    ; asked to let more through: nothing takes that back
+    q = 0
+  end
   if q > 8
-    veil(x, y, w, h, 14, q / 3 << 40 | q << 24 | c)
+    veil(x, y, w, h, r, q / 3 << 40 | q << 24 | c)
   end
   if th_dark() != 0
-    veil(x, y, w, h, 14, 16 << 40 | 0xffffff)
+    veil(x, y, w, h, r, 16 << 40 | 0xffffff)
   else
-    veil(x, y, w, h, 14, 14 << 24 | lc_tint(0xb0707c))
+    veil(x, y, w, h, r, 14 << 24 | lc_tint(0xb0707c))
   end
 endfn
 
