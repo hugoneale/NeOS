@@ -108,7 +108,7 @@ TABLET = ['K 32 1', 'T', 'R', 'K 50 0'] + ['T', 'R'] * 16
 STATES.update({'tablet': go(TABLET, 101), 'tablet: home': go(TABLET, 900), 'tablet: a side': go(TABLET, 251), 'tablet: two': go(TABLET, 251, 101),
                'tablet: keyboard': go(TABLET, 901), 'tablet: search': go(TABLET, 900, 902)})
 # the editor (shell/edit.p): the pencil (UX_LTON), its tools and the card (UX_EY + n); what is pressed on the desktop is chosen
-EDIT, TOOL = go([], 879), 3600
+EDIT, TOOL = go([], 879), 3680
 STATES.update({'edit': EDIT, 'edit: everything': go(EDIT, TOOL + 7), 'edit: everything, violet': go(EDIT, TOOL + 7, TOOL + 28), 'edit: dock': go(EDIT, [950, 1040]), 'edit: dock, dark blue': go(EDIT, [950, 1040], TOOL + 7, TOOL + 26),
                'edit: a colour of your own': go(EDIT, [950, 1040], TOOL + 7, TOOL + 30), 'edit: window': go(EDIT, [1000, 345]), 'edit: window, green': go(EDIT, [1000, 345], TOOL + 7, TOOL + 27),
                'edit: windows, charcoal': go(EDIT, [1000, 345], TOOL + 7, TOOL + 18, TOOL + 25), 'edit: bars, red': go(EDIT, [950, 1040], TOOL + 7, TOOL + 18, TOOL + 29),
@@ -178,8 +178,8 @@ def top(rows, px, py):
     return [k for k, x, y, w, h in rows if x <= px < x + w and y <= py < y + h][-1]
 
 def dim(ident):
-    """a cover that says why, or a number the walk leaves alone; the screenshot tool's own are pressed (UX_SNB to UX_SNF, shell/snip.p)"""
-    return ident >= 1024 and not 3600 <= ident < 3660
+    """a cover that says why, or a number the walk leaves alone; the screenshot tool's own are pressed (UX_SNB to UX_SNF, shell/snip.p), and so are the editor's (UX_EY)"""
+    return ident >= 1024 and not 3600 <= ident < 3660 and not 3680 <= ident < 3800
 
 def walk(name):
     state, bad, small, n, todo = cmds(STATES[name]), [], [], 0, []
