@@ -1892,52 +1892,15 @@ LG_SHOW|Show the password
 LG_HIDE|Hide the password
 LG_PWR|Restart or power off
 BW_ENTRY|Change this
-BW_N0|Change everything
-BW_N1|Change the wallpaper
-BW_N2|Change the top bar
-BW_N3|Change the dock
-BW_N4|Change windows and menus
-BW_A0|The colours, light, shapes and pace of the whole desktop.
-BW_A1|The picture behind your windows. Everything else stays as it is.
-BW_A2|The bar with the menus and the time. Everything else stays as it is.
-BW_A3|The bar with your apps and the search. Everything else stays as it is.
-BW_A4|All windows, menus and panels share one look, so they change together.
 BW_THIS|Only this
 BW_ALL|Everything
-BW_HINT|Say it in your own words, such as: a bit darker and more blue
-BW_C0|Calmer and blue
-BW_C1|Forest at night
-BW_C2|Warm paper
-BW_C3|Surprise me
-BW_C4|Calmer and green
-BW_C5|Violet
-BW_C6|Night sky
-BW_C7|Surprise me
-BW_C8|Dark blue
-BW_C9|Light
-BW_C10|Darker
-BW_C11|Green
-BW_C12|Bigger
-BW_C13|Smaller
-BW_C14|Dark blue
-BW_C15|Hide the search
-BW_C16|Warmer
-BW_C17|Rounder
-BW_C18|Dark
-BW_C19|Bigger text
-BW_LOCAL|This works on your PC with simple words. Nothing is sent.
 BW_NOWORD|I don't know those words yet. Try a colour, "darker", "calmer" or "bigger".
 BW_SAME|I know those words, but they change nothing here.
 BW_DIM|That would make text hard to read, so I left it as it was.
 BW_SOME|I left out the words I don't know.
-BW_SHARED|Light and dark are shared, so the rest follows.
-BW_KEPT|Kept. You can still undo it.
 BW_WENT|It is back as it was.
 BW_NOUNDO|There is nothing to undo.
 BW_PHOTO|Your own photo is the wallpaper. Take it away in Photos first.
-BW_KEEP|Keep it
-BW_BACKIN|This is a preview. It goes back in 
-BW_SEC| seconds.
 LT_ENTRY|Edit layout
 LT_HOW|Drag to move. Drag the edge to resize.
 LT_B0|Undo

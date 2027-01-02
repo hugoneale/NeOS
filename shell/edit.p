@@ -660,6 +660,16 @@ fn ey_word l:buf a:i64 n:i64 -> i64
   end
   ret 0 - 1
 endfn
+fn ey_search l:buf n:i64 -> i64
+  for i 0 n
+    if i + 6 <= n
+      if l[i] << 40 | l[i + 1] << 32 | l[i + 2] << 24 | l[i + 3] << 16 | l[i + 4] << 8 | l[i + 5] == 0x736561726368
+        ret 1
+      end
+    end
+  end
+  ret 0
+endfn
 ; can the thing that is chosen have this?
 fn ey_has what:i64 -> i64
   k = ey_what()
@@ -729,6 +739,13 @@ fn ey_run
     end
     ret
   end
+  for i 0 n
+    if l[i] == 63
+      ; a question is not a wish
+      ey_say(AT_BW_NOWORD)
+      ret
+    end
+  end
   le_hold(1)
   did = 0
   ; what the chosen thing can be given by itself
@@ -757,7 +774,14 @@ fn ey_run
         if k >= 0
           what = k >> 16
           v = k & 0xffff
-          if ey_has(what) != 0
+          mine = ey_has(what)
+          if what == LP_HIDE
+            ; "hide the search" is about the line in the dock, not about the dock
+            if ey_search(l, n) != 0
+              mine = 0
+            end
+          end
+          if mine != 0
             if what == LP_DEEP
               if no != 0
                 v = 1
@@ -795,6 +819,10 @@ fn ey_run
   end
   le_hold(0)
   ey_set(6, 1)
+  if r == BW_ON + 16
+    ; the answer is there already: a photo stands where the picture would be
+    ret
+  end
   if r == BW_DIM
     ey_say(AT_BW_DIM)
     ret
@@ -811,6 +839,12 @@ fn ey_run
     ret
   end
   ey_set(5, 0)
+  if r == BW_ON
+    if gns(13) != 0
+      ey_say(AT_BW_SOME)
+      ret
+    end
+  end
   ey_say(AT_LY_DID)
 endfn
 ; words about colour, for a thing that can have one of its own: they start from the colour it has
@@ -860,16 +894,11 @@ fn ey_hue l:buf n:i64 -> i64
 endfn
 ; words for everything, or for a part that has numbers of its own in the whole look
 fn ey_whole_look l:buf n:i64 -> i64
-  for i 0 n
-    if l[i] == 63
-      ; a question is not a wish
-      ret BW_NONE
-    end
-  end
   p = ey_part()
   if p == PT_WALL
     if ss_get(S_WALLPIC) != 0
-      ret BW_NONE
+      ey_say(AT_BW_PHOTO)
+      ret BW_ON + 16
     end
   end
   le_look()

@@ -1159,8 +1159,35 @@ fn main -> i64 !os
         v = call fo_get bb
       end
       if eq a 38
-        ; E 38 cell value: the panel of "Change this" (CHGS in shell/change.p)
-        v = call chg bb
+        ; E 38 cell value: the editor (shell/edit.p). 0 whether it is open, 1 2 the surface and the key chosen, 3 the line takes letters, 4 how long
+        ; it is, 5 what was answered (a text of apps/strings.txt), 6 how many steps can be undone. 1000 + kind: what the chosen thing has of it
+        if eq bb 0
+          v = call lt_on
+        end
+        if eq bb 1
+          v = call lte 1
+        end
+        if eq bb 2
+          v = call lte 2
+        end
+        if eq bb 3
+          v = call ey 6
+        end
+        if eq bb 4
+          v = call ey 5
+        end
+        if eq bb 5
+          v = call ey 7
+        end
+        if eq bb 6
+          v = call le_undos
+        end
+        if uge bb 1000
+          v = call lte 1
+          kk = call lte 2
+          bb = sub bb 1000
+          v = call le_get v kk bb
+        end
       end
       if eq a 35
         ; E 35 0 value: how many messages are kept behind the bell, E 35 1: not seen yet, E 35 2: how many things need an answer now

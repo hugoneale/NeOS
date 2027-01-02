@@ -4,7 +4,7 @@
 #   token+value and token-value move it from where it is
 # A word ending in -er or -ish is looked up without the ending. Hue is the OKLCH angle.
 @trigger make look looks theme style restyle design redesign recolour recolor interface desktop
-@skip a an and the it its this that please to of with me my i we our us so in on go for like feel feels turn can could would you want wants need some thing things something all whole os neos screen show put bar just text now but then also too colour color colours colors tone tones shade shades hue vibe mood way kind
+@skip a an at by from and the it its this that please to of with me my i we our us so in on go for like feel feels turn can could would you want wants need some thing things something all whole os neos screen show put bar just text now but then also too colour color colours colors tone tones shade shades hue vibe mood way kind
 # how far the next word goes, in percent
 @more more:100 much:180 very:180 really:180 far:200 way:200 lot:180 lots:180 extremely:250 super:220 totally:250 quite:130 pretty:130 rather:120 slightly:40 bit:50 little:50 touch:35 tad:35 somewhat:60 hint:30 subtly:35 mostly:140
 @less less not no without never fewer hide remove

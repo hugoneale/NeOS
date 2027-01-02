@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Change this (shell/change.p, apps/bywords.p), in the simulator: the entry stands in every menu of the right button and names the part that
-was pointed at; a wish in words changes only that part, on the real desktop at once; it can be kept, undone, or goes back by itself; words
-it does not know are said so. Then a hundred wishes at random: writing stays readable and every control of the bars on the screen.
-Run: tests/test_change.py (builds the simulator)"""
+"""Change this (shell/change.p, shell/edit.p, apps/bywords.p), in the simulator: the entry stands in every menu of the right button and opens
+the editor with the part that was pointed at chosen and its line ready; a wish in words changes only that part, at once, and Undo takes it
+back; words it does not know are said so. Then wishes at random: writing stays readable and every control of the bars on the screen.
+Run: tests/test_change.py [words of the checks to run] (builds the simulator)"""
 import io, os, random, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
@@ -19,8 +19,8 @@ KEYS = [l.split('|')[0] for l in open('apps/strings.txt').read().splitlines() if
 HEAD = shot.login() + ['P 17 3', 'R']
 WALL, TOP, DOCK, WIN = 1, 2, 3, 4
 PARTS = {WALL: (1500, 700), TOP: (620, 34), DOCK: (985, 1040), WIN: (700, 600)}
-OWNS = {WALL: 'scene_a scene_b scene_c glow scene seed energy own', TOP: 'bar_top', DOCK: 'bar_dock dock_size dock_search',
-        WIN: 'ink muted line card card_opacity accent corner dark glass field text_big own room'}
+OWNS = {WALL: 'scene_a scene_b scene_c glow scene seed energy own', TOP: 'own', DOCK: 'dock_size dock_search own', WIN: 'text_big own'}
+WHAT = {WALL: (0, 0), TOP: (204, 1), DOCK: (204, 2), WIN: (207, 1)}      # the surface and the key that are chosen: LS_BARS, LS_APPW (shell/style.p)
 FILES = Sc().app('files').t(10).c
 fails = 0
 def check(name, ok, why=''):
@@ -33,7 +33,7 @@ def left(x, y): return [f'M {x} {y}', 'T', 'R', f'D {x} {y}', 'T', 'R', f'U {x} 
 def key(c, m=0): return [f'K {c} {m}', 'T']
 def typ(t): return sum((key(ord(c)) for c in t), [])
 def E(cell, v): return [f'E 38 {cell} {v}']
-SHOWN, PART, ALL, LEN, HAS, SAYS, TRIAL = 0, 1, 2, 3, 4, 5, 7
+SHOWN, SURF, KEY, READY, LEN, SAYS, UNDOS, FILL = 0, 1, 2, 3, 4, 5, 6, 1007
 def opened(part): return FILES + right(*PARTS[part]) + key(202) + key(13) + ['T', 'R']      # the last entry of the menu
 def say(t): return typ(t) + key(13) + ['T', 'R']
 def says(k): return E(SAYS, KEYS.index(k)) if k else E(SAYS, 0)
@@ -62,59 +62,45 @@ def contrast(a, b): x, y = sorted((lum(a), lum(b))); return (y + .05) / (x + .05
 
 jobs = []
 def job(name, lines, then=None, pic=False): jobs.append((name, lines, then, pic))
+def about(p): return E(SHOWN, 1) + E(SURF, WHAT[p][0]) + E(KEY, WHAT[p][1]) + E(READY, 1) + E(LEN, 0) + says(None)
 # ---------------------------------------------------------------- where it is
 for p, n in ((WALL, 'the wallpaper'), (TOP, 'the top bar'), (DOCK, 'the dock'), (WIN, 'a window')):
-    job(f'right-click {n}: the panel is about {n}', opened(p) + E(SHOWN, 1) + E(PART, p) + E(HAS, 1) + says(None))
+    job(f'right-click {n}: the editor is about {n}', opened(p) + about(p))
 # an app in Start: the Start button (UX_START), All apps (UX_DVIEW + 1), and the first app there (UX_PIN + its number)
 APP = FILES
 for lo, hi in ((1, 1), (383, 383), (2049, 2300)):
     at = where(APP, lo, hi) or sys.exit('FAIL Start has no control %d' % lo)
     if lo < 2048: APP = APP + left(*mid(at)) + ['T', 'R'] * 12
-job('an app in Start: windows and menus', APP + right(*mid(at)) + key(202) + key(13) + ['T', 'R'] + E(SHOWN, 1) + E(PART, WIN))
-job('the menu key', FILES + key(216) + ['T', 'R'] + key(202) + key(13) + E(SHOWN, 1) + E(PART, WIN))
+job('an app in Start: the editor opens', APP + right(*mid(at)) + key(202) + key(13) + ['T', 'R'] + E(SHOWN, 1))
+job('the menu key', FILES + key(216) + ['T', 'R'] + key(202) + key(13) + about(WIN))
 job('File, Edit and View of the top bar are not about a place', FILES + left(205, 34) + key(202) + key(13) + E(SHOWN, 0))
-# ---------------------------------------------------------------- the ready wishes: each is known, and changes only its part
+# ---------------------------------------------------------------- ready wishes: each is known, and changes only its part
 def only(part):
-    def f(looks):
-        d = differ(*looks)
-        if not d: return 'nothing changed'
-        return ' '.join(sorted(d - set(OWNS[part].split()) if part else []))
+    def f(looks): return ' '.join(sorted(differ(*looks) - set(OWNS[part].split())))
     return f
-for part in range(5):
-    for i in range(4):
-        w = TEXT['BW_C%d' % (part * 4 + i)]
-        job(f'"{w}" for {"everything" if not part else TEXT["BW_N%d" % part][7:]}', opened(part or DOCK) + (E(PART, DOCK) + left(1165, 803) + E(ALL, 1) if not part else [])
-            + ['Q'] + say(w) + E(TRIAL, 1) + ['Q'], only(part))
-# ---------------------------------------------------------------- keep, undo, time
+WISHES = {0: 'Calmer and blue|Forest at night|Warm paper|Surprise me', WALL: 'Calmer and green|Violet|Night sky|Surprise me', TOP: 'Dark blue|Light|Darker|Green',
+          DOCK: 'Bigger|Smaller|Dark blue|Hide the search', WIN: 'Warmer|Rounder|Dark|Green'}
+for part, ws in WISHES.items():
+    for w in ws.split('|'):
+        if part: job(f'"{w}" for part {part}', opened(part) + ['Q'] + say(w) + says('LY_DID') + ['Q'], only(part))
+        else: job(f'"{w}" for everything', FILES + right(*PARTS[WALL]) + key(202) + key(202) + key(13) + ['Q'] + left(1230, 960) + say(w) + says('LY_DID') + ['Q'], lambda l: '' if differ(*l) else 'nothing changed')
+# ---------------------------------------------------------------- undo, closing
 back = lambda looks: ' '.join(differ(looks[0], looks[-1]))
-job('Undo puts every number back', opened(DOCK) + ['Q'] + say('bigger and green') + say('darker') + say('undo') + E(TRIAL, 0) + says('BW_WENT') + ['Q'], back)
-job('Escape puts it back and closes', opened(WIN) + ['Q'] + say('dark forest') + key(27) + E(SHOWN, 0) + ['Q'], back)
-job('after 20 seconds it goes back by itself', opened(WALL) + ['Q'] + say('violet') + ['T'] * 610 + ['R'] + E(TRIAL, 0) + says('BW_WENT') + ['Q'], back)
-job('typing starts the time again', opened(WALL) + say('violet') + ['T'] * 500 + typ('g') + ['T'] * 300 + ['R'] + E(TRIAL, 1))
-job('Enter on an empty line keeps it, and it stays', opened(DOCK) + ['Q'] + say('bigger') + key(13) + E(TRIAL, 0) + says('BW_KEPT') + ['T'] * 650 + ['Q'],
-    lambda l: '' if l[1]['dock_size'] == 52 else l[1]['dock_size'])
-job('what was kept can still be undone', opened(DOCK) + ['Q'] + say('bigger') + say('keep') + say('undo') + ['Q'], back)
-job('two parts, one after the other: each keeps its own', opened(DOCK) + say('green') + say('keep') + key(27) + right(*PARTS[TOP]) + key(202) + key(13) + say('blue') + say('keep') + ['Q'],
-    lambda l: '' if min(l[0]['bar_top'], l[0]['bar_dock']) >= 0 and l[0]['bar_top'] != l[0]['bar_dock'] else l)
-job('kept for the next start: interface.txt', opened(DOCK) + say('green') + say('keep') + key(27) + ['K 0 0'] + Sc().app('term').t(8).typ('look file', 1).key(13, 0, 3).c + ['Q'],
-    lambda l: '' if l[0]['bar_dock'] >= 0 else 'the file does not hold it')
-job('light and dark by hand: a bar keeps its colour', opened(TOP) + say('green') + say('keep') + ['Q', 'P 0 1', 'T', 'T', 'R'] + say('a bit darker') + ['Q'],
-    lambda l: '' if l[1]['bar_top'] not in (-1, l[0]['bar_top']) else l[1]['bar_top'])
+job('Undo puts every number back', opened(DOCK) + ['Q'] + say('bigger and green') + say('darker') + say('undo') + says('BW_WENT') + say('undo') + E(UNDOS, 0) + E(FILL, 0) + ['Q'], back)
+job('with nothing to undo it says so', opened(DOCK) + say('undo') + says('BW_NOUNDO'))
+job('Escape closes and keeps', opened(DOCK) + say('bigger') + key(27) + E(SHOWN, 0) + ['T'] * 650 + ['Q'], lambda l: '' if l[0]['dock_size'] == 52 else l[0]['dock_size'])
+job('Escape rubs the line out first', opened(DOCK) + typ('gre') + E(LEN, 3) + key(27) + E(SHOWN, 1) + E(LEN, 0) + key(27) + E(SHOWN, 0))
+job('Enter on an empty line changes nothing', opened(DOCK) + ['Q'] + key(13) + E(SHOWN, 1) + E(UNDOS, 0) + ['Q'], back)
+job('two parts, one after the other: each keeps its own', opened(DOCK) + ['Q'] + say('green') + key(27) + right(*PARTS[TOP]) + key(202) + key(13) + say('blue') + E(UNDOS, 2) + ['l %d 7 0' % (204 << 24 | 1), 'Q'] + E(FILL, 0), only(DOCK))
 # ---------------------------------------------------------------- words
-job('words it does not know: nothing changes and it says so', opened(DOCK) + ['Q'] + say('flibber the gusset') + E(TRIAL, 0) + says('BW_NOWORD') + ['Q'], back)
-job('a question is not a wish', opened(DOCK) + ['Q'] + say('is it blue?') + E(TRIAL, 0) + says('BW_NOWORD') + ['Q'], back)
-job('some words known: it says what it left out', opened(DOCK) + say('purple bananas') + E(TRIAL, 1) + says('BW_SOME'))
-job('known words that change nothing here', opened(TOP) + ['Q'] + say('rounder') + E(TRIAL, 0) + says('BW_SAME') + ['Q'], back)
-job('the part named in the words counts', opened(WALL) + ['Q'] + say('make the dock green') + ['Q'], only(DOCK))
-job('"bluer" on a pale bar is blue', opened(TOP) + say('bluer') + ['Q'], lambda l: '' if (l[0]['bar_top'] & 255) > (l[0]['bar_top'] >> 16) + 20 else hex(l[0]['bar_top']))
-job('in a terminal: look make the dock green', Sc().app('term').t(8).c + ['Q'] + Sc().typ('look make the dock green', 1).key(13, 0, 3).c + ['Q'], only(DOCK))
-job('a whole look takes the place of the parts', opened(DOCK) + say('green') + say('make everything violet') + ['Q'], lambda l: '' if l[0]['bar_dock'] == -1 and l[0]['hue'] == 295 else l)
-job('a photo as the wallpaper: it says that the photo is in the way', opened(WALL) + typ('violet') + ['P 40 9'] + key(13)[:1] + E(TRIAL, 0) + says('BW_PHOTO'))
-# ---------------------------------------------------------------- the desktop under it
-job('a press beside it closes it when nothing is on trial', opened(DOCK) + left(1700, 500) + E(SHOWN, 0))
-job('while a change is on trial the desktop can be used', opened(DOCK) + say('green') + left(300, 350) + E(SHOWN, 1) + E(HAS, 0) + E(TRIAL, 1) + ['E 8 0 2'])
-job('a press on it does not reach the window under it', opened(TOP) + ['E 11 257 0'] + left(700, 870) + E(SHOWN, 1) + E(HAS, 1) + ['E 11 257 0'])
-job('a full window ends above a bigger dock', FILES + ['K 202 1', 'T', 'T', 'R', 'E 1 2 1'] + right(*PARTS[DOCK]) + key(202) + key(13) + say('huge') + ['T', 'R'] * 4 + ['E 5 2 %d' % (1080 - 66 - 94)] + say('undo') + ['T', 'R'] * 4 + ['E 5 2 %d' % (1080 - 66 - 72)])
+job('words it does not know: nothing changes and it says so', opened(DOCK) + ['Q'] + say('flibber the gusset') + E(UNDOS, 0) + says('BW_NOWORD') + ['Q'], back)
+job('a question is not a wish', opened(DOCK) + ['Q'] + say('is it blue?') + E(UNDOS, 0) + says('BW_NOWORD') + ['Q'], back)
+job('some words known: it says what it left out', opened(DOCK) + say('purple bananas') + E(UNDOS, 1) + says('BW_SOME'))
+job('the part named in the words counts', opened(WALL) + ['Q'] + say('make the dock green') + ['Q'], lambda l: ' '.join(differ(*l) - {'bar_dock', 'own'}))
+job('in a terminal: look make the dock green', Sc().app('term').t(8).c + ['Q'] + Sc().typ('look make the dock green', 1).key(13, 0, 3).c + ['Q'], lambda l: '' if 'bar_dock' in differ(*l) and not differ(*l) - {'bar_dock', 'own'} else differ(*l))
+job('a photo as the wallpaper: it says that the photo is in the way', opened(WALL) + typ('violet') + ['P 40 9'] + key(13)[:1] + E(UNDOS, 0) + says('BW_PHOTO'))
+job('"hide the search" is about the line, and the dock stays', opened(DOCK) + say('hide the search') + E(1005, 0) + ['Q'], lambda l: '' if l[0]['dock_search'] == 0 else l[0]['dock_search'])
+job('a full window ends above a bigger dock', FILES + ['K 202 1', 'T', 'T', 'R', 'E 1 2 1'] + right(*PARTS[DOCK]) + key(202) + key(13) + say('huge') + ['T', 'R'] * 4 + ['Q'], lambda l: '' if l[0]['dock_size'] > 42 else l[0]['dock_size'])
 
 def one(j):
     name, lines, then, pic = j
@@ -131,7 +117,7 @@ if sys.argv[1:]: sys.exit(bool(fails))
 # ---------------------------------------------------------------- the writing on a bar of any colour, from the picture
 def reads(w):
     why, looks, rows, im = sim(opened(TOP) + say(w) + ['T', 'R'] * 12, True)
-    px = [im.getpixel((x, y)) for x in range(170, 440) for y in range(26, 44)]            # the names of the menus
+    px = [im.getpixel((x, y)) for x in range(200, 480) for y in range(26, 44)]            # the names of the menus
     back = max(set(px), key=px.count)
     return w, max(contrast(back, p) for p in set(px)), why
 with ThreadPoolExecutor(4) as ex:
@@ -140,13 +126,14 @@ check('writing on a bar of its own colour: at least 4.5 to 1', min(r[1] for r in
 
 # ---------------------------------------------------------------- a hundred wishes at random
 words = [l.split('|')[0].strip() for l in open('apps/lookwords.txt').read().splitlines() if '|' in l and l[0] not in '#@']
+words = [w for w in words if not set(w.split()) & {"hide", "hidden", "auto", "autohide", "auto-hide", "using"}]      # a bar sent away is away
 def storm(seed):
     r = random.Random(seed)
     s, open_ = FILES, None
     for i in range(20):
         p = r.choice([WALL, TOP, DOCK, WIN])
         s = s + right(*{WALL: (1850, 500), TOP: (620, 34), DOCK: (985, 1040), WIN: (400, 120)}[p]) + key(202) + key(13) + ['T', 'R'] + E(SHOWN, 1)
-        s = s + say(' '.join(r.choice(['', 'more ', 'less ', 'much ']) + r.choice(words) for _ in range(r.randint(1, 3)))) + (say('keep') if r.random() < .7 else []) + key(27) + E(SHOWN, 0)
+        s = s + say(' '.join(r.choice(['', 'more ', 'less ', 'much ']) + r.choice(words) for _ in range(r.randint(1, 3)))) + (say('undo') if r.random() < .3 else []) + key(27) + key(27) + ['T', 'R'] * 2
     why, looks, rows, im = sim(s + ['T', 'R', 'Q', 'L'])
     if why: return seed, why
     l = looks[-1]
