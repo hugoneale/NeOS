@@ -160,11 +160,11 @@ def on_screen(shot_, pw, ph, ks):
     """how far the film's place on the screen is from the nearest of the pictures ks, and which that is. The window is drawn about
     190, 140 from the corner of the screen, its title bar is 44 high and the place for the picture 818 x 484; the film goes over at
     its own size and the desktop paints it larger, in the middle"""
-    a = np.asarray(shot_, dtype=np.int16); z = min(818 * 100 // pw, 484 * 100 // ph); dw, dh = pw * z // 100, ph * z // 100
+    a = np.asarray(shot_, dtype=np.int16); z = min(818 * 100 // pw, 490 * 100 // ph); dw, dh = pw * z // 100, ph * z // 100
     best = (999.0, -1)
     for dx in range(-3, 4):
         for dy in range(-3, 4):
-            x0, y0 = 191 + (818 - dw) // 2 + dx, 184 + (484 - dh) // 2 + dy
+            x0, y0 = 191 + (818 - dw) // 2 + dx, 184 + (490 - dh) // 2 + dy
             got = np.asarray(Image.fromarray(a[y0:y0 + dh, x0:x0 + dw].astype(np.uint8)).resize((160, 120), Image.BOX), dtype=np.int16)
             best = min(best, min((float(np.abs(got - frame(k)).mean()), k) for k in ks))
     return best
