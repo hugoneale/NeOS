@@ -106,8 +106,9 @@ fn se_app a:i64 -> i64
   if mds_of(a) != 0
     ret 0
   end
+  ; Music and Video are in the games' group, and say what they keep
   if app_group(a) == 4
-    ret 0
+    ret se_keeps(a)
   end
   ret 1
 endfn
