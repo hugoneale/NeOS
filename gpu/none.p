@@ -4,6 +4,9 @@ fn gpu_start -> i64 !hw
 endfn
 fn gpu_idle !hw
 endfn
+fn gpu_read -> i64 !hw
+  ret 0
+endfn
 fn gpu_frame -> i64 !hw
   ret 0
 endfn

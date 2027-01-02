@@ -761,6 +761,15 @@ fn mku_key c:i64 mods:i64
     mku_close()
     ret
   end
+  if either(c, 9, 217) != 0
+    mku_typed()
+    if mods & 8 != 0
+      ux_prev()
+    else
+      ux_next()
+    end
+    ret
+  end
   if mods & 4 != 0
     k = c | 32
     if k == 'z'
@@ -816,14 +825,6 @@ fn mku_key c:i64 mods:i64
     end
     mkm_set(n - 1, 5, m)
     mku_set(MKU_NEW, 1)
-    ret
-  end
-  if either(c, 9, 217) != 0
-    if mods & 8 != 0
-      ux_prev()
-    else
-      ux_next()
-    end
     ret
   end
   if either(c, 10, 13) != 0
