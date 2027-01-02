@@ -1,10 +1,14 @@
 ; prog/lay.p: a program outside the kernel lays itself out with Lattice (shell/lattice.p) like the desktop does, and what it laid out can be
 ; edited: the desktop hands it the changes made by hand, which are laid over its tree before that is solved (le_apply, shell/latedit.p), and
 ; while the layout is edited it tells where its elements are (lay_head and lay_row in shell/latui.p). The names are those of shell/latui.p, so
-; the source of an app is the same inside and outside the kernel. It brings el_lines for its own texts. In prog/PROGS: shell/lattice.p shell/latedit.p prog:prog/lay.p
+; the source of an app is the same inside and outside the kernel. Every program has this at hand
+; (tools/build_progs.sh), and loses it again when it does not use it. One that lays out words of its own brings el_lines for them.
 ; Compact P-Type (lowered by `p op`).
 const LS_WIN 1000         ; as in shell/latui.p
 static LAYV 8            ; which state of the changes it has
+fn el_lines i:i64 w:i64 -> i64
+  ret 1
+endfn
 fn le_other slot:i64
 endfn
 fn lay_load s:i64

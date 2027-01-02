@@ -933,6 +933,13 @@ fn kind_take -> i64
   ret v
 endfn
 
+fn sel_flag a:i64 b:i64 -> i64
+  if a == b
+    ret 1
+  end
+  ret 0
+endfn
+
 ; pack width and colour into one argument (fit) and radius, colour and opacity (pk): P-Type calls take 6 argument slots
 fn fit w:i64 col:i64 -> i64
   ret (w << 24) | col
@@ -1257,13 +1264,13 @@ fn btn_base id:i64 x:i64 y:i64 w:i64 both:i64 -> i64
   end
   col = th_ink()
   if hot != 0
-    col = 0xffffff
+    col = ink_on(th_btn())
   end
   r = btn_r(form, h)
   if fill + deep == 0
     if hot != 0
       rrect(x, y + 1, w, h, pk(r, 0x30121a, 40))
-      rrect(x, y, w, h, pk(r, th_acc(), 256))
+      rrect(x, y, w, h, pk(r, th_btn(), 256))
     else
       lifted(x, y, w, h, r)
     end
@@ -1281,7 +1288,7 @@ fn btn_base id:i64 x:i64 y:i64 w:i64 both:i64 -> i64
     ret ink_on(fill - 1)
   end
   if hot != 0
-    rrect(x, y, w, h, pk(r, th_acc(), 256))
+    rrect(x, y, w, h, pk(r, th_btn(), 256))
   else
     edged(x, y, w, h, r)
   end

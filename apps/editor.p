@@ -1208,108 +1208,173 @@ fn edit_cw -> i64
   ret dtw(F_MONO, s)
 endfn
 
+; what stands in the row under the tools: a word, a field, and its buttons. Parts 4 and 5 are words, 6 and 7 fields
+fn edit_word key:i64 k:i64
+  n = dkw(F_SMALL, k) + 4
+  i = fm_part(key, n, n, 36)
+  el(i, EC_TAG, k)
+  el(i, EC_RANK, 5)
+endfn
+fn edit_line key:i64 likes:i64
+  i = fm_part(key, 70, likes, 36)
+  el(i, EC_GROW, 1)
+  el(i, EC_MAXW, likes + 100)
+endfn
+fn edit_asks mode:i64
+  if mode == 1
+    edit_word(4, AT_EDIT_FINDQ)
+    edit_line(6, 320)
+  end
+  if mode == 2
+    edit_word(4, AT_EDIT_SAVEAS)
+    edit_line(6, 320)
+    hot_set(1)
+    i = fm_tool(4, 80, AT_EDIT_SAVE)
+    i = fm_tool(5, 90, AT_FILES_CANCEL)
+  end
+  if mode == 4
+    edit_word(4, AT_EDIT_FINDQ)
+    edit_line(6, 220)
+    edit_word(5, AT_EDIT_WITH)
+    edit_line(7, 220)
+    hot_set(1)
+    i = fm_tool(10, 92, AT_EDIT_REPL)
+    i = fm_tool(11, 60, AT_EDIT_ALL)
+  end
+  if mode == 5
+    edit_word(4, AT_EDIT_GOTO)
+    edit_line(6, 120)
+  end
+  if mode == 3
+    ; the question, and its three answers beside it, or below it when the window is narrow
+    edit_word(4, AT_EDIT_KEEPQ)
+    el(le_at(4), EC_RANK, 0)
+    i = el_open(EK_ROW, 252)
+    el_pad(i, 0, 0, 2)
+    el_flag(i, EF_END)
+    hot_set(1)
+    i = fm_tool(6, 100, AT_EDIT_SAVE)
+    i = fm_tool(7, 100, AT_EDIT_DISCARD)
+    i = fm_tool(5, 100, AT_FILES_CANCEL)
+    el_close()
+  end
+endfn
 fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
   appcard(x, y, w, h)
   ink = th_ink()
   mut = th_muted()
   ino = as_get(win, E_INO)
   mode = as_get(win, E_MODE)
-  top = y + TITLEH + 12
-  ; toolbar
-  bx = x + 24
-  btni(1, bx, top, 82, 5 << 16 | AT_EDIT_NEW)
-  btni(2, bx + 90, top, 84, 34 << 16 | AT_EDIT_SAVE)
-  btni(3, bx + 182, top, 82, 19 << 16 | AT_EDIT_FIND)
-  btn(8, bx + 272, top, 88, AT_EDIT_REPL)
+  ; the tools, what is asked for, the text, and the line at the foot
+  fm_begin()
+  r = el_open(EK_COL, 254)
+  el_pad(r, 4, 3, 3)
+  i = fm_tools()
+  i = fm_tool(1, 82, 5 << 16 | AT_EDIT_NEW)
+  i = fm_tool(2, 84, 34 << 16 | AT_EDIT_SAVE)
+  i = fm_tool(3, 82, 19 << 16 | AT_EDIT_FIND)
+  i = fm_tool(8, 88, AT_EDIT_REPL)
+  el(i, EC_RANK, 2)
   hot_set(as_get(win, E_WRAP))
-  btn(9, bx + 368, top, 70, AT_EDIT_WRAP)
+  i = fm_tool(9, 70, AT_EDIT_WRAP)
+  el(i, EC_RANK, 3)
+  i = fm_part(1, 120, 300, 36)
+  el(i, EC_GROW, 1)
+  el(i, EC_RANK, 4)
+  el_close()
+  if mode != 0
+    i = el_open(EK_ROW, 253)
+    el_pad(i, 0, 0, 2)
+    el(i, EC_GROW, 1)
+    el_flag(i, EF_LOCK)
+    if mode == 3
+      el_flag(i, EF_STACK)
+    end
+    edit_asks(mode)
+    el_close()
+  end
+  i = fm_part(2, 200, 600, 120)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  i = fm_part(3, 200, 600, 20)
+  el(i, EC_GROW, 1)
+  el_close()
+  fm_solve(A_EDIT, x, y + TITLEH, w, h - TITLEH)
+  fm_draw(A_EDIT, win)
   ; document name and state, where there is room; the tab says both too
-  if w >= 700
+  i = fm_at(1)
+  nw = fm_w(i)
+  if nw != 0
     nm = static ETMP
-    nx = bx + 458
+    nx = fm_x(i) + 8
+    top = fm_y(i)
     if ino == 0
-      dk(F_BODY, nx, top + 5, AT_EDIT_UNTITLED, ink)
+      dk(F_BODY, nx, top + 8, AT_EDIT_UNTITLED, ink)
     else
       nn = vfs_name(ino, nm)
       ns = slice nm 0 nn
-      dtf(F_BODY, nx, top + 5, ns, fit(w - 560, ink))
+      dtf(F_BODY, nx, top + 8, ns, fit(nw - 36, ink))
     end
     if as_get(win, E_DIRTY) != 0
-      rrect(x + w - 44, top + 12, 10, 10, pk(5, th_acc(), 256))
+      rrect(nx + nw - 24, top + 13, 10, 10, pk(5, th_acc(), 256))
     end
   end
-  ; find or save-as bar
-  ty0 = top + 48
-  if mode == 1
-    q = static EQ
-    _so = 0
-    _sl = as_get(win, E_QLEN)
-    qs = slice q _so _sl
-    dk(F_SMALL, bx + 4, ty0 + 8, AT_EDIT_FINDQ, mut)
-    tfield(bx + 56, ty0, 320, qs, 1)
-    ty0 += 46
-  end
-  if mode == 2
-    nb = static EN
-    _so = 0
-    _sl = as_get(win, E_NLEN)
-    ns2 = slice nb _so _sl
-    dk(F_SMALL, bx + 4, ty0 + 8, AT_EDIT_SAVEAS, mut)
-    tfield(bx + 56, ty0, 320, ns2, 1)
-    hot_set(1)
-    btn(4, bx + 388, ty0 + 1, 80, AT_EDIT_SAVE)
-    btn(5, bx + 476, ty0 + 1, 90, AT_FILES_CANCEL)
-    ty0 += 46
-  end
+  ; find, save-as and the others: their words and fields
+  foc = 0
   if mode == 4
+    foc = as_get(win, E_FOC)
+  end
+  for k 4 6
+    i = fm_at(k)
+    if fm_w(i) != 0
+      dk(F_SMALL, fm_x(i), fm_y(i) + 8, el_get(i, EC_TAG), mut)
+    end
+  end
+  i = fm_at(6)
+  if fm_w(i) != 0
     q = static EQ
     _sl = as_get(win, E_QLEN)
+    if mode == 2
+      q = static EN
+      _sl = as_get(win, E_NLEN)
+    end
+    if mode == 5
+      q = static EG
+      _sl = as_get(win, E_GLEN)
+    end
     qs = slice q 0 _sl
-    foc = as_get(win, E_FOC)
-    dk(F_SMALL, bx + 4, ty0 + 8, AT_EDIT_FINDQ, mut)
-    tfield(bx + 56, ty0, 220, qs, 1 - foc)
-    hit(12, bx + 56, ty0, 220, 36)
-    dk(F_SMALL, bx + 290, ty0 + 8, AT_EDIT_WITH, mut)
+    tfield(fm_x(i), fm_y(i), fm_w(i), qs, 1 - foc)
+    if mode == 4
+      hit(12, fm_x(i), fm_y(i), fm_w(i), 36)
+    end
+  end
+  i = fm_at(7)
+  if fm_w(i) != 0
     rb = static ER
     _sl = as_get(win, E_RLEN)
     rs2 = slice rb 0 _sl
-    tfield(bx + 334, ty0, 220, rs2, foc)
-    hit(13, bx + 334, ty0, 220, 36)
-    hot_set(1)
-    btn(10, bx + 566, ty0 + 1, 92, AT_EDIT_REPL)
-    btn(11, bx + 666, ty0 + 1, 60, AT_EDIT_ALL)
-    ty0 += 46
-  end
-  if mode == 5
-    g = static EG
-    _sl = as_get(win, E_GLEN)
-    gs = slice g 0 _sl
-    dk(F_SMALL, bx + 4, ty0 + 8, AT_EDIT_GOTO, mut)
-    tfield(bx + 96, ty0, 120, gs, 1)
-    ty0 += 46
-  end
-  if mode == 3
-    dk(F_BODY, bx + 4, ty0 + 6, AT_EDIT_KEEPQ, ink)
-    hot_set(1)
-    btn(6, x + w - 340, ty0, 100, AT_EDIT_SAVE)
-    btn(7, x + w - 232, ty0, 100, AT_EDIT_DISCARD)
-    btn(5, x + w - 124, ty0, 100, AT_FILES_CANCEL)
-    ty0 += 46
+    tfield(fm_x(i), fm_y(i), fm_w(i), rs2, foc)
+    hit(13, fm_x(i), fm_y(i), fm_w(i), 36)
   end
   ; text area
-  edged(x + 16, ty0, w - 32, y + h - 48 - ty0, 8)
+  i = fm_at(2)
+  tw = fm_w(i)
+  tx = fm_x(i)
+  ty0 = fm_y(i)
+  th = fm_h(i)
+  edged(tx, ty0, tw, th, 8)
   cw1 = edit_cw()
   gutter = 56
-  textx = x + 16 + gutter
+  textx = tx + gutter
   as_set(win, E_LEFTW, textx)
   lh = 22
-  vis = imin((y + h - 48 - ty0 - 12) / lh, 128)
+  vis = imin((th - 12) / lh, 128)
   as_set(win, E_VISL, vis)
   e = static EBUF
   n = as_get(win, E_LEN)
   cur = as_get(win, E_CUR)
   curline = edit_line_of(win, cur)
-  maxc = (w - 32 - gutter - 16) / cw1
+  maxc = (tw - gutter - 16) / cw1
   as_set(win, E_MAXC, maxc)
   hoff = 0
   tp = 0
@@ -1341,7 +1406,7 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
       rows.u64[r] = p
       re = edit_rowend(win, p)
       if ln == curline
-        rrect(x + 20, ry - 1, w - 40, lh, pk(5, th_ink(), 14))
+        rrect(tx + 4, ry - 1, tw - 8, lh, pk(5, th_ink(), 14))
       end
       ; the line's number, on its first row
       first = 1
@@ -1353,7 +1418,7 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
       if first != 0
         lnn = uw_utoa(lb, 0, ln + 1)
         ln_note = slice lb 0 lnn
-        dsr(F_MONO, x + 16 + gutter - 14, ry, ln_note, mut)
+        dsr(F_MONO, tx + gutter - 14, ry, ln_note, mut)
       end
       a0 = p
       if hoff > 0
@@ -1389,8 +1454,8 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
           end
         end
       end
-      hit(200 + r, x + 16, ry - 1, w - 32, lh)
-      cur_area(x + 16, ry - 1, w - 32, lh, CU_TEXT)
+      hit(200 + r, tx, ry - 1, tw, lh)
+      cur_area(tx, ry - 1, tw, lh, CU_TEXT)
       if nl != 0
         p = re + 1
         ln += 1
@@ -1404,7 +1469,14 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
   end
   ; status bar
-  sy = y + h - 40
+  i = fm_at(3)
+  fw = fm_w(i)
+  if fw == 0
+    ret
+  end
+  x = fm_x(i) + 12
+  w = fw - 24
+  sy = fm_y(i)
   n2 = 0
   col2 = mono_w(e, edit_ls(cur), cur)
   for i 0 n
@@ -1413,22 +1485,22 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
       n2 += 1
     end
   end
-  dk(F_SMALL, x + 28, sy, AT_EDIT_LN, mut)
+  dk(F_SMALL, x, sy, AT_EDIT_LN, mut)
   wl = dkw(F_SMALL, AT_EDIT_LN)
   sb = static ETMP
-  a1 = dnum(F_SMALL, x + 28 + wl, sy, curline + 1, mut)
+  a1 = dnum(F_SMALL, x + wl, sy, curline + 1, mut)
   wc = dkw(F_SMALL, AT_EDIT_COL)
-  dk(F_SMALL, x + 28 + wl + a1, sy, AT_EDIT_COL, mut)
-  a2 = dnum(F_SMALL, x + 28 + wl + a1 + wc, sy, col2 + 1, mut)
-  a3 = dnum(F_SMALL, x + 220, sy, n - n2, mut)
-  dk(F_SMALL, x + 220 + a3, sy, AT_EDIT_CHARS, mut)
+  dk(F_SMALL, x + wl + a1, sy, AT_EDIT_COL, mut)
+  a2 = dnum(F_SMALL, x + wl + a1 + wc, sy, col2 + 1, mut)
+  a3 = dnum(F_SMALL, x + 192, sy, n - n2, mut)
+  dk(F_SMALL, x + 192 + a3, sy, AT_EDIT_CHARS, mut)
   k2 = AT_EDIT_SAVED
   if as_get(win, E_DIRTY) != 0
     k2 = AT_EDIT_MODIFIED
   end
-  dkr(F_SMALL, x + w - 28, sy, k2, mut)
+  dkr(F_SMALL, x + w, sy, k2, mut)
   if as_get(win, E_MSGT) > 0
-    dk(F_SMALL, x + 420, sy, as_get(win, E_MSG) - 1, th_acc_text())
+    dk(F_SMALL, x + 392, sy, as_get(win, E_MSG) - 1, th_acc_text())
   end
 endfn
 

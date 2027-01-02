@@ -158,7 +158,7 @@ def go(s, *ks):
     for k in ks: s = s + click(*mid(hits(s)[LT + k]))
     return s
 COLOUR, SCOPE, SWATCH = 7, 17, 24
-TOPP, DOCKP, WINP = (700, 20), (1282, 1036), (1000, 345)      # a bare place of the top bar, the dock and the window
+TOPP, DOCKP, WINP = (700, 20), (1282, 1036), (1100, 395)      # a bare place of the top bar, the dock and the window
 def part10():
     """the colour and the form of the dock, of all bars and of everything"""
     dock = start + EDIT + click(950, 1040); b = pic(dock); one = go(dock, COLOUR, SWATCH + 2); a = pic(one)

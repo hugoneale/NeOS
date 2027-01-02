@@ -849,59 +849,99 @@ fn nt_head win:i64 ino:i64 which:i64 -> i64
   ret 0
 endfn
 
-fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
-  nt_use(win)
-  appcard(x, y, w, h)
-  ink = th_ink()
-  mut = th_muted()
-  top = y + TITLEH + 12
-  side = 260
+; where everything of the window is: on the left the button for a new note, the folder and the notes in it, beside that the tools and the paper
+fn nt_frame win:i64 w:i64
+  sw = 260
   if w < 640
-    side = 200
+    sw = 200
   end
-  ino = as_get(win, N_INO)
-  if ino != 0
-    ; it was removed from somewhere else, or put in the bin
-    if vfs_kind(ino) != VKIND_FILE
-      as_set(win, N_INO, 0)
-      as_set(win, N_LEN, 0)
-      as_set(win, N_CUR, 0)
-      ino = 0
-    end
+  if w < 540
+    sw = 160
   end
-  ; the list
-  btni(1, x + 16, top, side - 32, 28 << 16 | AT_NOTE_NEW)
-  rrect(x + side, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
-  sep(x + 1, top + 47, side - 1)
-  ; the folder the list shows: step through them, or name a new one
-  fy = top + 54
+  fm_begin()
+  r = el_open(EK_ROW, 255)
+  el_pad(r, 0, 0, 0)
+  i = el_open(EK_COL, 1)
+  el_pad(i, 4, 3, 3)
+  el(i, EC_MW, sw)
+  el(i, EC_MAXW, sw)
+  i = fm_tool(1, sw - 32, 28 << 16 | AT_NOTE_NEW)
+  el(i, EC_GROW, 1)
+  i = el_open(EK_ROW, 2)
+  el_pad(i, 0, 0, 1)
+  el(i, EC_GROW, 1)
+  if as_get(win, N_MODE) == 0
+    i = fm_tool(4, 32, 85 << 16)
+  end
+  i = fm_part(3, 30, 60, 36)
+  el(i, EC_GROW, 1)
+  if as_get(win, N_MODE) == 0
+    i = fm_tool(5, 32, 86 << 16)
+    i = fm_tool(8, 32, 83 << 16)
+  end
+  el_close()
+  i = fm_part(4, 120, sw - 32, 60)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  el_close()
+  i = el_open(EK_COL, 5)
+  el_pad(i, 4, 3, 3)
+  el(i, EC_GROW, 1)
+  i = fm_tools()
+  i = fm_tool(2, 90, 29 << 16 | AT_NOTE_COPY)
+  i = fm_tool(3, 102, 31 << 16 | AT_NOTE_DEL)
+  i = fm_tool(6, 104, AT_NOTE_LIST)
+  el(i, EC_RANK, 3)
+  i = fm_tool(7, 74, AT_NOTE_MOVE)
+  el(i, EC_RANK, 2)
+  i = fm_part(6, 80, 120, 36)      ; what it has to say
+  el(i, EC_GROW, 1)
+  el(i, EC_RANK, 5)
+  el_close()
+  i = fm_part(7, 150, 400, 120)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  el_close()
+  el_close()
+endfn
+; the line under element key, as wide as the column i it stands in
+fn nt_sep win:i64 key:i64 i:i64
+  j = fm_at(key)
+  if fm_w(j) != 0
+    sep(fm_x(i) + 1, fm_y(j) + fm_h(j) + 6, fm_w(i) - 1)
+  end
+endfn
+; the folder the list shows, or the field for the name of a new one
+fn nt_folder win:i64 x:i64 y:i64 w:i64
+  ink = th_ink()
   hb = static NTH
-  k1 = static NTN
   if as_get(win, N_MODE) == 1
+    k1 = static NTN
     fl = as_get(win, N_FLEN)
     fs = slice k1 0 fl
-    tfield(x + 16, fy, side - 32, fs, 1)
+    tfield(x, y, w, fs, 1)
     if fl == 0
-      dk(F_SMALL, x + 34, fy + 10, AT_NOTE_FNAME, fit(side - 60, mut))
+      fm_word(F_SMALL, x + 18, y + 10, AT_NOTE_FNAME, fit(w - 28, th_muted()))
     end
   else
-    btnv(4, x + 16, fy, 32, 85)
-    btnv(5, x + side - 84, fy, 32, 86)
-    btnv(8, x + side - 48, fy, 32, 83)
     fk = as_get(win, N_FOLD)
     if fk == 0
-      dkc(F_BODY, x + 50, side - 136, fy + 7, AT_NOTE_ROOT, ink)
+      dkc(F_BODY, x, w, y + 7, AT_NOTE_ROOT, ink)
     else
       fo = static NTF
       fl = vfs_name(fo.u64[fk - 1], hb)
       fs = slice hb 0 fl
-      dsc(F_BODY, x + 50, fy + 7, fs, fit(side - 136, ink))
+      dsc(F_BODY, x, y + 7, fs, fit(w, ink))
     end
   end
-  sep(x + 1, fy + 43, side - 1)
+endfn
+fn nt_rows win:i64 x:i64 y:i64 w:i64 h:i64
+  ink = th_ink()
+  mut = th_muted()
+  hb = static NTH
+  ino = as_get(win, N_INO)
   n = nt_list()
-  ly = fy + 52
-  vis = imax((y + h - 12 - ly) / 60, 1)
+  vis = imax(h / 60, 1)
   sel = 0
   for i 0 n
     if nt_at(i) == ino
@@ -914,47 +954,91 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
     i = lt + r
     if i < n
       it = nt_at(i)
-      ry = ly + r * 60
-      row_bg(x + 16, ry, side - 32, 56, sel_flag(it, ino))
-      icon(71, x + 24, ry + 16, 24, PU_YELLOW)
+      ry = y + r * 60
+      row_bg(x, ry, w, 56, sel_flag(it, ino))
+      icon(71, x + 8, ry + 16, 24, PU_YELLOW)
       m = nt_head(win, it, 0)
       if m > 0
         t = slice hb 0 m
-        dtf(F_BODY, x + 56, ry + 7, t, fit(side - 84, ink))
+        dtf(F_BODY, x + 40, ry + 7, t, fit(w - 52, ink))
       else
-        dk(F_BODY, x + 56, ry + 7, AT_NOTE_NEW, mut)
+        dk(F_BODY, x + 40, ry + 7, AT_NOTE_NEW, mut)
       end
       m = nt_head(win, it, 1)
       if m > 0
         t2 = slice hb 0 m
-        dtf(F_SMALL, x + 56, ry + 30, t2, fit(side - 84, mut))
+        dtf(F_SMALL, x + 40, ry + 30, t2, fit(w - 52, mut))
       end
-      hit(10 + r, x + 16, ry, side - 32, 56)
+      hit(10 + r, x, ry, w, 56)
     end
   end
   if n == 0
-    dk(F_SMALL, x + 20, ly + 12, AT_NOTE_NONE, mut)
+    fm_word(F_SMALL, x + 4, y + 12, AT_NOTE_NONE, fit(w - 4, mut))
   end
-  ; the note
-  px = x + side + 17
-  pw = w - side - 33
-  btni(2, px, top, 90, 29 << 16 | AT_NOTE_COPY)
-  btni(3, px + 98, top, 102, 31 << 16 | AT_NOTE_DEL)
-  btn(6, px + 208, top, 104, AT_NOTE_LIST)
-  btn(7, px + 320, top, 74, AT_NOTE_MOVE)
+endfn
+fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
+  nt_use(win)
+  appcard(x, y, w, h)
+  ink = th_ink()
+  mut = th_muted()
+  ino = as_get(win, N_INO)
+  if ino != 0
+    ; it was removed from somewhere else, or put in the bin
+    if vfs_kind(ino) != VKIND_FILE
+      as_set(win, N_INO, 0)
+      as_set(win, N_LEN, 0)
+      as_set(win, N_CUR, 0)
+      ino = 0
+    end
+  end
+  nt_frame(win, w)
+  fm_solve(A_NOTE, x, y + TITLEH, w, h - TITLEH)
+  fm_draw(A_NOTE, win)
   if as_get(win, N_LEN) == 0
-    ux_off(px, top, 90, 36, T_W_NONOTE)
+    fm_off(2, T_W_NONOTE)
   end
   if ino == 0
-    ux_off(px + 98, top, 102, 36, T_W_NONOTE)
-    ux_off(px + 320, top, 74, 36, T_W_NONOTE)
+    fm_off(3, T_W_NONOTE)
+    fm_off(7, T_W_NONOTE)
   end
+  ; the list, and the folder it shows: step through them, or name a new one
+  hb = static NTH
+  k1 = static NTN
+  i = fm_at(1)
+  side = fm_w(i)
+  if side != 0
+    rrect(fm_x(i) + side, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
+    nt_sep(win, FM_TOOL | 1, i)
+    nt_sep(win, 2, i)
+  end
+  i = fm_at(3)
+  fx = fm_x(i)
+  fy = fm_y(i)
+  fw = fm_w(i)
+  if fw != 0
+    nt_folder(win, fx, fy, fw)
+  end
+  n = nt_list()
+  i = fm_at(4)
+  if fm_w(i) != 0
+    nt_rows(win, fm_x(i), fm_y(i), fm_w(i), fm_h(i))
+  end
+  ; the note
   if as_get(win, N_MSGT) > 0
-    dkr(F_SMALL, px + pw, top + 9, as_get(win, N_MSG), mut)
+    i = fm_at(6)
+    if fm_w(i) != 0
+      dkr(F_SMALL, fm_x(i) + fm_w(i), fm_y(i) + 9, as_get(win, N_MSG), mut)
+    end
   end
-  sep(x + side, top + 47, w - side - 1)
-  py = top + 60
-  ph = y + h - 16 - py
+  nt_sep(win, FM_TOOL | 2, fm_at(5))
+  i = fm_at(7)
+  px = fm_x(i)
+  py = fm_y(i)
+  pw = fm_w(i)
+  ph = fm_h(i)
+  if pw == 0
+    ret
+  end
   ; paper: warm, ruled every 28 pixels
   paper = 0xfff8e6
   rule = 0xf0e2c2
@@ -1033,7 +1117,7 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
     cur_area(px, ry, pw, 28, CU_TEXT)
   end
   if as_get(win, N_LEN) == 0
-    dk(F_BODY, tx + 6, py + 14, AT_NOTE_HINT, mut)
+    fm_word(F_BODY, tx + 6, py + 14, AT_NOTE_HINT, fit(imax(pw - 40, 0), mut))
   end
 endfn
 

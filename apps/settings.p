@@ -880,13 +880,6 @@ fn set_apps win:i64 cx:i64 ry:i64 cw:i64
   end
 endfn
 
-fn sel_flag a:i64 b:i64 -> i64
-  if a == b
-    ret 1
-  end
-  ret 0
-endfn
-
 fn accent_col i:i64 -> i64
   c = 0xc8102e
   if i == 1
