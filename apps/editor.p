@@ -1050,7 +1050,7 @@ endfn
 fn edit_click win:i64 hit:i64 x:i64 y:i64
   ph = hit >> 12
   hit = hit & 4095
-  h = static EDH
+  h = static EDHELD
   if hit == 1
     edit_new(win)
   end
@@ -1137,10 +1137,10 @@ fn edit_click win:i64 hit:i64 x:i64 y:i64
   end
 endfn
 ; the pointer is at place at of the text. ph: 0 a press, or of the held pointer 1 down, 2 moved, 3 up: it chooses text, or drags away
-; what is chosen. EDH: 0 what it does (1 chooses, 2 is on what is chosen), 1 2 where it went down, 3 4 the top of the rows and their height
-static EDH 40
+; what is chosen. EDHELD: 0 what it does (1 chooses, 2 is on what is chosen), 1 2 where it went down, 3 4 the top of the rows and their height
+static EDHELD 40
 fn edit_to win:i64 at:i64 ph:i64 x:i64 y:i64
-  h = static EDH
+  h = static EDHELD
   k = h.u64[0]
   if ph >= 2
     dx = x - h.u64[1]
@@ -1328,7 +1328,7 @@ fn edit_draw win:i64 x:i64 y:i64 w:i64 h:i64
   rows = static EROW
   lb = static ETMP
   blink = (tick_real() / 18) % 2
-  eh_ = static EDH
+  eh_ = static EDHELD
   eh_.u64[3] = ty0 + 7
   eh_.u64[4] = lh
   drag_rows(200, imin(vis, 128), x + 16, ty0 + 7, w - 32, vis * lh)

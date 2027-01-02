@@ -91,10 +91,31 @@ const WRI_K_PICWGOAL 0x1095617d4b95a44
 const WRI_K_PICSCALEX 0x87c70e0da4b3c988
 
 ; ---------------------------------------------------------------- writing
+; WRI_F can hold n bytes now: its memory is taken a megabyte at a time (the `later` line of app.txt)
+const WRI_FHAS 90
+const WRI_FFULL 91
+fn wri_f_room n:i64 -> i64
+  if n <= wri_g(WRI_FHAS)
+    ret 1
+  end
+  if n > WRI_FMAX
+    wri_s(WRI_FFULL, 1)
+    ret 0
+  end
+  f = static WRI_F
+  m = imin(n + 1048576, WRI_FMAX)
+  s = slice f 0 m
+  if late_room(s) == 0
+    wri_s(WRI_FFULL, 1)
+    ret 0
+  end
+  wri_s(WRI_FHAS, m)
+  ret 1
+endfn
 fn wri_o c:i64
   f = static WRI_F
   n = wri_g(WRI_FN)
-  if n < WRI_FMAX
+  if wri_f_room(n + 1) != 0
     f[n] = c
     wri_s(WRI_FN, n + 1)
   end
@@ -423,7 +444,7 @@ fn wri_r_put c:i64
     if c > 32
       n = wri_g(WRI_RPN)
       o = wri_g(WRI_PUSED) + (n >> 1)
-      if o < 6291456
+      if wri_pb_room(o + 1) != 0
         b = static WRI_PB
         if n & 1 == 0
           b[o] = wri_r_hexv(c) << 4
@@ -470,7 +491,7 @@ endfn
 fn wri_r_pic
   n = wri_g(WRI_RPN) >> 1
   i = 0 - 1
-  if wri_g(WRI_PUSED) + n < 6291456
+  if wri_pb_room(wri_g(WRI_PUSED) + n) != 0
     i = wri_pic_add(n)
   end
   if i < 0
@@ -941,7 +962,7 @@ fn wri_r_ctl p:i64 n:i64 -> i64
     if v > 0
       if wri_g(WRI_RMODE) == 4
         o = wri_g(WRI_PUSED)
-        if o + v < 6291456
+        if wri_pb_room(o + v) != 0
           if p + v <= n
             b = static WRI_PB
             for i 0 v

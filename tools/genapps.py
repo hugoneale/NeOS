@@ -30,7 +30,9 @@ An app.txt holds one `key value` a line:
   gen     a command that makes files under build/ before anything is built, run from the top of the repository (optional)
   room    memory of the desktop that its program needs a share of, as `NAME bytes` pairs: `room VD 8388608 AMEM 33554432` for an
           app that reads picture files (VD holds the file, AMEM is the JPEG decoder's work memory). Inside the desktop the app
-          uses the desktop's own (optional)"""
+          uses the desktop's own (optional)
+  later   names of large statics that have no memory when the program starts: it asks with late_room(a slice of one) just before it
+          uses it (prog/later.p, tools/laterprog.py), and can be told that there is none left (optional)"""
 import os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def pkgdir():
@@ -74,7 +76,7 @@ def load():
     for d in sorted(os.listdir(PKG)):
         f = os.path.join(PKG, d, 'app.txt')
         if not os.path.isfile(f): continue
-        a = {'dir': d, 'path': os.path.join(PKG, d), 'short': '', 'uses': '', 'raw': '', 'prog': '', 'gen': '', 'room': '', 'rights': '-', 'folder': '-', 'tick': '0', 'opens': '', 'group': 'everyday'}
+        a = {'dir': d, 'path': os.path.join(PKG, d), 'short': '', 'uses': '', 'raw': '', 'prog': '', 'gen': '', 'later': '', 'room': '', 'rights': '-', 'folder': '-', 'tick': '0', 'opens': '', 'group': 'everyday'}
         for l in open(f, encoding='utf-8'):
             l = l.split('#')[0].strip()
             if not l: continue
@@ -260,6 +262,9 @@ def prog(apps, name, out):
     if 'may_close' in have: o += ['fn app_may_close win:i64 -> i64', '  ret %s_may_close(win)' % p, 'endfn']
     if 'unsaved' in have: o += ['fn app_unsaved win:i64 -> i64', '  ret %s_unsaved(win)' % p, 'endfn']
     open(os.path.join(out, name + '.main.p'), 'w').write('\n'.join(o) + '\n')
+    f = os.path.join(out, name + '.later')
+    if a['later']: open(f, 'w').write(a['later'] + '\n')
+    elif os.path.exists(f): os.remove(f)
     open(os.path.join(out, name + '.txt'), 'w', encoding='utf-8').write('\n'.join(['TITLE|' + a['name']] + strings(a)) + '\n')
 
 SAMPLE = """; pkg/%(n)s: %(N)s. Every name here starts with %(p)s_ (functions) or %(P)s_ (constants, statics, strings): tools/genapps.py checks it.
@@ -319,6 +324,6 @@ if __name__ == '__main__':
         print('\n'.join(l for a in apps for l in strings(a)))
     elif m == 'progs':
         for a in apps:
-            print(a['dir'], a['const'], a['rights'], a['folder'], a['tick'], ' '.join(['raw:' + u for u in a['raw'].split()] + a['uses'].split() + [rel(os.path.join(a['path'], s)) for s in a['src']] + ['prog:' + u for u in a['prog'].split()]))
+            print(a['dir'], a['const'], a['rights'], a['folder'], a['tick'], ' '.join(['raw:' + u for u in a['raw'].split()] + a['uses'].split() + [rel(os.path.join(a['path'], s)) for s in a['src']] + ['prog:' + u for u in a['prog'].split() + ['prog/later.p'] * bool(a['later'])]))
     elif m == 'prog': prog(apps, sys.argv[2], sys.argv[3])
     elif m != 'check': die(__doc__)

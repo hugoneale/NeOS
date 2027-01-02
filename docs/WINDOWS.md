@@ -73,12 +73,17 @@ without entries needs nothing. A program that does not answer in a third of a se
 
 Code: `shell/ctx.p`, `shell/snap.p`, `shell/switch.p`, `shell/wm.p`. Checked by `tests/test_windows.py`.
 
-## Clipboard history and the emoji keyboard
+## Paste History and the emoji keyboard
 
-**Super+V** lists the last 25 texts that were copied, the newest first (`shell/clips.p`). Enter or a press puts one where the keys are; P or the pin keeps it,
-Delete or the bin takes it out, and Clear all leaves only what is pinned. The list is in memory and gone after a restart; pinned texts are written to `/clips`
-on the sealed volume (`shell/clipkeep.p`), beside the home folder, where no app can open them. An app can ask for the clipboard, which is the last text, and
-has no call for the list. A password field never copies, so a password cannot get there from one.
+**Super+V** opens the Paste History next to the pointer (`shell/clips.p`): the last 25 things that were copied, the newest first, with a small picture of a
+picture, the app each came from and when. Typing searches; Tab goes through the kinds (all, text, pictures, files, links). Enter or a press puts one where the
+keys are, Shift+Enter without its style. Ctrl+P or the pin keeps one, Delete or the bin takes it out, Clear all leaves only what is pinned. The list is in
+memory and gone after a restart; what is pinned, pictures too, is written to `/clips` on the sealed volume (`shell/clipkeep.p`), beside the home folder,
+where no app can open it. Pictures lie in 16 MB (`shell/clippic.p`); the oldest go first when that is full. An app can ask for the clipboard, which is the last
+thing copied, and has no call for the list. A password field never copies, so a password cannot get there from one.
+
+**The mouse.** Text, pictures and files can be dragged into another window (`shell/carry.p`, [APPS.md](APPS.md), "Copy and paste"); what is dragged is on the
+clipboard afterwards and in the Paste History. The middle button over a line of text pastes what is chosen in the window in front, as on Linux.
 
 **Super and full stop** opens the emoji keyboard (`shell/emoji.p`): typing searches by name and by other words, Tab goes round the groups, the first group is
 what was used lately (kept in `/emoji`), the last one the pound, the euro, letters with marks and other signs. It stays open until Esc. The pictures are made

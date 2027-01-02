@@ -1251,6 +1251,12 @@ fn drag_rows id:i64 n:i64 x:i64 y:i64 w:i64 h:i64
   ux_drag_rows((cw() << 12) | id, n, x, y, w, h)
 endfn
 
+; memory for a large buffer that an app's program takes only when it needs it (`later` in app.txt, prog/later.p): 1 when s can be used.
+; In the desktop it is always there
+fn late_room s:buf -> i64
+  ret 1
+endfn
+
 fn slider_val x0:i64 w:i64 x:i64 -> i64
   v = (x - x0) * 100 / w
   ret clamp(v, 0, 100)

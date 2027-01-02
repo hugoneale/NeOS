@@ -458,6 +458,9 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     if what == UL_DRAG
       box = 1
     end
+    if what == UL_CARRY
+      box = 1
+    end
     if what == UL_TIPA
       box = 1
     end

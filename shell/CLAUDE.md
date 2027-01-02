@@ -12,10 +12,10 @@ in seconds without a virtual machine. `docs/DESIGN.md` is the rule book for how 
 | "Change this": a wish in words for the part pointed at | `change.p`, `apps/bywords.p` (`docs/LOOK.md`) | `tests/test_change.py` |
 | Lattice: layout, its motion, Edit layout, contrast on glass. **A new screen is laid out with it** | `lattice.p`, `latmove.p`, `latedit.p`, `latui.p`, `ground.p` (`docs/LATTICE.md`) | `tests/test_lattice.py`, `tests/test_edit_layout.py`, `tests/test_ground.py` |
 | The two bars | `ui.p desk.p` | `tests/test_ux.py`, `tests/test_layout.py` |
-| Files carried with the mouse | `carry.p` (`docs/APPS.md`) | `tests/test_carry.py` |
+| Files, text and pictures carried with the mouse, the middle button | `carry.p` (`docs/APPS.md`) | `tests/test_carry.py`, `tests/test_drag.py` |
 | Start: all apps and search | `find.p`, its sheet in `desk.p` | `tests/test_ux.py`, `tests/test_controls.py`, `tests/test_pkg.py` |
 | What the search understands: people, meaning, things to do (docs/SEARCH.md) | `smart.p`, words in `apps/smart.txt` | `tests/test_smart.py`, `tests/test_rules.py` |
-| Clipboard history (Super+V) and the emoji keyboard (Super and full stop) | `clips.p emoji.p`, saved by `clipkeep.p` (`docs/WINDOWS.md`) | `tests/test_clips.py`, `tests/test_emoji.py`, whole system `tests/test_os_clips.py` |
+| Paste History (Super+V) and the emoji keyboard (Super and full stop) | `clips.p emoji.p`, pictures `clippic.p`, saved by `clipkeep.p` (`docs/WINDOWS.md`) | `tests/test_clips.py`, `tests/test_emoji.py`, whole system `tests/test_os_clips.py` |
 | Messages behind the bell | `notes.p` | `tests/test_ux.py`, `tests/test_hive.py` |
 | Live tiles, in Start, on the desktop and at sign-in | `tiles.p` | `tests/test_tiles.py` |
 | Setup and sign-in | `welcome.p` | `tests/test_tiles.py`, `tests/test_flow.py`, `tests/test_contrast.py` |

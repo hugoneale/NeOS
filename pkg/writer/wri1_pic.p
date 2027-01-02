@@ -45,6 +45,67 @@ fn wri_pb o:i64 n:i64 -> i64
   ret v
 endfn
 
+; WRI_PB can hold n bytes now: its memory is taken a megabyte at a time (the `later` line of app.txt)
+const WRI_PBHAS 92
+const WRI_PBMAX 6291456
+fn wri_pb_room n:i64 -> i64
+  if n <= wri_g(WRI_PBHAS)
+    ret 1
+  end
+  if n > WRI_PBMAX
+    ret 0
+  end
+  b = static WRI_PB
+  m = imin(n + 1048576, WRI_PBMAX)
+  s = slice b 0 m
+  if late_room(s) == 0
+    ret 0
+  end
+  wri_s(WRI_PBHAS, m)
+  ret 1
+endfn
+; the memory to work out picture i, and no more of it than this one needs: the file's place, the sums of its pixels (16 bytes each), the
+; rows of the sheet up to where it can lie (never below the lowest picture there), for a JPEG its coefficients. 0 when there is not enough
+fn wri_work_room i:i64 jpeg:i64 -> i64
+  wh = wri_p(i, 2)
+  w = wh >> 16
+  h = wh & 65535
+  d = static VD
+  m = clamp(wri_p(i, 1), 16, len(d))
+  a = slice d 0 m
+  if late_room(a) == 0
+    ret 0
+  end
+  d = static PACC
+  m = clamp(w * h * 16, 16, len(d))
+  a = slice d 0 m
+  if late_room(a) == 0
+    ret 0
+  end
+  low = 0
+  for j 1 PIX_N
+    if pix_g(j, 0) != 0
+      low = imax(low, pix_g(j, 2) + pix_g(j, 4))
+    end
+  end
+  d = static VIMG
+  ; it may be turned
+  m = imin((low + imin(imax(w, h), IMH)) * PIX_W * 4, len(d))
+  a = slice d 0 m
+  if late_room(a) == 0
+    ret 0
+  end
+  if jpeg != 0
+    d = static AMEM
+    m = imin((w + 32) * (h + 32) * 6, len(d))
+    a = slice d 0 m
+    if late_room(a) == 0
+      ret 0
+    end
+  end
+  ret 1
+endfn
+
 ; the size of the PNG or JPEG of n bytes at o, width << 16 | height; 0 when it is neither
 fn wri_pic_wh o:i64 n:i64 -> i64
   if n < 32
@@ -165,13 +226,21 @@ fn wri_pic_slot i:i64 -> i64
   end
   n = wri_p(i, 1)
   o = wri_p(i, 0)
+  b = static WRI_PB
+  jpeg = 0
+  if b[o] == 255
+    jpeg = 1
+  end
+  if wri_work_room(i, jpeg) == 0
+    ; there may be memory when it is next in view
+    ret 0
+  end
   base = clip_pic_base(n)
   wri_p_s(i, 3, 0 - 1)
   if base < 0
     ret 0
   end
   d = static VD
-  b = static WRI_PB
   for j 0 n
     d[base + j] = b[o + j]
   end
@@ -257,7 +326,7 @@ fn wri_pic_room n:i64 -> i64
   if n <= 0
     ret 0 - 1
   end
-  if o + n > 6291456
+  if wri_pb_room(o + n) == 0
     ret 0 - 1
   end
   ret o

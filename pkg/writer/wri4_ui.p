@@ -128,6 +128,10 @@ fn wri_load ino:i64
     wri_s(WRI_MSG, AT_WRI_M_BIG)
     ret
   end
+  if wri_f_room(imax(n, 16)) == 0
+    wri_s(WRI_MSG, AT_WRI_M_BIG)
+    ret
+  end
   if afs_read(ino, 0, f, n) != n
     wri_s(WRI_MSG, AT_WRI_M_BIG)
     ret
@@ -164,7 +168,13 @@ endfn
 ; write the document to file ino
 fn wri_store ino:i64
   f = static WRI_F
+  wri_s(WRI_FFULL, 0)
   n = wri_w_rtf()
+  if wri_g(WRI_FFULL) != 0
+    ; not all of it could be written: the file stays as it was
+    wri_s(WRI_MSG, AT_WRI_M_FULL)
+    ret
+  end
   if afs_put(ino, f, n) == 0
     wri_s(WRI_MSG, AT_WRI_M_FULL)
     ret
@@ -316,7 +326,8 @@ fn wri_copy
   clip_set(s)
   ; and with its looks, for every app that reads Rich Text
   wri_s(WRI_RTO, 1)
-  m = wri_w_part(lo, lo + n)
+  wri_s(WRI_FFULL, 0)
+  m = wri_w_part(lo, lo + n) + wri_g(WRI_FFULL) * 65536
   wri_s(WRI_RTO, 0)
   f = static WRI_F
   wri_s(WRI_BIG, 1)
@@ -401,6 +412,9 @@ fn wri_styled n:i64 -> i64
   wri_s(WRI_PWHO, (clip_look() >> 24) & 511)
   m = clip_rich()
   if m < 6
+    ret 0
+  end
+  if wri_f_room(m) == 0
     ret 0
   end
   f = static WRI_F
