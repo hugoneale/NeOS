@@ -101,7 +101,7 @@ case('Escape while it is torn off: all as before', files(A, B, D).pull((X[1], Y)
 case('Escape over another row: back to its own', off().pull((900, 520), (700, 300), (X[1], Y), up=False).key(27, 0, 8).look(), has('two', lambda sn: all_(sn) == [[A, D], [B]]))
 case('the only tab takes its window along and joins', files(A).key(110, CT, 10).pull((188 + 76, 164), (700, 500), (X[1], Y)).t(6).look(), is_([A, 'Home'], fr=['Home']))
 case('not into a window of another app', files(A, B).app('settings').t(20).pull((188 + 76, 164), (500, 300), (600, Y)).look(), has('Settings keeps its window', lambda sn: [len(w[6]) for w in sn] == [2, 1]))
-case('out of a maximised window it has the size from before', files(A, B).t(2).click(1150, Y, 1).click(1150, Y).t(20).look().pull((100, 90), (600, 400)).t(6).look(), has('maximised', lambda sn: sn[0][3] == 1920), has('two, the new one small', lambda sn: all_(sn) == [[B], [A]] and sn[1][3] == 1180))
+case('out of a maximised window it has the size from before', files(A, B).t(2).click(1100, Y, 1).click(1100, Y).t(20).look().pull((100, 90), (600, 400)).t(6).look(), has('maximised', lambda sn: sn[0][3] == 1920), has('two, the new one small', lambda sn: all_(sn) == [[B], [A]] and sn[1][3] == 1180))
 # ---- groups
 grp = lambda: files(A, B, D, 'Downloads').click(X[0], Y).ctrl(X[1], Y).right(X[0], Y).click(X[0] + 100, 293).typ('Work').key(13, 0, 6)
 case('two chosen with Ctrl become a group with a name', grp().look(), has('Work Work - -', lambda sn: groups(sn[0]) == ['Work', 'Work', '-', '-'] and all_(sn) == [[A, B, D, 'Downloads']]))
@@ -163,12 +163,18 @@ def narrow(x): return side(files(A, B)).pull((1332, 500), (x, 500), step=8).rest
 case('a narrow window folds them, a very narrow one has them on top', narrow(154 + 700).look(), has('folded', lambda sn: 690 < sn[0][3] < 710 and rows(sn)[0] == (130, 38)))
 case('a very narrow one has them on top', narrow(154 + 420).look(), has('on top', lambda sn: 400 < sn[0][3] < 440 and rows(sn)[0][0] == 10))
 case('the wheel rolls the list, and only the list', cmd(side(full()), 'M 260 400', 'T', 'w 30').rest().look(), has('back at the first', lambda sn: rows(sn)[0][0] == 88 and sn[0][5] == 31))
-case('the arrow lists every tab; what is typed is searched, Enter shows it', files(A, B, D).click(1177, Y).t(4).typ('pic').key(13).t(4).look(), is_([A, B, D], fr=[B]))
-case('its rows are clicked, or walked with the arrows', files(A, B, D).click(1177, Y).t(4).click(1050, 154 + 56 + 18).t(4).look().click(1177, Y).t(4).key(203).key(203).key(13).t(4).look(), is_([A, B, D], fr=[A]), is_([A, B, D], fr=[D]))
+case('the arrow lists every tab; what is typed is searched, Enter shows it', files(A, B, D).click(1143, Y).t(4).typ('pic').key(13).t(4).look(), is_([A, B, D], fr=[B]))
+case('its rows are clicked, or walked with the arrows', files(A, B, D).click(1143, Y).t(4).click(1050, 154 + 56 + 18).t(4).look().click(1143, Y).t(4).key(203).key(203).key(13).t(4).look(), is_([A, B, D], fr=[A]), is_([A, B, D], fr=[D]))
 case('all windows of an app follow, those of other apps do not', cmd(files(A, B).key(110, CT, 16).app('settings').t(20), 'P 39 4').rest().look(), has('both of Files at the side, Settings not', lambda sn: [w[6][0][3] for w in sn] == [88, 88, 10]))
 case('the View menu has it', files(A, B).click(310, 34).t(5).look().key(202).key(202).key(13).rest().look(), has('on top', lambda sn: sn[0][6][0][3] == 10), has('at the side', lambda sn: rows(sn)[0][0] == 88))
 PAGE = [l.split()[2] for l in open('build/setmap.p') if l.startswith('const SP_WINDOWS ')][0]
-case('Settings has the choice of every app', cmd(files(A, B).app('settings').t(16), 'o ' + PAGE).t(10).click(1243, 382).rest().look().click(1243, 486).rest().look(), has('Files at the side', lambda sn: [w[6][0][3] for w in sn] == [88, 10]), has('Settings too', lambda sn: [w[6][0][3] for w in sn] == [88, 88]))
+case('Settings has the choice of every app', cmd(files(A, B).app('settings').t(16), 'o ' + PAGE).t(10).click(1243, 444).rest().look().click(1243, 548).rest().look(), has('Files at the side', lambda sn: [w[6][0][3] for w in sn] == [88, 10]), has('Settings too', lambda sn: [w[6][0][3] for w in sn] == [88, 88]))
+
+# the button in the title bar of every app with tabs, and one choice for all of them (shell/tabrow.p, ts_vdraw)
+for name in ('files', 'editor', 'settings', 'browser', 'term'):
+    case(name + ': the button puts the tabs at the side, and back on top', hit(hit(T().app(name).t(20), 3197).look(), 3197).look(), has('at the side', lambda sn: rows(sn)[0][0] == 88), has('on top', lambda sn: sn[0][6][0][3] == 10))
+case('Settings has one choice for every app', hit(hit(cmd(files(A).app('term').t(16).app('settings').t(16), 'o ' + PAGE).t(10), 121).rest().look(), 120).rest().look(),
+     has('all at the side', lambda sn: [w[6][0][3] for w in sn] == [88] * 3), has('all on top', lambda sn: [w[6][0][3] for w in sn] == [10] * 3))
 
 if __name__ == '__main__':
     only = [a for a in sys.argv[1:] if a[0] != '-']

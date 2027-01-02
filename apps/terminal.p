@@ -3948,7 +3948,11 @@ fn term_part_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
     if a == 2
       if cl == 0
-        rrect(x + 15, ty + 2, 3, rh - 4, pk(1, tmc(TC_ERR), 256))
+        col = tmc(TC_ERR)
+        if tms(TMS_STYLE) == 0
+          col = pu_bar(PU_ROSE)
+        end
+        rrect(x + 15, ty + 2, 3, rh - 4, pk(1, col, 256))
       end
       dt(fnt, tx, ty + 1, s, tmc(TC_ERR))
     end
