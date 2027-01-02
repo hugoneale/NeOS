@@ -52,7 +52,7 @@ The service is the module `touch` and is loaded only when the tables name such a
 | `tests/test_fkeys.py` | the keys in the desktop |
 | `tests/test_laptop.py` | the whole system in a QEMU with both devices and a keyboard controller in it: pointing, tapping, sound and light keys, the service taken out and put back (`tests/qemu-i2chid/build.sh` builds that QEMU; without it only the keys are tested) |
 
-**On a real laptop:** an HP Pavilion 15-eh1 (Ryzen 5 5500U), 2 January 2027. Its owner reports that the trackpad, the touch screen, the volume keys and
-the sound work. The brightness keys are not confirmed there yet, and no other laptop has been tried. Not done: USB keyboards' own keys for sound and light, touch screens and
+**On a real laptop:** an HP Pavilion 15-eh1 (Ryzen 5 5500U), 2 January 2027. Its owner reports that the trackpad, the touch screen, the keys for volume
+and brightness and the sound work. No other laptop has been tried. Not done: USB keyboards' own keys for sound and light, touch screens and
 touchpads on USB through `touch.p` (those keep the simpler way of `kernel/hid.p`), the installer's disc, gestures of three and four
 fingers, trackpads on SMBus, and the settings for the touchpad.
