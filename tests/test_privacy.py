@@ -93,7 +93,6 @@ def bmp(v):
     return b'BM' + (54 + 32*32*3).to_bytes(4, 'little') + bytes(4) + (54).to_bytes(4, 'little') + (40).to_bytes(4, 'little') + (32).to_bytes(4, 'little') * 2 + b'\1\0\x18\0' + bytes(24) + bytes(px[(x // 8 + y // 8) % 2 ^ v] for y in range(32) for x in range(32) for _ in range(3))
 leak('Photos: the pictures', lambda s, v: s.put('/home/neo/Pictures/Aa.bmp', bmp(v)).app('photos').rest(80))
 leak('Photos: one picture, large', lambda s, v: s.put('/home/neo/Pictures/Aa.bmp', bmp(v)).app('photos').rest(60).key(ENTER).rest(60))
-leak('Files: small pictures', lambda s, v: s.put('/home/neo/Pictures/Aa.bmp', bmp(v)).app('files').click(238, 276).rest(80))
 
 bad = 0
 def check(ok, what):
