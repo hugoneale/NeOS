@@ -220,6 +220,7 @@ fn hw_report !hw
     if eq top 3
       call pr_HW_DISP
       call hw_line bdf id
+      call am_look bdf id
     end
     if eq top 1
       call pr_HW_STOR

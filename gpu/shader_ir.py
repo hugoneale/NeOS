@@ -250,3 +250,65 @@ def sm4(s):
         ins(OPC[name], dstop(0, d.reg, d.swz), *[src(x, m) for x in a])
     ins(62)
     return [(1 if s.stage == 'vs' else 0) << 16 | 0x40, len(out) + 2] + out
+
+# ---------------------------------------------------------------- GLSL (Vulkan), for the compilers of real graphics chips (gpu/intel)
+def glsl(s):
+    """One file of GLSL 4.50. Colour outputs at location 0.., textures as set 0 binding 0.., the constants as push constants.
+    Comparisons give -1 or 0 in whole numbers, as in the two forms above"""
+    L = ['#version 450']
+    ty = lambda n, t: (['float', 'vec2', 'vec3', 'vec4'] if t == F else ['int', 'ivec2', 'ivec3', 'ivec4'])[n - 1]
+    for i, (n, mode) in enumerate(s.inputs):
+        flat = 'flat ' if mode == 'flat' and s.stage == 'ps' else ''
+        L.append('layout(location=%d) %sin %s v%d;' % (i, flat, ty(4 if s.stage == 'vs' else n, I if mode == 'int' else F), i))
+    if s.stage == 'vs':
+        for i, (n, mode) in enumerate(s.outputs): L.append('layout(location=%d) %sout %s o%d;' % (i, 'flat ' if mode == 'flat' else '', ty(n, F), i + 1))
+    else:
+        for i in range(s.outputs): L.append('layout(location=%d) out vec4 o%d;' % (i, i))
+    for i in range(s.samplers): L.append('layout(set=0,binding=%d) uniform sampler2D s%d;' % (i, i))
+    used = sorted({x.reg for _, _, a in s.code for x in a if isinstance(x, V) and x.file == 'c'})
+    s.used_consts = used[-1] + 1 if used else 0
+    if used: L.append('layout(push_constant) uniform K { vec4 c[%d]; };' % s.used_consts)
+    L.append('void main() {')
+    temps = {}
+    for _, d, a in s.code:
+        for x in ([d] if isinstance(d, V) else []) + [x for x in a if isinstance(x, V)]:
+            if x.file == 't': assert temps.setdefault(x.reg, x.ty) == x.ty
+    for r, t in sorted(temps.items()): L.append('%s t%d = %s(0);' % (ty(4, t), r, ty(4, t)))
+    num = lambda v, t: ('intBitsToFloat(%d)' % struct.unpack('<i', struct.pack('<f', v))[0]) if t == F else '%d' % v
+    def src(x, n):
+        """the operand as n components"""
+        sw = [x.swz[k if x.n > 1 else 0] for k in range(n)]
+        if x.file == 'k':
+            t = '%s(%s)' % (ty(n, x.ty), ','.join(num(x.reg[c], x.ty) for c in sw)) if n > 1 else num(x.reg[sw[0]], x.ty)
+        else: t = ('c[%d]' if x.file == 'c' else x.file + '%d') % x.reg + ('.' + ''.join('xyzw'[c] for c in sw))
+        return '(-%s)' % t if x.neg else t
+    two = dict(add='+', mul='*', div='/', ushr='>>'); two['and'], two['or'] = '&', '|'
+    one = dict(floor='floor', frac='fract', sqrt='sqrt', sin='sin', exp2='exp2')
+    for name, d, a in s.code:
+        if name == 'if': L.append('if (%s != 0) {' % src(a[0], 1)); continue
+        if name in ('else', 'endif', 'loop', 'endloop', 'brk'):
+            L.append({'else': '} else {', 'endif': '}', 'loop': 'for (;;) {', 'endloop': '}', 'brk': 'break;'}[name]); continue
+        if name == 'out':
+            if s.stage == 'vs' and d == 0: L.append('gl_Position = %s;' % src(a[0], 4))
+            else:
+                n = 4 if s.stage == 'ps' else s.outputs[d - 1][0]
+                L.append('o%d = %s;' % (d, src(a[0], n)))
+            continue
+        n = d.n; to = 't%d.%s = ' % (d.reg, ''.join('xyzw'[c] for c in d.swz))
+        if name == 'tex': L.append(to + 'textureLod(s%d, %s, 0.0);' % (a[1], src(a[0], 2)))
+        elif name == 'mov': L.append(to + src(a[0], n) + ';')
+        elif name == 'itof': L.append(to + '%s(%s);' % (ty(n, F), src(a[0], n)))
+        elif name == 'ushr': L.append(to + '%s(%s(%s) >> %s(%s));' % (ty(n, I), 'u' + ty(n, I) if n > 1 else 'uint', src(a[0], n), 'u' + ty(n, I) if n > 1 else 'uint', src(a[1], n)))
+        elif name in two: L.append(to + '%s %s %s;' % (src(a[0], n), two[name], src(a[1], n)))
+        elif name in ('min', 'max'): L.append(to + '%s(%s, %s);' % (name, src(a[0], n), src(a[1], n)))
+        elif name == 'dp2': L.append(to + 'dot(%s, %s);' % (src(a[0], 2), src(a[1], 2)))
+        elif name in one: L.append(to + '%s(%s);' % (one[name], src(a[0], n)))
+        elif name in ('lt', 'ge'):
+            p = [(src(V(s, a[0].file, a[0].reg, [a[0].swz[k if a[0].n > 1 else 0]], a[0].ty, a[0].neg), 1),
+                  src(V(s, a[1].file, a[1].reg, [a[1].swz[k if a[1].n > 1 else 0]], a[1].ty, a[1].neg), 1)) for k in range(n)]
+            L.append(to + '%s(%s);' % (ty(n, I), ','.join('%s %s %s ? -1 : 0' % (x, '<' if name == 'lt' else '>=', y) for x, y in p)))
+        elif name == 'sel':
+            part = lambda x, k: src(V(s, x.file, x.reg, [x.swz[k if x.n > 1 else 0]], x.ty, x.neg), 1)
+            L.append(to + '%s(%s);' % (ty(n, d.ty), ','.join('%s != 0 ? %s : %s' % tuple(part(x, k) for x in a) for k in range(n))))
+        else: raise NotImplementedError(name)
+    return '\n'.join(L + ['}']) + '\n'
