@@ -11,7 +11,7 @@ endfn
 ; the processor's name: 48 letters with zeros and blanks at their ends
 fn out_cpu
   f = static CMSF
-  if mc_facts(0, f) == 0
+  if mc_facts(0, 0, f) == 0
     out("unknown")
     ret
   end
@@ -123,7 +123,7 @@ fn cm_processor win:i64
   out_num(sys_get(SYS_LOAD))
   out_line("%")
   f = static CMSF
-  if mc_facts(0, f) != 0
+  if mc_facts(0, 0, f) != 0
     v = f.u64[6]
     out_key("can do")
     w = "sse3\x00aes\x00avx\x00avx2\x00random numbers\x00virtual machines\x00"
@@ -295,8 +295,7 @@ fn cm_hardware win:i64
   n = 0
   from = 0
   loop
-    f.u64[0] = from
-    if mc_facts(2, f) == 0
+    if mc_facts(2, from, f) == 0
       break
     end
     m = f.u64[0]
@@ -348,7 +347,7 @@ fn cm_drives win:i64
     ret
   end
   f = static CMSF
-  if mc_facts(3, f) == 0
+  if mc_facts(3, 0, f) == 0
     nsh_note("nothing to show here")
     ret
   end
@@ -441,7 +440,7 @@ fn cm_network win:i64
     ret
   end
   f = static CMSF
-  if mc_facts(1, f) == 0
+  if mc_facts(1, 0, f) == 0
     nsh_fail("there is no network here")
     ret
   end
@@ -473,7 +472,7 @@ fn cm_traffic win:i64
     ret
   end
   f = static CMSF
-  if mc_facts(1, f) == 0
+  if mc_facts(1, 0, f) == 0
     nsh_fail("there is no network here")
     ret
   end
@@ -1252,10 +1251,10 @@ fn cm_help win:i64
     r = nv_find(NV_NICK, s)
     found = 0
     if r >= 0
-      v = static NSHV
+      kv = static NSHV
       out(s)
       out(" is your own name for: ")
-      out_line(slice(v, r * 256 + 26, nv_len(r)))
+      out_line(slice(kv, r * 256 + 26, nv_len(r)))
       found = 1
     end
     r = cm_find(s)

@@ -10,6 +10,7 @@ PL=${PTYPE:-../P-Language}
 PC=${PC:-$PL/bootstrap/pc-x86_64}
 mkdir -p build/prog
 python3 tools/gendesk.py prog > build/prog/desk.p
+PTYPE=$PL tools/build_neosh.sh     # the Terminal's commands
 python3 tools/genseed.py sample > build/boxsample.p
 python3 tools/genwin.py > build/wintab.p      # the Windows functions the sealed box answers (box/win_api.txt)
 # the desktop's numbers the apps are written with; the fonts have numbers of their own here (docs/PROGRAMS.md), their heights are the image's

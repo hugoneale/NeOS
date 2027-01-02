@@ -25,6 +25,11 @@ PARTS=$(sed 's#^#apps/#' apps/PARTS | grep -v '^apps/apps.p$')
 [ -z "$PKG_INLINE" ] || PARTS="$PARTS $(python3 tools/genapps.py parts)"
 # organising files, and the search inside files, are in Files alone. The search needs Zip's unpacking: it is where that is (here, and in Files as a program)
 if [ -n "$PKG_INLINE" ]; then PARTS="$PARTS apps/seek.p apps/organise.p apps/sorting.p"; else PARTS="$PARTS apps/seek_none.p apps/sorting_none.p"; fi
+# the Terminal's command language and its commands (apps/cmds.txt): in the Terminal alone, which is a program in the NeOS image
+if [ -n "$PKG_INLINE" ]; then
+  PTYPE=$PTYPE tools/build_neosh.sh
+  PARTS="$PARTS raw:build/neosh.p sim/machine_sim.p"
+else PARTS="$PARTS apps/neosh_none.p"; fi
 # the calls into the apps in folders (build/pkgapps.p) come before apps/apps.p, which makes them
 for f in $PARTS build/pkgapps.p shell/tip.p apps/apps.p; do
   # raw:path is core P-Type already (an app's generated tables)

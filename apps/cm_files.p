@@ -1031,7 +1031,7 @@ fn cm_differ_at a:i64 b:i64 -> i64
   ret 0 - 1
 endfn
 fn cm_mirror win:i64
-  try = nsh_opt("try")
+  dry = nsh_opt("try")
   if nsh_ok(2, 2) == 0
     ret
   end
@@ -1050,7 +1050,7 @@ fn cm_mirror win:i64
     if nsh_goodname() * nsh_may(d) == 0
       ret
     end
-    if try != 0
+    if dry != 0
       out_line("the folder is made, and everything is copied")
       ret
     end
@@ -1074,9 +1074,9 @@ fn cm_mirror win:i64
   c = static CMA
   c.u64[0] = 0
   c.u64[1] = 0
-  cm_mirror1(a, b, b, try)
+  cm_mirror1(a, b, b, dry)
   out_num(c.u64[0])
-  if try != 0
+  if dry != 0
     out(" would be copied, ")
   else
     out(" copied, ")
@@ -1084,7 +1084,7 @@ fn cm_mirror win:i64
   out_num(c.u64[1])
   out_line(" the same already. What is only in the second folder stays")
 endfn
-fn cm_mirror1 a:i64 b:i64 top:i64 try:i64
+fn cm_mirror1 a:i64 b:i64 top:i64 dry:i64
   c = static CMA
   nm = static CMN
   for i 2 VMAXINO
@@ -1097,11 +1097,11 @@ fn cm_mirror1 a:i64 b:i64 top:i64 try:i64
           j = vfs_find(b, s)
         end
         if vget(i, V_KIND) == VKIND_DIR
-          if is_eq(j, 0) * is_eq(try, 0) != 0
+          if is_eq(j, 0) * is_eq(dry, 0) != 0
             j = vfs_make(b, s, VKIND_DIR)
           end
-          if is_ne(j, 0) + try != 0
-            cm_mirror1(i, j, top, try)
+          if is_ne(j, 0) + dry != 0
+            cm_mirror1(i, j, top, dry)
           else
             nsh_err("this cannot be made: ", s)
           end
@@ -1117,7 +1117,7 @@ fn cm_mirror1 a:i64 b:i64 top:i64 try:i64
           if go == 0
             c.u64[1] = c.u64[1] + 1
           else
-            if try == 0
+            if dry == 0
               if cm_put(i, b, s, 2) == 0
                 go = 0
               end

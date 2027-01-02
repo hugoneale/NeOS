@@ -560,7 +560,7 @@ fn cm_howmany d:i64 -> i64
   end
   ret d
 endfn
-fn cm_range a:i64 e:i64
+fn cm_part a:i64 e:i64
   ; whole lines are copied at once
   n = cm_linesn()
   e = imin(e, n)
@@ -583,7 +583,7 @@ fn cm_first win:i64
     ret
   end
   if cm_gatherl(1) >= 0
-    cm_range(0, c)
+    cm_part(0, c)
   end
 endfn
 fn cm_last win:i64
@@ -593,7 +593,7 @@ fn cm_last win:i64
   end
   n = cm_gatherl(1)
   if n >= 0
-    cm_range(imax(n - c, 0), n)
+    cm_part(imax(n - c, 0), n)
   end
 endfn
 ; "3", "3-7", "3-", "-7" in letters s: from << 32 | to, to 0xffffff when it is open; -1 when it is none
@@ -640,7 +640,7 @@ fn cm_lines win:i64
     ret
   end
   if cm_gatherl(2) >= 0
-    cm_range(imax((r >> 32) - 1, 0), r & 0xffffffff)
+    cm_part(imax((r >> 32) - 1, 0), r & 0xffffffff)
   end
 endfn
 fn cm_count win:i64
@@ -1568,13 +1568,13 @@ fn cm_words win:i64
   end
   ; small letters count as large ones here, so they are made small first
   o = static NSHIO
-  for x 0 n
-    o[inp_s() + x] = files_lower(inp_at(x))
+  for z 0 n
+    o[inp_s() + z] = files_lower(inp_at(z))
   end
   c.u64[0] = k
   q = static CMQ
-  for x 0 4
-    q.u64[x] = 0
+  for z 0 4
+    q.u64[z] = 0
   end
   cm_sortlines(k)
   ; each word once, with how often in the upper bits, and those in order again

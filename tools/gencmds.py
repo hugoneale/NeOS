@@ -2,9 +2,9 @@
 """apps/cmds.txt -> what the Terminal knows of its commands (core P-Type), or the list in docs/COMMANDS.md.
   gencmds.py                 > build/cmdtab.p
   gencmds.py doc             > docs/COMMANDS.md      (tests/test_commands.py holds that it is up to date)
-The table in the program: CMT, one record after the other: how many letters, the number of the command (2 bytes), what the name is (0 its own,
+The table in the program: CMNT, one record after the other: how many letters, the number of the command (2 bytes), what the name is (0 its own,
 1 another name it answers to, 2 a name from Windows, 3 from Linux), the letters. CMH: for each command its usage and what it does, each with its length in
-two bytes before it; CMX: where in CMH each command starts, 4 bytes. CMK: two bytes for each: its group and how it runs (0 cm_, 1 old, 2 raw, 3 own)."""
+two bytes before it; CMOX: where in CMH each command starts, 4 bytes. CMK: two bytes for each: its group and how it runs (0 cm_, 1 old, 2 raw, 3 own)."""
 import os, re, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GROUPS = [('places', 'Getting around'), ('files', 'Files'), ('text', 'Text'), ('numbers', 'Numbers and codes'), ('time', 'Time'), ('pc', 'This PC'),
@@ -50,7 +50,7 @@ def table(cs):
     for i, c in enumerate(cs):
         s = c.how.split(':')[1] if ':' in c.how else ''
         on += bytes([len(s)]) + s.encode()
-    o += ['const CMG_N %d' % len(GROUPS), hexs('CMT', t), hexs('CMH', h), hexs('CMX', x), hexs('CMK', kinds), hexs('CMG', gn), hexs('CMO', on)]
+    o += ['const CMG_N %d' % len(GROUPS), hexs('CMNT', t), hexs('CMH', h), hexs('CMOX', x), hexs('CMK', kinds), hexs('CMG', gn), hexs('CMO', on)]
     o += ['fn cm_do win:i64 c:i64']
     for i, c in enumerate(cs):
         if c.how == '': o += ['  if eq c %d' % i, '    call cm_%s win' % c.name, '    ret', '  end']

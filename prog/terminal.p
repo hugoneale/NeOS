@@ -2,6 +2,8 @@
 ; arithmetic run here. What a command asks of the system goes to the desktop by name (prog/desk.txt), which checks every request.
 ; look, devices and chat are the desktop's own: the line that was typed goes to it, and the lines it answers with come back.
 static TSY 4096
+; what runs (d_tasks): the table of apps/tasks.p and the names after it
+static TKT 4096
 
 fn app_init win:i64
   tabs_init(win)
@@ -163,4 +165,60 @@ fn ap_ask win:i64 -> i64
 endfn
 fn ap_dirty win:i64 -> i64
   ret 0
+endfn
+
+; the list is fetched when it is counted, as the desktop's own makes it then
+fn tk_count -> i64
+  t = static TKT
+  if d_tasks(t) < 64
+    t.u64[0] = 0
+  end
+  t.u64[0] = imin(t.u64[0], TK_MAX)
+  ret t.u64[0]
+endfn
+
+fn tk_get i:i64 f:i64 -> i64
+  t = static TKT
+  if i < 0
+    ret 0
+  end
+  if i >= t.u64[0]
+    ret 0
+  end
+  ret t.u64[8 + i * 8 + f]
+endfn
+
+fn tk_name i:i64 dst:buf -> i64
+  t = static TKT
+  n = t.u64[0]
+  if i < 0
+    ret 0
+  end
+  if i >= n
+    ret 0
+  end
+  l = imin(imin(t.u64[8 + i * 8 + 7], 32), len(dst))
+  base = (8 + n * 8) * 8 + i * 32
+  for j 0 l
+    dst[j] = t[base + j]
+  end
+  ret l
+endfn
+
+; for its commands (apps/cm_sys.p, apps/cm_text.p): whose account this is, and what was copied
+fn mc_me o:buf -> i64
+  ret imin(d_acct_name(o), 64)
+endfn
+fn cm_clipout
+  clip_fetch()
+  c = static CLIP
+  n = clip_len()
+  for i 0 n
+    out_c(c[i])
+  end
+  if n > 0
+    if c[n - 1] != 10
+      out_nl()
+    end
+  end
 endfn

@@ -80,6 +80,7 @@ fn tn_take win:i64 s:buf at:i64 -> i64
     ret 0
   end
   end_ += at
+  nsh_gone(win)
   a = at + 8
   for k 0 18
     tq_set(win, k, s.u64[a / 8 + k])

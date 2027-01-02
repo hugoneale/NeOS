@@ -240,7 +240,7 @@ fn nsh_errk a:buf k:i64
   nsh_err(a, slice(p, arg_s(k), arg_l(k)))
 endfn
 fn cmx c:i64 -> i64
-  x = static CMX
+  x = static CMOX
   ret x.u32[c]
 endfn
 fn nsh_usage
@@ -1106,7 +1106,7 @@ endfn
 ; ---------------------------------------------------------------- names of commands
 ; what s is the name of: the number of the command << 2 | what kind of name it is (tools/gencmds.py), -1 nothing
 fn cm_find s:buf -> i64
-  t = static CMT
+  t = static CMNT
   n = len(t)
   m = len(s)
   p = 0
@@ -1134,7 +1134,7 @@ fn cm_how c:i64 -> i64
 endfn
 ; the name of command c (its kind 0 name) into dst
 fn cm_name c:i64 dst:buf -> i64
-  t = static CMT
+  t = static CMNT
   n = len(t)
   p = 0
   while p < n
@@ -1191,7 +1191,7 @@ fn nsh_unknown s:buf r:i64
 endfn
 ; a command whose name is one letter away from s, as a hint
 fn nsh_near s:buf
-  t = static CMT
+  t = static CMNT
   n = len(t)
   m = len(s)
   if m < 3
@@ -2546,7 +2546,7 @@ fn nsh_keep
       end
     end
   end
-  f = nsh_keptfileis_gt(n, at)
+  f = nsh_keptfile(is_gt(n, at))
   if f == 0
     if n > at
       nsh_fail("it could not be kept for the next Terminal")
@@ -2732,7 +2732,7 @@ fn nsh_complete win:i64 -> i64
     if a >= n
       ret 1
     end
-    t = static CMT
+    t = static CMNT
     p = 0
     while p < len(t)
       if t[p + 3] < 2
@@ -2864,7 +2864,7 @@ fn nsh_choices win:i64 w:buf cmd:i64
   room = term_cols(win) - 34
   nm = static NSHN
   if cmd != 0
-    t = static CMT
+    t = static CMNT
     q = 0
     while q < len(t)
       if t[q + 3] < 1

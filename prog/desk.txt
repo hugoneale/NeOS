@@ -351,3 +351,9 @@ mds_info        mds_info           op     i<400                 -> i
 mds_bare        mds_bare           op     i<2                   -> v
 # the ground of a window in a colour of its own, and how solid it is (the Terminal)
 d_ts_paper      ts_paper           -      w i                -> v
+# the Terminal's own commands (apps/cm_sys.p): what the kernel knows about this PC (shell/machine.p), random bytes, and one question to
+# the network, a name's address or a ping (boot/netask.p)
+mc_facts        mc_facts           tm     i<4 i<4096 o         -> i
+mc_random       mc_random          tm     o                    -> i
+mc_net_ask      mc_net_ask         tm     p i<3 s              -> i
+mc_net_got      mc_net_got         tm     p o                  -> i

@@ -147,7 +147,7 @@ fn f_pow a:i64 b:i64 -> i64
   n = ftoi(b)
   if is_ne(feq(itof(n), b), 0) * is_lt(n, 1024) * is_gt(n, 0 - 1024) != 0
     r = 1.0
-    m = abs(n)
+    m = imax(n, 0 - n)
     while m > 0
       if m & 1 != 0
         r = fmul(r, a)
@@ -1810,18 +1810,18 @@ fn cm_until win:i64
   end
   n = b - a
   out_num(n)
-  if abs(n) == 1
+  if imax(n, 0 - n) == 1
     out(" day")
   else
     out(" days")
   end
-  if is_gt(abs(n), 13) * is_ne(nq(NQ_TTY), 0) != 0
+  if is_gt(imax(n, 0 - n), 13) * is_ne(nq(NQ_TTY), 0) != 0
     out(", ")
-    out_num(abs(n) / 7)
+    out_num(imax(n, 0 - n) / 7)
     out(" weeks")
-    if abs(n) % 7 != 0
+    if imax(n, 0 - n) % 7 != 0
       out(" and ")
-      out_num(abs(n) % 7)
+      out_num(imax(n, 0 - n) % 7)
       out(" days")
     end
   end

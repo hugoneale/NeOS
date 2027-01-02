@@ -26,7 +26,7 @@ taskmgr   A_TASK  fr,sy,ag,br  /   6   apps/settings.p apps/taskmgr.p
 viewer    A_IMG   fr,fw,px     /   15  apps/files.p apps/pic.p apps/viewer.p apps/pngz.p
 studio    A_STUDIO -   -       0  build/studiodata.p apps/studio.p
 settings  A_SET   st,op,ac,br  -   15  build/setmap.p apps/settings.p apps/setpages.p apps/tabsmall.p apps/tabs.p prog/tabs.p
-terminal  A_TERM  fr,fw,sy,op,ag,nx,tm  /  9  apps/files.p apps/calc.p apps/tabmid.p apps/tabs.p prog/tabs.p apps/termlook.p apps/terminal.p apps/termwin.p
+terminal  A_TERM  fr,fw,sy,op,ag,nx,tm,st  /  9  apps/files.p apps/calc.p apps/calendar.p apps/tabmid.p apps/tabs.p prog/tabs.p apps/termlook.p apps/terminal.p apps/termwin.p raw:build/neosh.p
 check     A_CHECK fr,fw,op     /home 0  apps/files.p apps/pe_tab.p apps/pe.p apps/check.p
 box       A_BOX   bx           -     0  build/wintab.p build/boxsample.p box/win_math.p box/win.p box/win_crt.p box/win_thr.p box/win_text.p box/win_file.p box/win_in.p box/win_env.p box/win_net.p
 ctl       A_CTL   st,op,av     -   15  apps/settings.p apps/panels.p prog/panel.p
