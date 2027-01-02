@@ -179,13 +179,14 @@ fn draw_close cx:i64 cy:i64 on:i64
   call sty 0 dc 256
   call disc fb cx cy 12
   call sty 1 0xffffff 256
-  for i 0 8
-    d = sub i 4
+  ; ten points wide, as even as the disc is: an odd cross stands half a point beside the middle
+  for i 0 9
+    d = sub i 5
     px = add cx d
     py = add cy d
     call flat fb px py 2 2
     qy = sub cy d
-    qy = sub qy 1
+    qy = sub qy 2
     call flat fb px qy 2 2
   end
 endfn
@@ -220,8 +221,9 @@ fn draw_min cx:i64 cy:i64
   fb = static FB
   ink = call th_ink
   lx = sub cx 6
+  ly = sub cy 1
   call sty 1 ink 256
-  call flat fb lx cy 12 2
+  call flat fb lx ly 12 2
 endfn
 
 ; the window that is drawn solid: the one in front, or the one a side panel was opened over
