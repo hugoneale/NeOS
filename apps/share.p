@@ -13,14 +13,14 @@ const SH_STOP 4      ; the person stopped it
 const SH_LEFT 5      ; the program did, or its window is gone
 const SH_W 1280
 const SH_H 720
-const UX_SHW 3640    ; the whole screen, + window: that one
-const UX_SHYES 3656  ; with privacy mode
-const UX_SHALL 3657  ; everything
-const UX_SHNO 3658
-const UX_SHEND 3659
-const UX_SHKEEP 3660
-const UX_SHOPEN 3661
-const UX_SHBODY 3662 ; what lies between them
+const UX_SHW 3558    ; the whole screen, + window: that one
+const UX_SHYES 3574  ; with privacy mode
+const UX_SHALL 3575  ; everything
+const UX_SHNO 3576
+const UX_SHEND 3577
+const UX_SHKEEP 3578
+const UX_SHOPEN 3579
+const UX_SHBODY 3580 ; what lies between them
 const SH_PW 560
 ; 0 state, 1 process, 2 its window, 3 what is seen (0 the screen, else a window), 4 and 5 size of the picture, 6 its number, 7 the next one
 ; is wanted, 8 when the sheet opened or it began (ms), 9 to show or to record, 10 the sheet that asks before privacy mode goes off,

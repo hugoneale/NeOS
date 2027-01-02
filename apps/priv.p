@@ -17,8 +17,8 @@ const PM_MARK 4096
 const PM_W 404
 const UX_PM 868      ; the button in the top bar
 const UX_PMT 870     ; its list: on and off, then the five kinds
-const UX_PMSHOW 3600 ; + window: show it after all
-const UX_PMHIDE 3620 ; + window: cover it again
+const UX_PMSHOW 3526 ; + window: show it after all
+const UX_PMHIDE 3542 ; + window: cover it again
 const IC_EYEOFF 184
 const G_MENU_PM 11
 static PMW 128       ; 1 for a window that is shown although privacy mode is on

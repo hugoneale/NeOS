@@ -18,7 +18,7 @@ ASSETS = open('build/assets.bin', 'rb').read()
 SUPER, CTRL, SHIFT = 1, 4, 8
 ENTER, ESC, TAB, RIGHT = 13, 27, 9, 204
 S_PRIV, ON = 5, 4096 | 1
-UX_PM, UX_PMT, UX_PMSHOW, UX_PMHIDE, UX_BELL = 868, 870, 3600, 3620, 320
+UX_PM, UX_PMT, UX_PMSHOW, UX_PMHIDE, UX_BELL = 868, 870, 3526, 3542, 320
 # two sets of private content. Each pair is as many letters on the keys as the other after `pad`, so both runs take the same time
 WHO = ('Ada Lovelace', 'Bo Li')
 WHAT = ('The offer is 410 thousand, tell nobody', 'Dentist')
@@ -155,7 +155,7 @@ def controls():
     r.append((lambda: there(copy(own).app('terminal').rest(12), UX_PMSHOW + 3), 'and the Terminal still is'))
     return r
 # ---------------------------------------------------------------- the screen for a program that shows or records it (apps/share.p)
-UX_SHW, UX_SHYES, UX_SHALL, UX_SHNO, UX_SHEND, UX_SHKEEP, UX_SHOPEN = 3640, 3656, 3657, 3658, 3659, 3660, 3661
+UX_SHW, UX_SHYES, UX_SHALL, UX_SHNO, UX_SHEND, UX_SHKEEP, UX_SHOPEN = 3558, 3574, 3575, 3576, 3577, 3578, 3579
 def seen(s):
     """the picture the program gets from here on; 2 x 2 when it gets none"""
     return frames(away(copy(s)).raw('h 0 2').rest(30).raw('h 0 2').rest(3).raw('v'))[-1]
