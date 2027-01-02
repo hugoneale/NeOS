@@ -89,11 +89,10 @@ const TC_N 8
 const TC_MAX 131072
 
 const TS_TOP 7       ; from the window's top to a tab's
-const TS_LEFT 10
+const TS_LEFT 10      ; before the first tab when none of the window's buttons stands there
 const TS_MAXW 232
 const TS_PINW 42
 const TS_LIST 36     ; the arrow before them: every tab in a list
-const TS_ENDS 138    ; the three buttons of the window
 
 fn tw w:i64 k:i64 -> i64
   t = static TSW

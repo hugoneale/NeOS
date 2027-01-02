@@ -1,7 +1,7 @@
-# The shell of the mode "AI and projects" (shell/mode.p, docs/MODES.md): folders of the user's as projects, each drawn as a plant whose
+# The shell of the mode Project (shell/mode.p, docs/MODES.md): folders of the user's as projects, each drawn as a plant whose
 # branches are its folders and whose leaves are its notes, tasks and files; what is to do next; the helpers; and VEGA to ask.
 id 242
-name AI and projects
+name Project
 size 1280 720
 icon 6 violet
 prefix mda

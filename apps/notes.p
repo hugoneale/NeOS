@@ -885,15 +885,9 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
       dk(F_SMALL, x + 34, fy + 10, AT_NOTE_FNAME, fit(side - 60, mut))
     end
   else
-    hb[0] = 60
-    fs = slice hb 0 1
-    btns(4, x + 16, fy, 32, fs)
-    hb[0] = 62
-    fs = slice hb 0 1
-    btns(5, x + side - 84, fy, 32, fs)
-    hb[0] = 43
-    fs = slice hb 0 1
-    btns(8, x + side - 48, fy, 32, fs)
+    btnv(4, x + 16, fy, 32, 85)
+    btnv(5, x + side - 84, fy, 32, 86)
+    btnv(8, x + side - 48, fy, 32, 83)
     fk = as_get(win, N_FOLD)
     if fk == 0
       dkc(F_BODY, x + 50, side - 136, fy + 7, AT_NOTE_ROOT, ink)
@@ -921,21 +915,21 @@ fn nt_draw win:i64 x:i64 y:i64 w:i64 h:i64
     if i < n
       it = nt_at(i)
       ry = ly + r * 60
-      row_bg(x + 10, ry, side - 20, 56, sel_flag(it, ino))
-      icon(71, x + 20, ry + 16, 24, PU_YELLOW)
+      row_bg(x + 16, ry, side - 32, 56, sel_flag(it, ino))
+      icon(71, x + 24, ry + 16, 24, PU_YELLOW)
       m = nt_head(win, it, 0)
       if m > 0
         t = slice hb 0 m
-        dtf(F_BODY, x + 52, ry + 7, t, fit(side - 74, ink))
+        dtf(F_BODY, x + 56, ry + 7, t, fit(side - 84, ink))
       else
-        dk(F_BODY, x + 52, ry + 7, AT_NOTE_NEW, mut)
+        dk(F_BODY, x + 56, ry + 7, AT_NOTE_NEW, mut)
       end
       m = nt_head(win, it, 1)
       if m > 0
         t2 = slice hb 0 m
-        dtf(F_SMALL, x + 52, ry + 30, t2, fit(side - 74, mut))
+        dtf(F_SMALL, x + 56, ry + 30, t2, fit(side - 84, mut))
       end
-      hit(10 + r, x + 10, ry, side - 20, 56)
+      hit(10 + r, x + 16, ry, side - 32, 56)
     end
   end
   if n == 0

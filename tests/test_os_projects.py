@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The shell "AI and projects" (pkg/modeai) in the booted NeOS image, where it is a program outside the kernel: it starts from the mode
+"""The shell of the mode Project (pkg/modeai) in the booted NeOS image, where it is a program outside the kernel: it starts from the mode
 switcher, words typed into it become a project on the sealed drive, its plant is drawn by the program and shown, a task is ticked with the
 pointer and the tick is in the note, and it is there again with everything after a visit to the desktop.
 Run: tests/test_os_projects.py [--built]   (QEMU with a USB tablet)"""

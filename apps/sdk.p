@@ -314,19 +314,19 @@ fn pu_col p:i64 k:i64 -> i64
   if t.u32[0] == 0
     pu_row(0, 0xe8e2f8, 0x8e87ec, 0x5b3fb0)
     pu_dark(0, 0x352c52, 0xc9bbff)
-    pu_row(1, 0xd9eaf8, 0x5b9bdd, 0x1d5c9e)
+    pu_row(1, 0xd9eaf8, 0x5ea5e0, 0x1d5c9e)
     pu_dark(1, 0x1f3850, 0xa9d2fa)
-    pu_row(2, 0xdaf1e3, 0x4fb286, 0x1b6b47)
+    pu_row(2, 0xdaf1e3, 0x6db788, 0x1b6b47)
     pu_dark(2, 0x1d3f30, 0x9ee0bd)
-    pu_row(3, 0xfae6cc, 0xe79e5b, 0x8a4b08)
+    pu_row(3, 0xfae6cc, 0xe5995d, 0x8a4b08)
     pu_dark(3, 0x4a3218, 0xffcb94)
-    pu_row(4, 0xf9dad9, 0xd9707a, 0xa3283a)
+    pu_row(4, 0xf9dad9, 0xda6e77, 0xa3283a)
     pu_dark(4, 0x432a2c, 0xffb3b8)
     pu_row(5, 0xd9dfe6, 0x7a8796, 0x43505f)
     pu_dark(5, 0x323a44, 0xc3ceda)
-    pu_row(6, 0xd3ede7, 0x5aa79a, 0x1f5f57)
+    pu_row(6, 0xd3ede7, 0x60a496, 0x1f5f57)
     pu_dark(6, 0x1d3d39, 0x9fdcd1)
-    pu_row(7, 0xfcebc8, 0xe0a94a, 0x7a5208)
+    pu_row(7, 0xfcebc8, 0xe4ae47, 0x7a5208)
     pu_dark(7, 0x463613, 0xf7d48b)
   end
   ret t.u32[p * 5 + k]
@@ -892,19 +892,42 @@ fn dtw f:i64 s:buf -> i64
   ret tbuf_w(f, s)
 endfn
 
+static DTD 8
 ; draw at most (wc >> 24) pixels of s in colour wc & 0xffffff: cuts, never wraps
 fn dtf f:i64 x:i64 y:i64 s:buf wc:i64 -> i64
   n = len(s)
   maxw = wc >> 24
-  while n > 0
-    t = slice s 0 n
-    if tbuf_w(f, t) <= maxw
-      break
+  if tbuf_w(f, s) > maxw
+    ; three dots say that there is more, where there is room for them
+    ; (in letters of their own: s may stand in the buffer of atext)
+    o = static DTD
+    o[0] = 133
+    q = slice o 0 1
+    dots = tbuf_w(f, q)
+    if maxw < dots * 3
+      dots = 0
     end
-    n = u8_back(s, n)
+    while n > 0
+      t = slice s 0 n
+      if tbuf_w(f, t) + dots <= maxw
+        break
+      end
+      n = u8_back(s, n)
+    end
+    while n > 1
+      if s[n - 1] != 32
+        break
+      end
+      n -= 1
+    end
+    t = slice s 0 n
+    w = dt(f, x, y, t, wc & 0xffffff)
+    if dots != 0
+      w += dt(f, x + w, y, q, wc & 0xffffff)
+    end
+    ret w
   end
-  t = slice s 0 n
-  ret dt(f, x, y, t, wc & 0xffffff)
+  ret dt(f, x, y, s, wc & 0xffffff)
 endfn
 
 ; an app string by key
@@ -1120,8 +1143,22 @@ fn btni id:i64 x:i64 y:i64 w:i64 ki:i64
   if hot != 0
     col = 0xffffff
   end
-  ic(ki >> 16, x + 11, y + 9, 18, col)
-  dk(F_BTN, x + 35, y + 8, ki & 65535, col)
+  ; the picture and the word stand in the middle together, as a word alone does
+  tx = x + imax((w - 24 - dkw(F_BTN, ki & 65535)) / 2, 6)
+  ic(ki >> 16, tx, y + 9, 18, col)
+  dk(F_BTN, tx + 24, y + 8, ki & 65535, col)
+  hit(id, x, y, w, 36)
+endfn
+
+; a button that is a picture alone, as wide as it is asked to be
+fn btnv id:i64 x:i64 y:i64 w:i64 g:i64
+  hot = hot_take()
+  btn_box(x, y, w, 36, hot)
+  col = th_ink()
+  if hot != 0
+    col = 0xffffff
+  end
+  ic(g, x + (w - 18) / 2, y + 9, 18, col)
   hit(id, x, y, w, 36)
 endfn
 

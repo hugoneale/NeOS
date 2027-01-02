@@ -92,13 +92,13 @@ def sim(name, sc):
     check(p.returncode == 0, name + ('' if p.returncode == 0 else '  ' + p.stderr.decode().strip()[-200:]))
     return p.stdout
 
-ROWS, ALLAPPS = 6, (646, 588)      # what st_most and dr_rows make of 1080 lines; the second word above the tiles
+ROWS, ALLAPPS = 7, (646, 588)      # what st_most and dr_rows make of 1080 lines; the second word above the tiles
 if '--image' not in sys.argv:
     try:
         subprocess.run(['tools/build_sim.sh'], check=True, stdout=subprocess.DEVNULL, env=env)
         total = 22 + len(real) + N                       # apps 1 to 22 are the desktop's own
         # All apps at 1920 x 1080 (shell/find.p): ten to a row, from A to Z, as many rows as fit under the top bar
-        per = 10 * ROWS
+        per = 8 * ROWS
         pages = (total + per - 1) // per
         check(pages >= 2, '%d apps make %d pages in the drawer' % (total, pages))
         s = Sc().app('sample %03d' % LAST).t(6).check(6, 2, 1).check(11, 2 * 128, LASTID)
@@ -111,7 +111,7 @@ if '--image' not in sys.argv:
         for _ in range(pages + 3): s.key(201, 0, 1)
         s.check(18, 54, pages - 1).key(200, 0, 2).check(18, 54, pages - 2)
         sim('the drawer turns its pages with the arrow keys and stops at the last', s)
-        s = Sc().key(255, 0, 14).click(*ALLAPPS, 14).key(201, 0, 6).click(574, 1010 - 92 - 88 * ROWS + 68 + 28, 20).check(6, 2, 1)
+        s = Sc().key(255, 0, 14).click(*ALLAPPS, 14).key(201, 0, 6).click(585, 1010 - 92 - 84 * ROWS + 68 + 28, 20).check(6, 2, 1)
         sim('a click on the first tile of the second page opens that app', s)
         # a dot under the grid goes straight to its page
         s = Sc().key(255, 0, 14).click(*ALLAPPS, 14)

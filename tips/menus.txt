@@ -17,6 +17,7 @@ AT_CX_MUTE|Silences every sound without changing the volume.
 AT_CX_UNMUTE|Brings the sound back as loud as it was.
 AT_CX_CLEARM|Removes all finished messages. What waits for you stays.
 AT_CX_UNDO|Takes back the last thing you did.
+AT_LT_ENTRY|Shows how this is laid out, and lets you move, resize, space or hide its parts.
 AT_CX_CUT|Takes what is chosen out, to put it somewhere else with Paste.
 AT_CX_COPY|Copies what is chosen, to put it somewhere else with Paste.
 AT_CX_PASTE|Puts in what you copied or cut last.

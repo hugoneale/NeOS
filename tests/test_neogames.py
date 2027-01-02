@@ -23,7 +23,7 @@ def T(n=3): return ['T', 'R'] * n
 def key(c, m=0, n=2): return [f'K {c} {m}'] + T(n)
 def typ(s): return sum((key(ord(c), 0, 1) for c in s), [])
 def click(x, y, n=3): return [f'M {x} {y}', 'R', f'D {x} {y}', 'R', f'U {x} {y}'] + T(n)
-def mode(n): return key(32, 1) + key(49 + n) + T(16)
+def mode(n): return key(32, 1) + key(49 + {0: 0, 1: 4, 2: 2, 3: 3}[n]) + T(16)      # the order of the list (mds_at in shell/mode.p)
 SMALL = ['P 18 3'] + T(6)
 GO = mode(1)
 IS = lambda what, v: [f'E 39 {what} {v}']            # sim/sim_linux.p: 10 the mode in front, 14 the game inside, 15 its menu, 21 the page

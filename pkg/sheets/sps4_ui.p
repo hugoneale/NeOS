@@ -843,10 +843,10 @@ fn sps_tools x:i64 y:i64 w:i64
     if fmt == i
       on = 1
     end
-    sps_tb(20 + i, tx, y, 76, AT_SPS_F0 + i, on)
-    tx += 80
+    sps_tb(20 + i, tx, y, 84, AT_SPS_F0 + i, on)
+    tx += 88
   end
-  tx += 12
+  tx += 8
   sps_tb(26, tx, y, 36, AT_SPS_BB, (lw >> 8) & 1)
   tx += 48
   al = (lw >> 9) & 3

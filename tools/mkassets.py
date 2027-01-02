@@ -25,8 +25,9 @@ FONTS = [  # name, file, px
     ('F_BTN', INTER % 'Medium', 16), ('F_CLOCK', INTER % 'Light', 132), ('F_CLOCKX', INTER % 'Light', 260), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', INTER % 'Medium', 13),
     ('F_H1', '/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf', 36),
 ]
-# px added above the baseline, so Inter's letters sit in the middle of the lines the screens were laid out for
-DROP = {'F_BODY': 2, 'F_SMALL': 1, 'F_ROWT': 3, 'F_H2': 3, 'F_BTN': 2, 'F_TINY': 1}
+# px added above the baseline, so that Inter's letters, and not the lines they stand in, are in the middle of buttons and fields
+# (tests/test_centre.py measures it). The sizes that share a row move together, or their baselines would part
+DROP = {'F_BODY': 0, 'F_SMALL': -1, 'F_ROWT': 1, 'F_H2': 1, 'F_BTN': 0, 'F_TINY': 0}
 BG = (253, 246, 246)
 
 # the letters behind the 144 of every font: with marks (Latin-1 and Latin Extended-A), then these, by their Unicode numbers. tools/mkassets.py
@@ -237,7 +238,7 @@ def main(out_bin, out_p):
     for px in lineicons.SIZES:
         recs, bmps = lineicons.font(px)
         align(); base = len(pack)
-        pack += b''.join(struct.pack('<IHHhhHH', base + 144 * 16 + o, w, h, bx, by, adv, 0) for (o, w, h, bx, by, adv) in recs) + bmps
+        pack += b''.join(struct.pack('<IHHhhHH', base + len(recs) * 16 + o, w, h, bx, by, adv, 0) for (o, w, h, bx, by, adv) in recs) + bmps
         consts.append(('F_IC%d' % px, base))
     images = [('I_MARK40', flat_mark(40)), ('I_MARK30', flat_mark(30)), ('I_MARK86', flat_mark(86)),
               ('I_MARK104', flat_mark(104)), ('I_MARKW40', flat_mark(40, '#FFFFFF')),

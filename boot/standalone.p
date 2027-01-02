@@ -46,6 +46,10 @@ fn sys_round cyc:i64 busy:i64
   ret
 endfn
 
+; no interrupts here that could end a rest: the loop goes on at once
+fn host_nap n:i64 !hw
+endfn
+
 ; NeBoot alone has no second system slot to put back (boot/upd.p is in the NeOS image)
 fn upd_heal_due -> i64 !hw
   ret 0
@@ -63,4 +67,14 @@ endfn
 fn gm_key sc:i64 down:i64
 endfn
 fn gm_drop slot:i64
+endfn
+
+; the ACPI timer's port comes from the kernel's tables (kernel/pmt.p): here boot/clock.p does without
+fn pmt_port -> i64 !hw
+  ret 0
+endfn
+
+; and there is no scheduler whose tick would have to follow
+fn tick_rate old:i64 new:i64 !hw
+  ret
 endfn

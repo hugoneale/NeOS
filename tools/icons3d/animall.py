@@ -3,7 +3,7 @@ the others turn toward the viewer and sway in real 3D. Usage: animall.py OUT RES
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, lib, icons2, icons3, animate
-OWN = {'apps/files': 'files', 'apps/settings': 'settings', 'apps/vega': 'vega', 'agents/vega': 'vega', 'apps/getting_started': 'getting_started',
+OWN = {'more/moon': 'moon', 'apps/browser': 'browser', 'apps/files': 'files', 'apps/settings': 'settings', 'apps/vega': 'vega', 'agents/vega': 'vega', 'apps/getting_started': 'getting_started',
        'places/recycle_bin': 'recycle_bin', 'apps/terminal': 'terminal'}
 NH, NA = 8, 12
 HF = [int(v) for v in os.environ.get('HF', '0,1,2,3,4,5,6,7').split(',')]

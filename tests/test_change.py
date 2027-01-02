@@ -72,7 +72,7 @@ for lo, hi in ((1, 1), (383, 383), (2049, 2300)):
     if lo < 2048: APP = APP + left(*mid(at)) + ['T', 'R'] * 12
 job('an app in Start: windows and menus', APP + right(*mid(at)) + key(202) + key(13) + ['T', 'R'] + E(SHOWN, 1) + E(PART, WIN))
 job('the menu key', FILES + key(216) + ['T', 'R'] + key(202) + key(13) + E(SHOWN, 1) + E(PART, WIN))
-job('File, Edit and View of the top bar are not about a place', FILES + left(171, 34) + key(202) + key(13) + E(SHOWN, 0))
+job('File, Edit and View of the top bar are not about a place', FILES + left(205, 34) + key(202) + key(13) + E(SHOWN, 0))
 # ---------------------------------------------------------------- the ready wishes: each is known, and changes only its part
 def only(part):
     def f(looks):

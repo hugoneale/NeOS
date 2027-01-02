@@ -26,7 +26,7 @@ def check(name, ok, note=''):
 
 class Machine(Q):
     def __init__(s, gpu):
-        s.name = 'gpu' if gpu else 'cpu'; disk = 'build/gpu-%s.img' % s.name
+        s.name = 'gpu' if gpu else 'cpu'; disk = 'build/gpu-%s%s.img' % (s.name, '-amd' if AMD else '')
         subprocess.run([sys.executable, 'tools/mkdisk.py', disk], check=True, stdout=subprocess.DEVNULL)
         kind = dict(gpu=gpu)
         if gpu and AMD:
@@ -34,6 +34,12 @@ class Machine(Q):
             for f in s.files.values(): open(f, 'wb').close()
             kind = dict(qemu=(os.environ['NEOS_QEMU_AMD'], '-L', '/usr/share/qemu', '-L', '/usr/share/seabios', '-L', '/usr/lib/ipxe/qemu'), extra=('-device', 'neos-lucienne,' + ','.join('%s=%s' % x for x in s.files.items())))
         super().__init__(disk, kernel='build/neos-os.bin', **kind, sock='/tmp/neos-gpu-%s-%d.sock' % (s.name, os.getpid()), log='/tmp/neos-gpu-%s-%d.log' % (s.name, os.getpid()))
+    def pace(s, seconds):
+        """pictures a second while the pointer moves: a desktop nobody touches rests (shell/scene.p) and says nothing about speed"""
+        c, t, k = s.count('.'), time.time(), 1
+        while time.time() - t < seconds:
+            s.cmd('human-monitor-command', **{'command-line': 'mouse_move %d 0' % k}); k = -k; time.sleep(.25)
+        return (s.count('.') - c) / (time.time() - t)
     def frames(s, n, limit=60):
         c, t = s.count('.'), time.time()
         while s.count('.') < c + n and time.time() - t < limit: time.sleep(.05)
@@ -68,7 +74,7 @@ class Machine(Q):
                     else: s.key(*k)
                     s.frames(3)
                 got[name] = s.picture(name)
-                got['fps ' + name] = s.frames(1000, 6)
+                got['fps ' + name] = s.pace(6)
         except Exception as e: got['error'] = repr(e)
         finally: got['dbg'] = s.dbg()[-200:]; s.close()
 

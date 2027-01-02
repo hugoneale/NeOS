@@ -14,7 +14,8 @@ This document describes the x86-64 kernel. The AArch64 kernel (QEMU virt) is in 
 | `kernel/hw.p` | COM1 + QEMU debug console output, hex/decimal printing, `irq_save`/`irq_restore`, exit |
 | `kernel/gen.py` | writes `build/kgen.p`: readable strings as core P-Type, one interrupt stub per vector, the IDT fill |
 | `kernel/idt.p`, `tss.p` | **K1** IDT gates, common interrupt path, panic bundle; GDT with a 64-bit TSS so a double fault runs on its own stack (IST1) |
-| `kernel/pic.p`, `apic.p` | 8259 remapped to 0x20-0x2f, PIT at 100 Hz, LAPIC enable, calibration against the PIT, periodic tick at vector 0x40 |
+| `kernel/pic.p`, `apic.p` | 8259 remapped to 0x20-0x2f, PIT at 100 Hz, LAPIC enable, its timer measured with `boot/clock.p`, periodic tick at vector 0x40 |
+| `boot/clock.p`, `kernel/pmt.p` | how long a millisecond is: see "Time" below |
 | `kernel/ps2.p` | PS/2 keyboard (IRQ 1) and mouse (IRQ 12) into two ring buffers; `kbd_read`, `mouse_read` are the input API for services |
 | `kernel/pci.p`, `xhci.p`, `usb.p`, `hid.p`, `usbms.p` | PCI scan, xHCI, USB HID (keyboard, mouse, tablet, touchpad) and mass storage: see `docs/USB.md` |
 | `kernel/mbi.p` | multiboot info: command line, memory map |
@@ -54,6 +55,16 @@ The `kbtest` command-line switch makes the kernel print what the PS/2 interrupt 
 (`Kxx` scancode bytes, `Mxxxxxx` mouse packets as buttons | dx << 8 | dy << 16); `tests/test_kernel.py` drives it
 over QMP. The shell thread's mouse and keyboard drivers should read `kbd_read` and `mouse_read` rather than
 polling ports.
+
+## Time
+
+Every animation, caret and film runs by one figure: the cycles the processor's counter makes in a millisecond (`ms_cycles`, `tsc_ms`
+in `boot/clock.p`). The scheduler's tick is set with it too. At the start each clock the PC has is asked: the old timer chip, the
+ACPI timer (`kernel/pmt.p` finds its port), and the processor, which on AMD says nothing. The figure counts when two agree within
+3 %; otherwise the battery clock is watched for a second and decides. While the desktop runs, `tsc_check` measures against the battery
+clock over and over, every two seconds until it has confirmed the figure and every eight after that, and after two measurements that agree with each other and not with the figure (6 %) corrects it
+without a jump on the screen, the scheduler's tick included. The start-up log says what was found: `processor clock, MHz: 2100, known from the ACPI timer`.
+Until 0.17 a PC without the timer chip ran everything about as many times too fast as its clock has GHz. `tests/test_clock.py`.
 
 ## K2: memory
 

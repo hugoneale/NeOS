@@ -44,7 +44,7 @@ USER|Neo
 SLEEP|Sleep
 GSH|Quick start
 TYPE|Type here
-SHELLV|neosh 0.16
+SHELLV|neosh 0.17
 SHOFFLINE|Offline
 WELCOME|Welcome to NeOS
 WEL2|Let's get you set up. It takes about a minute.
@@ -72,7 +72,7 @@ FILES2|Pictures
 FILES3|Downloads
 FILES4|Desktop
 TERM1|neos$ uname -a
-TERM2|NeOS 0.16.0 x86_64 P-Type
+TERM2|NeOS 0.17.0 x86_64 P-Type
 SET1|Display
 SET2|Network
 SET3|NeSecure
@@ -91,7 +91,7 @@ VEGA1|Hi, I'm VEGA. How can I help?
 BROW1|Search or enter address
 X|X
 MINUS|-
-SHUT|NeOS 0.16.0 lava lamp liquid
+SHUT|NeOS 0.17.0 lava lamp liquid
 GS6|Install NeOS on a disk: restart from the disc, choose Install
 CREW|Your crew is asleep. Sign in to wake them.
 NOWEB|No browser engine yet
@@ -318,11 +318,35 @@ TAB_TOP|Tabs on top
 TAB_FIND|Search tabs
 MD_DESK|Desktop
 MD_GAMES|Games
-MD_MEDIA|Films and music
-MD_AI|AI and projects
+MD_MEDIA|Media
+MD_AI|Project
+MD_TAB|Tablet
 MD_HERE|You are here
 MD_READY|Kept ready
 MD_COLD|Not loaded
+TB_HOME|Home
+TB_KEYS|Keyboard
+TB_BACK|Back
+TB_CHOOSE|Choose an app for this side
+TB_DEL|Delete
+TB_ENTER|Enter
+TB_TAB|Tab
+TB_ESC|Esc
+TB_HIDE|Hide
+TB_NUM|123
+TB_ABC|abc
+TB_SHIFT|Shift
+TB_G1|Home shows every app, and the search
+TB_G2|The button beside Close puts two apps side by side
+TB_G3|Drag the handle between two apps to share the screen
+TB_G4|The keyboard is at the end of the dock
+TB_G5|The logo in the corner goes back to the desktop
+TB_L0|qwertyuiop
+TB_L1|asdfghjkl
+TB_L2|zxcvbnm,.
+TB_N0|1234567890
+TB_N1|@#$%&*()'
+TB_N2|-/:;+=!?"
 MG_LIB|NeoGames
 MG_MENU|Menu
 MG_NOW|Now playing

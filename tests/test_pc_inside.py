@@ -66,6 +66,8 @@ try:
     cmd(q, 'pc wrong.p wrong.bin', 1)
     check(until(q, '}f', t=60), 'a source with a mistake is refused')
     time.sleep(2); a = shot(q, 'pcin-3')
+    red = ((a[..., 0] - a[..., 1] > 80) & (a[..., 0] - a[..., 2] > 50))[140:990, 60:1000].sum(1)
+    check(int(((red > 25) & (red < 600)).sum()) >= 8, 'and the Terminal shows what the compiler said')      # rows with red letters; the line being typed has a whole red edge
     t0 = time.time()
     cmd(q, 'pc kernel.p neos.bin', 1)
     check(until(q, '}e', 2, t=600), 'pc compiles the NeOS kernel inside NeOS (%d s on this machine)' % (time.time() - t0))
