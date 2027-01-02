@@ -431,6 +431,11 @@ fn mku_base
   s = slice b 0 n
   dsr(F_SMALL, px + pw - 56, y - 36, s, th_muted())
   rrect(x - 1, y - 1, w + 2, h + 2, pk(0, th_edge(), 256))
+  if pm_hides(scgs(SCG_CMARK)) != 0
+    ; taken before privacy mode was on: it is not shown to draw on either
+    pm_blank(x, y, w, h, 0)
+    ret
+  end
   st = scgs(SCG_CW)
   at = SCG_R + mku(MKU_CY) * st + mku(MKU_CX)
   if w == mku(MKU_CW)

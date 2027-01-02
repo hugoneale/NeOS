@@ -81,6 +81,35 @@ fn pm_level win:i64 -> i64
   ret p & 15
 endfn
 
+; A picture of the screen holds what was seen when it was taken. pm_mark() goes with it: which kinds were not covered then, all of them
+; when privacy mode was off or a window was shown after all. pm_hides(mark): 1 when that picture shows something that is covered now
+fn pm_mark -> i64
+  v = pm_bits()
+  if v & 1 == 0
+    ret 62
+  end
+  if pm_rows() != 0
+    ret 62
+  end
+  ret v & 62
+endfn
+fn pm_hides mark:i64 -> i64
+  v = pm_bits()
+  if v & 1 == 0
+    ret 0
+  end
+  if mark & 62 & (254 ^ v) != 0
+    ret 1
+  end
+  ret 0
+endfn
+; what stands in the place of such a picture
+fn pm_blank x:i64 y:i64 w:i64 h:i64 r:i64
+  rrect(x, y, w, h, pk(r, mix(th_card(), th_ink(), 40), 256))
+  s = clamp(imin(w, h) / 3, 12, 32)
+  ic(IC_EYEOFF, x + (w - s) / 2, y + (h - s) / 2, s, th_ink())
+endfn
+
 ; the names on a window's tabs: files, pages
 fn pm_names win:i64 -> i64
   ret imin(pm_level(win), 1)

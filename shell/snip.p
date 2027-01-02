@@ -56,6 +56,8 @@ const SCG_MHOT 34
 const SCG_BARW 35
 const SCG_LIFT 36           ; the window that was lifted for a frame, and where it lay before
 const SCG_LIFTZ 37
+const SCG_AMARK 38          ; what privacy mode left to be seen when the screen was stopped (pm_mark), and the same for the picture that
+const SCG_CMARK 39          ; was taken
 static SCGS 1024
 ; the shape drawn by hand, x << 16 | y
 const SCG_PMAX 8192
@@ -108,6 +110,7 @@ fn scg_freeze
     scgs_set(SCG_ASK, 0)
     ret
   end
+  scgs_set(SCG_AMARK, pm_mark())
   if gq_on() != 0
     scgs_set(SCG_GRAB, 1)
     ret
@@ -365,6 +368,7 @@ fn scg_cut x:i64 y:i64 w:i64 h:i64
   end
   scgs_set(SCG_CW, w)
   scgs_set(SCG_CH, h)
+  scgs_set(SCG_CMARK, scgs(SCG_AMARK))
   if scgs(SCG_PN) > 2
     scg_shape(x, y)
   end
@@ -1371,6 +1375,17 @@ fn scg_event kind:i64 a:i64 b:i64 -> i64
       ret 0
     end
     tip_keyed()
+    if b & 9 == 9
+      if a | 32 == 'p'
+        ; privacy mode: the stopped screen was not covered, so it goes, and the key is for the desktop
+        if m == 1
+          scg_leave()
+        else
+          mku_close()
+        end
+        ret 0
+      end
+    end
     if m == 1
       scg_key(a, b)
     else

@@ -31,6 +31,10 @@ times. All other words become a flat bar, and pictures a flat box. So an app tha
 - **Programs have no say.** An app runs as a program of its own and sends a list of what to draw (`docs/PROGRAMS.md`). The desktop covers
   that list (`ua_draw` in `apps/prog.p`), so a program that is not told about privacy mode, or lies, is covered all the same.
 
+**Screenshots** taken with privacy mode on have the covers in them. One that was taken before is covered wherever NeOS still shows it: on
+the card in the corner, kept on top, and when it is drawn on. Each picture carries what was left to be seen when it was taken (`pm_mark`),
+and is covered when that is more than now (`pm_hides`). Super+Shift+P while a screenshot is being chosen goes back to the desktop and covers it.
+
 **When a program shows or records the screen**, NeOS asks first, and offers privacy mode as the first answer: [SHARE.md](SHARE.md).
 
 What can still be seen: which apps are open, how many files there are and how large, on which days something is planned, how many lines
@@ -55,7 +59,7 @@ a part more strictly with the kinds 26 (a box that hides what is behind it, up t
 
 `apps/priv.p` the setting, the button, the list, the cover of a window · `apps/sdk.p` the cover of words · `apps/prog.p` the cover of a
 program's list · `shell/tiles.p`, `notes.p`, `clips.p`, `find.p`, `tabrow.p`, `tip.p`, `carry.p` each switch the cover on around what they draw
-(`pm_cover(pm_kind(...))`).
+(`pm_cover(pm_kind(...))`) · `shell/snip.p`, `snipcard.p`, `snipmark.p` the pictures of the screen (`pm_hides`).
 
 The setting is `S_PRIV` (5): 4096, so that a value from before counts as off, 1 when on, and 1 << kind for each kind that stays uncovered.
 

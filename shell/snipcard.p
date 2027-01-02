@@ -7,7 +7,7 @@ const CD_TW 376
 const CD_TH 200
 const CD_TICKS 200
 ; the pictures on top: 8 words each. 0 its slot in the sheet, 1 and 2 where it stands, 3 and 4 how large it is shown, 5 and 6 how large it is,
-; 7 where it begins behind SCG_F
+; 7 where it begins behind SCG_F. Behind the three: what privacy mode left to be seen in each (pm_mark)
 const PIN_MAX 3
 static PINT 256
 ; 0 how many, 1 the one in the hand plus 1, 2 and 3 where it was taken hold of, 4 1 while the button is down on something of this file,
@@ -144,7 +144,11 @@ fn scd_draw_card
     if pix_w(sl) > 300
       r = 8
     end
-    pix_paint(sl | (r << 18), px, py, (px << 48) | (py << 32) | (pix_w(sl) << 16) | pix_h(sl), 0)
+    if pm_hides(scgs(SCG_CMARK)) != 0
+      pm_blank(px, py, pix_w(sl), pix_h(sl), r)
+    else
+      pix_paint(sl | (r << 18), px, py, (px << 48) | (py << 32) | (pix_w(sl) << 16) | pix_h(sl), 0)
+    end
   end
   ux_hit(UX_SNC, x, y, CD_TW, bh)
   y += bh + 12
@@ -245,6 +249,7 @@ fn pin_add -> i64
   pint_set(n, 5, w)
   pint_set(n, 6, h)
   pint_set(n, 7, at)
+  pint_set(PIN_MAX, n, scgs(SCG_CMARK))
   pins_set(0, n + 1)
   pin_put(n, x, y)
   ret 1
@@ -269,6 +274,7 @@ fn pin_drop i:i64
       pint_set(j - 1, c, pint(j, c))
     end
     pint_set(j - 1, 7, to)
+    pint_set(PIN_MAX, j - 1, pint(PIN_MAX, j))
     to += k
     j += 1
   end
@@ -287,6 +293,7 @@ fn pin_take i:i64
   end
   scgs_set(SCG_CW, w)
   scgs_set(SCG_CH, h)
+  scgs_set(SCG_CMARK, pint(PIN_MAX, i))
 endfn
 ; the picture on top under a point plus 1, or 0
 fn pin_at x:i64 y:i64 -> i64
@@ -320,7 +327,11 @@ fn pin_draw
     raise(x - 6, y - 6, w + 12, h + 12, 12, 4)
     rrect(x - 6, y - 6, w + 12, h + 12, pk(12, th_edge(), 256))
     rrect(x - 5, y - 5, w + 10, h + 10, pk(11, th_card(), 256))
-    pix_paint(pint(i, 0) | (7 << 18), x, y, (x << 48) | (y << 32) | (w << 16) | h, 0)
+    if pm_hides(pint(PIN_MAX, i)) != 0
+      pm_blank(x, y, w, h, 7)
+    else
+      pix_paint(pint(i, 0) | (7 << 18), x, y, (x << 48) | (y << 32) | (w << 16) | h, 0)
+    end
     ux_hit(UX_BLOCK, x - 6, y - 6, w + 12, h + 12)
     cur_area(x - 6, y - 6, w + 12, h + 12, CU_ARROW)
     if i + 1 == over

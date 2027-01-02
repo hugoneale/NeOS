@@ -398,7 +398,9 @@ fn cy_draw
     end
   end
   if cy(0) == 3
+    was = pm_cover(pm_kind(PK_COPY))
     cy_ghost()
+    was = pm_cover(was)
     ret
   end
   ino = cy(2)
@@ -417,6 +419,9 @@ fn cy_draw
   end
   s = slice b 0 n
   w = imin(tbuf_w(F_SMALL, s), 220)
+  if pm_kind(PK_FILE) != 0
+    w = 150
+  end
   x = imin(gget(G_MX) + 14, gget(G_W) - w - 58)
   y = imin(gget(G_MY) + 16, gget(G_H) - 44)
   edged(x, y, w + 52, 38, 10)
@@ -463,6 +468,9 @@ fn cy_ghost
     end
     s = slice b 0 m
     w = imin(tbuf_w(F_SMALL, s), 260)
+    if pm_kind(PK_COPY) != 0
+      w = 150
+    end
     x = imin(x, gget(G_W) - w - 40)
     y = imin(y, gget(G_H) - 88)
     edged(x, y, w + 24, 38, 10)

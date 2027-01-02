@@ -12,3 +12,4 @@ tick 2
 group make
 uses everyday/evd.p apps/look.p apps/winbtn.p
 opens theme
+private words files

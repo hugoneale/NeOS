@@ -94,6 +94,24 @@ def bmp(v):
 leak('Photos: the pictures', lambda s, v: s.put('/home/neo/Pictures/Aa.bmp', bmp(v)).app('photos').rest(80))
 leak('Photos: one picture, large', lambda s, v: s.put('/home/neo/Pictures/Aa.bmp', bmp(v)).app('photos').rest(60).key(ENTER).rest(60))
 
+# a picture of the screen, and everything it is shown in afterwards (shell/snip.p). Shift+Print Screen takes all of it at once
+def seen(s, v): return s.app('note').pad(WHAT[v]).rest(40).key(209, SHIFT).rest(16)
+Sc.seen = seen
+MARK, KEEP = (1575, 1028), (1700, 1028)                    # the buttons of the card in the corner, under a picture of 355 x 200
+leak('the card of a screenshot', lambda s, v: s.seen(v).key(119, CTRL).rest(10))
+leak('a picture kept on top', lambda s, v: s.seen(v).click(*KEEP).rest(10).key(119, CTRL).rest(20))
+leak('drawing on a screenshot', lambda s, v: s.seen(v).click(*MARK).rest(20))
+leak('the list of what was copied: a picture', lambda s, v: s.put('/home/neo/Pictures/Aa.bmp', bmp(v)).app('photos').rest(60).key(99, CTRL).rest(20).key(118, SUPER).rest())
+# the button stays down: what is carried hangs at the pointer
+def hold(s, a, b):
+    s.raw(f'M {a[0]} {a[1]}', 'R', f'D {a[0]} {a[1]}', 'T', 'R')
+    for i in range(1, 5): s.raw(f'M {a[0] + (b[0] - a[0]) * i // 4} {a[1] + (b[1] - a[1]) * i // 4}', 'T', 'R')
+    return s
+Sc.hold = hold
+leak('a file carried with the mouse', lambda s, v: files(s, v).app('files').click(238, 238).rest(10).hold((600, 311), (1500, 800)).rest(10))
+leak('a picture carried with the mouse', lambda s, v: s.put('/home/neo/Pictures/Aa.bmp', bmp(v)).app('photos').rest(60).hold((420, 300), (1500, 800)).rest(20))
+leak('Theme Maker: the name of a theme', lambda s, v: s.app('theme maker').click(234, 267).rest(6).click(460, 214).pad(WORD[v], 10).key(ENTER).rest(20))
+
 bad = 0
 def check(ok, what):
     global bad
@@ -147,6 +165,10 @@ def controls():
     r.append((lambda: not there(shown, COVER), 'Show this window takes the cover off that window'))
     lst = copy(shown).press(UX_PM, True)
     r.append((lambda: there(lst, UX_PMT) and there(lst, UX_PMHIDE + 2), 'the right button opens the list, which names the window that is shown'))
+    # a picture taken before: pressed Mark up afterwards it stays covered; and the key works while the screen stands still
+    after = [Sc().rest(4).seen(v).key(112, SUPER | SHIFT).rest(12).click(*MARK).rest(20) for v in (0, 1)]
+    r.append((lambda: same(*map(last, after)) and there(after[0], 3610), 'an old screenshot stays covered when it is drawn on'))
+    r.append((lambda: there(note().rest(20).key(209).rest(12).key(112, SUPER | SHIFT).rest(12), COVER), 'Super+Shift+P while a screenshot is chosen: back to the desktop, covered'))
     r.append((lambda: there(lst.press(UX_PMHIDE + 2).key(ESC).rest(12), COVER), 'Cover again covers it'))
     off = copy(shown).press(UX_PM).press(UX_PM)
     r.append((lambda: there(off, COVER), 'switched off and on again, a window that was shown is covered'))
