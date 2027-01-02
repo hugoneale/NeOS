@@ -557,7 +557,11 @@ fn tc_card -> i64
   end
   ret mix(ui_glass(), th_card(), 40)
 endfn
+; the row: in the colour of the window in use (apps/winbtn.p). tc_side: the column of tabs at the side, without it
 fn tc_row -> i64
+  ret wl_row(tc_side())
+endfn
+fn tc_side -> i64
   if th_dark() != 0
     ret mix(ui_glass(), 0x000000, 96)
   end
@@ -645,6 +649,7 @@ fn tbr_words w:i64 s:i64 x:i64 y:i64 bg:i64
     ink = 0xffffff
   end
   cy = y + (TITLEH - TS_TOP) / 2
+  ink = wl_read(ink, bg)
   close = tbr_closes(w, s)
   ix = x + 12
   if f & TF_PIN != 0
@@ -778,8 +783,10 @@ fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
     ret
   end
   c = tc_row()
-  rrect(x + 1, y + 1, ww - 2, 32, pk(13, c, 256))
+  rrect(x + 1, y + 1, ww - 2, 32, pk(imax(th_wr() - 1, 0), c, 256))
   rrect(x + 1, y + 20, ww - 2, TITLEH - 20, pk(0, c, 256))
+  wl_set(0, c + 1)
+  ic_ = wl_read(th_ink(), c)
   y0 = y + TS_TOP
   n = tw(w, TW_CNT)
   act = tw(w, TW_ACT)
@@ -845,16 +852,16 @@ fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
   px = x + tw(w, TW_PLUS) / 256 + 5
   if n < TSN
     if hot == HT_PLUS
-      rrect(px, y0 + 4, 28, 28, pk(14, th_ink(), 30))
+      rrect(px, y0 + 4, 28, 28, pk(14, ic_, 30))
     end
-    ic(83, px + 6, y0 + 10, 16, th_ink())
+    ic(83, px + 6, y0 + 10, 16, ic_)
   end
   ; the list of all of them, for a row that is full
   lx = x + ww - wt_right(w) - TS_LIST
   if hot == HT_LIST
-    rrect(lx + 1, y0 + 4, 28, 28, pk(14, th_ink(), 30))
+    rrect(lx + 1, y0 + 4, 28, 28, pk(14, ic_, 30))
   end
-  ic(147, lx + 8, y0 + 11, 14, th_ink())
+  ic(147, lx + 8, y0 + 11, 14, ic_)
   ; every tab can be reached with the keys, as any control can (shell/ux.p)
   for p 0 n
     s = to(w, p)

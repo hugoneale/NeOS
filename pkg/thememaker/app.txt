@@ -1,0 +1,14 @@
+# Theme Maker: six main colours that recolour the whole of NeOS, how windows look, and themes as files to keep, send and open.
+# The colours are worked out and checked by the desktop (apps/themes.p); the app is the choices and the files in /home/neo/Themes.
+id 192
+name Theme Maker
+short Themes
+size 980 660
+icon 123 violet
+prefix thm
+rights fr,fw,st
+folder /home/neo
+tick 2
+group make
+uses everyday/evd.p apps/look.p apps/winbtn.p
+opens theme

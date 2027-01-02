@@ -1958,3 +1958,9 @@ LT_S1|Attached
 LT_P0|Always shown
 LT_P1|Auto-hide
 LT_P2|Hidden
+WB_CLOSE|Close
+WB_MAX|Full
+WB_MIN|Hide
+TMF_HEAD|NeOS theme 1
+TMF_NAME|name
+TMF_BY|by
