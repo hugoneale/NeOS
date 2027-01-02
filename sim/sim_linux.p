@@ -963,6 +963,13 @@ fn main -> i64 !os
       if eq a 31
         v = call fl_kind
       end
+      ; E 90 k value: a Settings value, E 91 0 value: the menu or panel that is open
+      if eq a 90
+        v = call ss_get bb
+      end
+      if eq a 91
+        v = call gget G_MENU
+      end
       ; E 40 0 value: how much is on the clipboard; E 41 i value: its byte i (apps/line.p, tests/test_line.py)
       if eq a 40
         v = call clip_len

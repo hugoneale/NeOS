@@ -5,6 +5,7 @@ in seconds without a virtual machine. `docs/DESIGN.md` is the rule book for how 
 
 | Job | Files | Test |
 |---|---|---|
+| F1 to F12, the keys for sound and light | `fkeys.p` (`docs/TOUCH.md`) | `tests/test_fkeys.py` |
 | Windows: move, resize, focus, session state | `wm.p input.p` (`docs/WINDOWS.md`) | `tests/test_windows.py`, `tests/test_shell.sh` |
 | Snapping, Alt+Tab, Task View, virtual desktops | `snap.p switch.p` | `tests/test_windows.py` |
 | Tabs in the title bar | `tabs.p tabrow.p tabhand.p`, at the side `tabside.p`, the app's end `apps/tabs.p` (`docs/TABS.md`) | `tests/test_tabs.py`, whole system `tests/test_tabs_os.py` |

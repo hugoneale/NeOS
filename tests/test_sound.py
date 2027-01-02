@@ -8,14 +8,17 @@ the module in, start it because the machine has a card, play the chime through i
 take it out and load it again twice with nothing left behind and a counting thread never missing a beat. The recording must
 hold what was asked for: four whole chimes that match the original, the one cut short by the fault, and silence while the
 driver is out. A third boot without a card must start nothing.
-python3 tests/test_sound.py [hda|ac97 ...]"""
+python3 tests/test_sound.py [hda|second|ac97 ...]"""
 import os, re, subprocess, sys, tempfile, wave
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.path.join(ROOT, 'build', 'neos.bin')
 MOD = os.path.join(ROOT, 'build', 'mod', 'sound.mod')
 CHIME = os.path.join(ROOT, 'assets', 'audio', 'neos-boot-chime.wav')
-CARDS = {'hda': ['-device', 'intel-hda', '-device', 'hda-output,audiodev=snd0'], 'ac97': ['-device', 'AC97,audiodev=snd0']}
+CARDS = {'hda': ['-device', 'intel-hda', '-device', 'hda-output,audiodev=snd0'],
+         # a laptop's: a card without anything on it comes first
+         'second': ['-device', 'intel-hda,id=none', '-device', 'ich9-intel-hda,id=real', '-device', 'hda-output,bus=real.0,audiodev=snd0'],
+         'ac97': ['-device', 'AC97,audiodev=snd0']}
 fails = []
 
 def check(name, cond, detail=''):
@@ -65,7 +68,7 @@ def main():
         check(card + ': a module that is only known does not touch the card', 'ok  sound module: known but not loaded' in o, tail)
         check(card + ': it is started because the card is there', 'ok  sound module: loaded exactly when' in o and 'modules started for this machine: 1' in o, tail)
         k = re.search(r'sound card found by the module: (\d)', o)
-        check(card + ': the driver, in its own process, finds the card', k is not None and int(k[1]) == {'hda': 1, 'ac97': 2}[card] and 'ok  sound module: the loaded driver finds' in o, tail)
+        check(card + ': the driver, in its own process, finds the card', k is not None and int(k[1]) == (2 if card == 'ac97' else 1) and 'ok  sound module: the loaded driver finds' in o, tail)
         check(card + ': the chime plays through it', 'ok  sound module: the chime plays through' in o, tail)
         check(card + ': a fault in the middle of a chime is mended by the watcher, nothing else stops, and it plays again', 'ok  sound module: a fault in the middle' in o, tail)
         check(card + ': taken out three times: process gone, card quiet, not started again, nothing else stopped',

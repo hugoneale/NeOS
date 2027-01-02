@@ -8,7 +8,7 @@ mkdir -p build
 python3 boot/gentexts.py build/texts.p
 [ -f build/assets_gen.p ] && [ build/assets_gen.p -nt tools/mkassets.py ] && [ build/assets_gen.p -nt assets/emoji.bin ] || python3 tools/mkassets.py build/assets.bin build/assets_gen.p
 python3 "$PTYPE/bin/p" op shell/motion.p -o build/motion.p   # oP (Motion P-Type) -> core P
-for f in theme glass fluid soda scene lava liquid live ux icons desk due find smart tiles notes ctx change carry draw2 flow pour welcome cursor snap switch tabs tabrow tabhand tabside clips emoji; do python3 "${PTYPE:-$PL}/bin/p" op shell/$f.p -o build/$f.p; done
+for f in theme glass fluid soda scene lava liquid live ux icons desk due find smart tiles notes ctx change carry draw2 flow pour welcome cursor snap switch tabs tabrow tabhand tabside clips emoji fkeys; do python3 "${PTYPE:-$PL}/bin/p" op shell/$f.p -o build/$f.p; done
 python3 "$PTYPE/bin/p" op gpu/draw.p -o build/gpu_draw.p
 cat shell/backupc.p shell/backup.p shell/backupd.p sim/backup_sim.p > build/backup_sim_src.p
 python3 "$PTYPE/bin/p" op build/backup_sim_src.p -o build/backup_sim.p   # Backup: its engine, and a file as its drive
@@ -18,6 +18,6 @@ mkdir -p build/reflex && python3 "$PTYPE/tools/aplm/reflex_train.py" build/refle
 # AI_MODEL=model.nem makes MODEL as large as the file and sim_linux reads it from the file named by NEOS_MODEL; without it VEGA reports "no model"
 if [ -n "$AI_MODEL" ]; then SZ=$(( ($(wc -c < "$AI_MODEL") + 4095) / 4096 * 4096 )); else SZ=4096; fi
 echo "static MODEL $SZ" > build/model_static.p
-cat build/model_static.p build/sha_sim.p "$PTYPE/lib/fx.p" "$PTYPE/lib/uw.p" build/assets_gen.p build/reflex/reflex_weights.p "$PTYPE/lib/lm.p" "$PTYPE/lib/rx.p" build/vegatexts.p build/texts.p boot/gfx.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p shell/agentui_stub.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/live.p build/ux.p shell/ui.p build/icons.p build/desk.p build/due.p build/smart.p build/find.p build/tiles.p build/notes.p build/ctx.p build/change.p build/carry.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p build/tabs.p build/tabrow.p build/tabhand.p build/tabside.p build/clips.p build/emoji.p shell/input.p ai/model_sync.p ai/vega.p build/backup_sim.p sim/sim_linux.p | "$PC" > build/neos-sim
+cat build/model_static.p build/sha_sim.p "$PTYPE/lib/fx.p" "$PTYPE/lib/uw.p" build/assets_gen.p build/reflex/reflex_weights.p "$PTYPE/lib/lm.p" "$PTYPE/lib/rx.p" build/vegatexts.p build/texts.p boot/gfx.p shell/text.p build/gpu_draw.p build/motion.p shell/wm.p shell/pstbump.p shell/agentui_stub.p build/apps.p build/theme.p build/glass.p build/fluid.p build/soda.p build/scene.p build/lava.p build/liquid.p build/live.p build/ux.p shell/ui.p build/icons.p build/desk.p build/due.p build/smart.p build/find.p build/tiles.p build/notes.p build/ctx.p build/change.p build/carry.p build/draw2.p build/flow.p build/pour.p build/welcome.p build/cursor.p build/snap.p build/switch.p build/tabs.p build/tabrow.p build/tabhand.p build/tabside.p build/clips.p build/emoji.p build/fkeys.p shell/input.p ai/model_sync.p ai/vega.p build/backup_sim.p sim/sim_linux.p | "$PC" > build/neos-sim
 chmod +x build/neos-sim
 echo "built build/neos-sim ($(wc -c < build/neos-sim) bytes)"

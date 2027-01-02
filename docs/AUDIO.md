@@ -115,5 +115,7 @@ QEMU: `-audiodev pa,id=a0 -device intel-hda -device hda-output,audiodev=a0` or `
 
 - One output stream to the card, stereo 16-bit (programs' streams are mixed into it); one input, no choice between inputs and no gain control yet, no HDMI/DisplayPort codecs, no jack detection (the first output pin that is
   not marked unconnected is used; headphone pins get the headphone enable bit).
+- With several HD Audio controllers (a laptop's first one is often the screen's HDMI) the first with a speaker or a socket is taken; one that has only
+  a screen's cable is used when there is no other. At most four are looked at, once, at the start.
 - The ring position comes from LPIB (HDA) or CIV/PICB (AC'97), which real chips report with some jitter; the 140 ms lead covers it.
 - Not tried on real hardware yet.

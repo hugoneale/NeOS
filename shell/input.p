@@ -4,7 +4,7 @@
 ;       200 left, 201 right, 202 up, 203 down, 204 F4, 208 Home, 209 Print Screen, 253 Super let go after Super+comma,
 ;       254 Alt let go after Alt+Tab, 210 Page Up, 211 Page Down, 214 End, 216 the menu key or Shift+F10. Events 5 and 6 are the right button down and up,
 ;       7 the wheel (how many turns, up counts up). A window hears of the wheel as key 212 (up) or 213 (down), the turns in
-;       bits 8 and up of mods.
+;       bits 8 and up of mods. 205 F2, 206 F3, 207 F4, 217 F6, 218 to 233 the other F keys and the ones for sound and light (shell/fkeys.p).
 const K_SUPER 255
 
 ; a quick 64-bit mix of the typed password: how accounts were stored before Argon2id
@@ -509,6 +509,9 @@ fn key_super c:i64 mods:i64 -> i64
       ret 1
     end
     if eq c 204
+      c = 207
+    end
+    if eq c 207
       n = call wm_screen_now
       call scr_close n
       ret 1
@@ -629,11 +632,11 @@ fn key_desk c:i64 mods:i64
     ret
   end
   if eq mods 2
-    if ge c 204
-      if le c 207
-        if ne f 0
-          call wm_close f
-        end
+    ; F4: 207 from the keyboard, 204 from the simulator
+    k4 = call either c 204 207
+    if ne k4 0
+      if ne f 0
+        call wm_close f
       end
     end
     if eq c 32
@@ -763,6 +766,11 @@ fn shell_key c:i64 mods:i64
   call tip_keyed
   call gset G_CMODS 0
   st = call cy_key c
+  if ne st 0
+    ret
+  end
+  ; volume, play, brightness, and F1 to F12 (shell/fkeys.p)
+  st = call fk_key c mods
   if ne st 0
     ret
   end
@@ -1773,6 +1781,7 @@ fn shell_tick
   call mo_step
   call start_anim
   call login_anim
+  call fk_tick
   call fl_poll
   call apps_tick
   call desk_tick

@@ -1413,6 +1413,13 @@ endfn
 
 fn files_key win:i64 c:i64 mods:i64
   mode = as_get(win, F_MODE)
+  if c == 205
+    ; F2
+    if mode == 0
+      files_start_edit(win, 3)
+    end
+    ret
+  end
   if mode == 6
     so_key(win, c, mods)
     ret

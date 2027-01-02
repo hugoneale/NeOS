@@ -10,7 +10,7 @@ again when it ends. No driver code is ever loaded into the kernel's own address 
 
 ## Using it
 
-There are three modules: `net`, `sound` and `usb`. In the Terminal `modules` says how each stands, `modules out` takes the network's
+There are four modules: `net`, `sound`, `usb` and, on a laptop that has one, `touch` for its trackpad and touch screen ([TOUCH.md](TOUCH.md)). In the Terminal `modules` says how each stands, `modules out` takes the network's
 driver out and `modules in` loads it again, and `modules out sound`, `modules in usb` and so on do it for the others. On a PC without
 the device a module is not loaded, and `modules in` is refused. The choice is not remembered: after a restart a driver is loaded again
 when there is a device for it.

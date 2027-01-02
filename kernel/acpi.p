@@ -35,6 +35,9 @@ const PW_DEEP 18
 const PW_DEEPNO 19
 const PW_LOWER 20
 const PW_SHOWN 21
+const PW_ECN 22
+; the embedded controller's device in the tables, and how many events it has raised
+const PW_EVENTS 23
 static PWS 256
 
 fn pw_get i -> i64
@@ -757,8 +760,90 @@ endfn
 
 ; The thread: ten times a second the power button, every two seconds the battery, the mains and the lid. The power button
 ; and a closing lid ask for sleep; the button again, or the lid opening, wake.
+; the trackpad and touch screen on an I2C bus (kernel/i2cdev.p): looked for once the firmware has started its devices, which is only done on
+; a PC with a battery or a lid. Their driver is a service (svc/touch.p), loaded here when there is one
+fn i2c_start !hw
+  if pw_get(PW_READY) != 1
+    ret
+  end
+  d = static BATD
+  if pw_get(PW_BATS) + d.u64[6] == 0
+    ret
+  end
+  n = ih_scan()
+  if n == 0
+    ret
+  end
+  f = call irq_save
+  call pr_I2C_HEAD
+  call pr_I2C_FOUND
+  aml_put_dec(n)
+  call knl
+  call irq_restore f
+  m = call mod_builtin SVI_TOUCH 0x1000000 0x6863756f74
+  if m >= 0
+    x = call mod_load m
+  end
+endfn
+
+; what the embedded controller has to tell: its events are taken one after the other and their methods run, as its maker expects of a
+; system. A key for the screen's light goes to the keyboard's ring under a code no keyboard uses (boot/set2.p)
+fn ec_events !hw
+  cp = pw_get(PW_ECC)
+  dp = pw_get(PW_ECD)
+  if cp == 0
+    ret
+  end
+  n = pw_get(PW_ECN)
+  if n == 0
+    n = aml_find(0, 0x090cd041, 0x39304330504e50)
+    if n == 0
+      ret
+    end
+    pw_set(PW_ECN, n)
+  end
+  for i 0 8
+    s = inb cp
+    if s == 0xff
+      ret
+    end
+    if (s & 0x20) == 0
+      ret
+    end
+    if (s & 1) != 0
+      x = inb dp
+    end
+    if ec_wait(2, 0) == 0
+      ret
+    end
+    outb cp 0x84
+    if ec_wait(1, 1) == 0
+      ec_fail()
+      ret
+    end
+    q = inb dp
+    q = q & 255
+    if q == 0
+      ret
+    end
+    pw_set(PW_EVENTS, pw_get(PW_EVENTS) + 1)
+    k = hk_query(n, q)
+    for b 0 2
+      if ((k >> b) & 1) != 0
+        kc = b + 5
+        call kbd_put 0xe0
+        call kbd_put kc
+        call kbd_put 0xe0
+        call kbd_put 0xf0
+        call kbd_put kc
+      end
+    end
+  end
+endfn
+
 fn acpi_thread arg !hw
   acpi_start()
+  i2c_start()
   pw_set(PW_LID, bat_get(BV_LID))
   n = 0
   loop
@@ -775,6 +860,7 @@ fn acpi_thread arg !hw
     if pw_get(PW_READY) == 1
       d = static BATD
       if pw_get(PW_BATS) + d.u64[6] != 0
+        ec_events()
         if urem(n, 20) == 0
           x = bat_poll()
           bat_mark()

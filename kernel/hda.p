@@ -8,6 +8,8 @@ static HDS 256
 ; HDS words: 0 mmio base, 1 codec address, 2 DAC node, 3 output pin node, 4 stream descriptor offset, 5 afg node,
 ; 6 DAC amp steps, 7 pin devtype, 8 ring address, 9 codec vendor id, 10 amp offset (0 dB step), 11 the descriptor list
 const AU_RING 65536
+; pin devtype of a card that has neither a speaker nor a socket, only HDMI or DisplayPort
+const HDA_SCREEN 15
 const AU_CHUNK 2048
 
 fn hd_r32 off:i64 -> i64 !hw
@@ -193,7 +195,9 @@ fn hda_walk -> i64 !hw
     end
   end
   if eq pin 0
+    ; nothing but a screen's cable: kernel/mixer.p looks for a better card first
     pin = anyp
+    st64 s 7 HDA_SCREEN
   end
   if eq pin 0
     ret 0
@@ -260,6 +264,22 @@ fn hda_init bdf:i64 -> i64 !hw
     ret 0
   end
   st64 s 0 bar
+  ; AMD's controllers read the processor's caches only when they are told to
+  v = call pci_r32 bdf 0
+  v = and v 0xffff
+  amd = 0
+  if eq v 0x1002
+    amd = 1
+  end
+  if eq v 0x1022
+    amd = 1
+  end
+  if ne amd 0
+    v = call pci_r16 bdf 0x42
+    v = and v 0xfff8
+    v = or v 2
+    call pci_w16 bdf 0x42 v
+  end
   call hd_w32 8 0
   call au_wait 1
   call hd_w32 8 1

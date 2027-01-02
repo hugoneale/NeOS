@@ -5,10 +5,11 @@ suite   tests/aml/suite.asl: methods that check themselves, compiled with iasl. 
 tables  the tables of 26 real laptops (19 from HP), listed in tests/aml/real.txt and fetched from a public collection: each
         loads and starts with exactly the errors noted there, and on one of them a made-up battery is read through the
         laptop's own firmware code
-Run: tests/test_aml.py [suite] [tables]   (needs iasl: apt install acpica-tools)"""
+i2c     where the trackpads and touch screens of some of those laptops are (kernel/i2cdev.p)
+Run: tests/test_aml.py [suite] [tables] [i2c] [keys]   (needs iasl: apt install acpica-tools)"""
 import glob, os, re, shutil, struct, subprocess, sys, time, urllib.parse
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-which = [a for a in sys.argv[1:] if not a.startswith('--')] or ['suite', 'tables']
+which = [a for a in sys.argv[1:] if not a.startswith('--')] or ['suite', 'tables', 'i2c', 'keys']
 fails = []
 def check(ok, what):
     print(('PASS ' if ok else 'FAIL ') + what, flush=True)
@@ -100,6 +101,40 @@ def dy2(ts):
     check('\\_SB.BAT0._BST [0x1, 0x42CC, 0x4BB4, 0x2B5C]' in out, 'its _BST gives discharging, 17100 mW, 19380 mWh, 11100 mV')
     check(b[1] == '1 50 2 11400 19380 38760 41040 11100 0 1 102 1 0'.split(), 'plugged in: charging at 11.4 W, mains on, 102 minutes to full (%s)' % ' '.join(b[1]))
     check(b[2][:2] == ['0', '-1'] and b[2][9] == '1', 'battery taken out: none present, no percentage, still on mains (%s)' % ' '.join(b[2]))
+
+def i2c():
+    """kernel/i2cdev.p: the trackpad and touch screen of real laptops, as their own tables name them. The bytes set first are what
+    the firmware notes at start about the parts that were built in"""
+    lines = [l.strip() for l in open('tests/aml/real.txt') if l.strip() and not l.startswith('#')]
+    paths = {l.split('|')[0]: l.split('|')[3] for l in lines[1:]}
+    def found(name, cmds=()):
+        ts = real_tables(name, paths[name], lines[0][1:])
+        if ts is None: return 1, []
+        rc, out = run(ts, list(cmds) + ['I', 'T'])
+        return rc, [l for l in out if l.startswith('T ')]
+    amd = 'FEDC%s 1000 %s 61A80 %s 0 0 0 1'
+    for name, cmds, want in (
+            # HP Pavilion 15-eh0: a Synaptics trackpad and an ELAN touch screen, on two controllers
+            ('hp-pavilion-15-eh0', ['M c76a3820 47', 'M c76a381f 1'], [amd % ('5000', '2C', '20'), amd % ('2000', '10', '1')]),
+            ('hp-pavilion-15-eh0', ['M c76a3820 3'], [amd % ('5000', '15', '1')]),
+            ('hp-pavilion-15-eh0', [], []),
+            ('hp-pavilion-aero-13', [], [amd % ('5000', '15', '1')]),
+            ('hp-laptop-14-fq0', [], [amd % ('5000', '2C', '20')]),
+            # Intel: the controller is PCI device 00:15.1, its registers at 0x6000123000
+            ('hp-laptop-15-dy2', ['Q a9%04x %x' % kv for kv in ((0, 0x86), (1, 0x80), (2, 0xe9), (3, 0xa0), (0xa, 0x80), (0xb, 0xc),
+                                  (0x10, 4), (0x11, 0x30), (0x12, 0x12), (0x14, 0x60))], ['6000123000 1000 2C 61A80 20 *'])):
+        rc, out = found(name, cmds)
+        got = [x.strip() for x in out[0].split('|')[1:]] if out else None
+        ok = got is not None and len(got) == len(want) and all(g == w or (w.endswith('*') and g.startswith(w[:-1]) and g.endswith(' 2')) for g, w in zip(got, want))
+        check(rc == 0 and ok, '%s: %d on I2C (%s)' % (name, len(want), '; '.join(got or ['none'])))
+
+def keys():
+    """kernel/hotkey.p: the keys for the screen's light, which only the firmware sees, on the tables of an HP Pavilion 15"""
+    lines = [l.strip() for l in open('tests/aml/real.txt') if l.strip() and not l.startswith('#')]
+    ts = real_tables('hp-pavilion-15-eh0', [l.split('|')[3] for l in lines if l.startswith('hp-pavilion-15-eh0|')][0], lines[0][1:])
+    rc, out = run(ts, ['I', 'N 10', 'N 11', 'N 9', 'N 99', 'N 77'])
+    got = [l[2:] for l in out if l.startswith('N ')]
+    check(rc == 0 and got == ['1', '2', '4', '0', '0'], 'HP Pavilion 15-eh0: darker, brighter, the battery, an empty event and an unknown one (%s)' % got)
 
 for w in which: globals()[w]()
 print('%d failed' % len(fails) if fails else 'all AML tests passed')
