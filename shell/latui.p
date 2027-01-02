@@ -350,15 +350,6 @@ fn lt_over s:i64 win:i64
   if base < 0
     ret
   end
-  ; what can be moved is outlined until something is chosen that is not moved
-  many = 0
-  if (ey_what() - EC_NONE) * (ey_what() - EC_PART) == 0
-    many = 1
-  end
-  line = 0x3f6fd8
-  if th_dark() != 0
-    line = 0x8fb4ff
-  end
   for i 0 n
     o = (base + i) * 8
     t.u64[o] = s
@@ -370,32 +361,99 @@ fn lt_over s:i64 win:i64
     t.u64[o + 7] = win | el_get(i, EC_FLAGS) << 8 | el_leaf(i) << 24 | (el_get(i, EC_UP) & 0x8000000000000000)
     if el_get(i, EC_OFF) != 0
       t.u64[o + 5] = 0
-    else
-      x = el_get(i, EC_X)
-      y = el_get(i, EC_Y)
-      w = el_get(i, EC_W)
-      h = el_get(i, EC_H)
-      if (ey(0) - 5) | el_leaf(i) == 0
-        ; the room a container keeps free inside
-        p = el_sp(el_get(i, EC_PX), 0)
-        q = el_sp(el_get(i, EC_PY), 0)
-        if p * el_ge(h, 8) != 0
-          rrect(x, y, p, h, pk(0, 0x3aa676, 34))
-          rrect(x + w - p, y, p, h, pk(0, 0x3aa676, 34))
-        end
-        if q * el_ge(w, 8) != 0
-          rrect(x + p, y, w - 2 * p, q, pk(0, 0x3aa676, 34))
-          rrect(x + p, y + h - q, w - 2 * p, q, pk(0, 0x3aa676, 34))
-        end
-      end
-      if many != 0
-        lt_frame(x, y, w, h, 1 << 40 | pk(0, line, 70))
-      end
-      if (lte(3) - base - i - 1) | (1 - many) | el_ge(0, i) == 0
+    end
+    lt_mark(base + i, el_sp(el_get(i, EC_PX), 0), el_sp(el_get(i, EC_PY), 0))
+  end
+endfn
+; row r of what can be edited, shown as such. p, q: the room it keeps free inside, at the sides and above and below
+fn lt_mark r:i64 p:i64 q:i64
+  x = ltr(r, 3)
+  y = ltr(r, 4)
+  w = ltr(r, 5)
+  h = ltr(r, 6)
+  if w <= 0
+    ret
+  end
+  line = 0x3f6fd8
+  if th_dark() != 0
+    line = 0x8fb4ff
+  end
+  if (ey(0) - 5) | ((ltr(r, 7) >> 24) & 1) == 0
+    if p * el_ge(h, 8) != 0
+      rrect(x, y, p, h, pk(0, 0x3aa676, 34))
+      rrect(x + w - p, y, p, h, pk(0, 0x3aa676, 34))
+    end
+    if q * el_ge(w, 8) != 0
+      rrect(x + p, y, w - 2 * p, q, pk(0, 0x3aa676, 34))
+      rrect(x + p, y + h - q, w - 2 * p, q, pk(0, 0x3aa676, 34))
+    end
+  end
+  ; what can be moved is outlined until something is chosen that is not moved
+  if (ey_what() - EC_NONE) * (ey_what() - EC_PART) == 0
+    lt_frame(x, y, w, h, 1 << 40 | pk(0, line, 70))
+    if lte(3) == r + 1
+      if ltr(r, 7) >= 0
         rrect(x, y, w, h, pk(4, line, 40))
       end
     end
   end
+endfn
+; the same for a program outside the kernel (prog/lay.p), which says its elements in its list of what to draw: first how many, then each. What
+; it says counts for its own window only, and an element can only be in one that came before it
+static LTP 16            ; the first row + 1, and how many
+fn lay_head win:i64 n:i64
+  p = static LTP
+  p.u64[0] = 0
+  if lte(0) == 0
+    ret
+  end
+  n = imin(n, EL_N)
+  base = lt_rows(n)
+  if base < 0
+    ret
+  end
+  t = static LTR
+  for i 0 n
+    o = (base + i) * 8
+    t.u64[o] = LS_WIN + wget(win, W_APP)
+    t.u64[o + 1] = 0
+    t.u64[o + 2] = 0 - 1
+    t.u64[o + 5] = 0
+    t.u64[o + 7] = win | 1 << 24 | 0x8000000000000000
+  end
+  p.u64[0] = base + 1
+  p.u64[1] = n
+endfn
+; c: its container + 1, flags << 16, the room inside << 32 and << 40, whether it is a leaf << 48, its number << 49
+fn lay_row win:i64 key:i64 x:i64 y:i64 wh:i64 c:i64
+  p = static LTP
+  if p.u64[0] == 0
+    ret
+  end
+  i = (c >> 49) & 511
+  up = (c & 511) - 1
+  if i >= p.u64[1]
+    ret
+  end
+  if up >= i
+    ret
+  end
+  t = static LTR
+  r = p.u64[0] - 1 + i
+  o = r * 8
+  t.u64[o + 1] = key & 0xffffff
+  t.u64[o + 3] = x
+  t.u64[o + 4] = y
+  t.u64[o + 5] = wh >> 32
+  t.u64[o + 6] = wh & 0xffffffff
+  v = win | ((c >> 16) & 0xffff) << 8 | ((c >> 48) & 1) << 24
+  if up >= 0
+    t.u64[o + 2] = r - i + up
+  else
+    v = v | 0x8000000000000000
+  end
+  t.u64[o + 7] = v
+  lt_mark(r, (c >> 32) & 255, (c >> 40) & 255)
 endfn
 ; one thing that is no element of Lattice and can be given a look of its own: a window, a bar, a menu, a button. fw: its window | flags << 8
 fn lt_thing s:i64 key:i64 x:i64 y:i64 wh:i64 fw:i64

@@ -351,3 +351,5 @@ mds_info        mds_info           op     i<400                 -> i
 mds_bare        mds_bare           op     i<2                   -> v
 # the colours and forms its buttons were given in Edit layout (shell/style.p)
 d_bst           ud_bst             -      p o                   -> i
+# what was moved, resized or hidden in what it laid out with Lattice (prog/lay.p)
+d_lay           ud_lay             -      p o                   -> i

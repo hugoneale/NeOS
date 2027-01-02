@@ -60,6 +60,8 @@ const UL_TIPPG 48
 const UL_TIP 49
 const UL_TIPA 50
 const UL_BST 51        ; where a button is, while the layout is edited (bst_mark)
+const UL_LAY 52        ; what it laid out with Lattice, while the layout is edited (prog/lay.p): how many, then each
+const UL_LAYE 53
 const UA_AGAIN 1
 const UA_CLOSE 2
 ; per window 16 words; then what happened to it and is not sent yet: 128 events of 4 words, so that what is typed while a
@@ -471,6 +473,9 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
     if what == UL_BST
       box = 1
     end
+    if (what - UL_LAY) * (what - UL_LAYE) == 0
+      box = 1
+    end
     if what == UL_PIX
       box = 1
     end
@@ -594,6 +599,12 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
       end
       if what == UL_BST
         bst_mark(imin(ax & 1023, 998), x + ex, y + ey, ew | (c & 1) << 32)
+      end
+      if what == UL_LAY
+        lay_head(win, c & 511)
+      end
+      if what == UL_LAYE
+        lay_row(win, ax, x + ex, y + ey, ew << 32 | eh, c)
       end
       if what == UL_TIPPG
         tip_page(ax & 63)

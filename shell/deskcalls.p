@@ -336,6 +336,9 @@ fn ud_env pid:i64 b:buf -> i64
     b.u64[149] = le_ver() + 1
   end
   b.u64[150] = lt_on()
+  if le_count(LS_WIN + b.u64[146]) != 0
+    b.u64[151] = le_ver() + 1
+  end
   sty_off()
   for i 0 32
     b.u64[112 + i] = sys_get(i)
@@ -468,6 +471,22 @@ fn ud_bst pid:i64 o:buf -> i64
     if w == LS_KIND
       if n < 128
         o.u64[n * 2] = (k & 0xffffff) | a << 24
+        o.u64[n * 2 + 1] = le_rec(j, 3)
+        n += 1
+      end
+    end
+  end
+  ret n
+endfn
+; what was moved, resized or hidden in what it laid out: for each the key | the kind of change << 24, and how much (prog/lay.p)
+fn ud_lay pid:i64 o:buf -> i64
+  s = LS_WIN + wget(uw_of(pid), W_APP)
+  m = lec(6)
+  n = 0
+  for j 0 m
+    if le_rec(j, 0) == s
+      if n < 128
+        o.u64[n * 2] = (le_rec(j, 1) & 0xffffff) | le_rec(j, 2) << 24
         o.u64[n * 2 + 1] = le_rec(j, 3)
         n += 1
       end
