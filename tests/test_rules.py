@@ -179,7 +179,7 @@ ok(1, 'no agent can call the installer', not agents_inst)
 # Outside those two it is the link between paired devices and nothing else, and no program is let near the service
 NETCODE = tuple(f for f in CODE if f.startswith('kernel/') or f.startswith('svc/'))
 net = users(r'\b(nc_)?(tcp_connect|tcp_listen|udp_send|udp_open|dns_resolve|tls_connect|tls_open)\b|\bnc_resolve\b', skip=NETCODE)
-ok(7, 'outside the network service and the kernel three files reach the network: the link between paired devices, the page fetch and the Terminal's lookup and ping; no agent, model or app does (%s)' % ', '.join(net), net == ['boot/link.p', 'boot/netask.p', 'boot/tlsio.p'])
+ok(7, 'outside the network service and the kernel three files reach the network: the link between paired devices, the page fetch and lookup and ping in the Terminal; no agent, model or app does (%s)' % ', '.join(net), net == ['boot/link.p', 'boot/netask.p', 'boot/tlsio.p'])
 # lookup and ping, typed in the Terminal: a name's address and one ping, in the network thread, asked for through one call with the right tm
 na = '\n'.join(l.split(';')[0] for l in src('boot/netask.p').split('\n'))
 askcalls = [l.split() for l in src('prog/desk.txt').split('\n') if l.startswith('mc_')]
