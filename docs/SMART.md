@@ -187,8 +187,9 @@ So: still many months for a picture with the card's own drawing, as the first lo
 ([the text](https://gitlab.com/kernel-firmware/linux-firmware/-/raw/main/LICENSES/LICENCE.nvidia)). In its words they "may be copied and redistributed solely for use on operating systems distributed
 under the terms of an OSI-approved open source license", unmodified and with the licence beside them. They may not be taken apart.
 
-* **NeOS has no licence file today, so as it stands NeOS may not carry this firmware.** With an OSI-approved licence on NeOS it could.
-  That is Hugo's decision, and it is about the whole of NeOS, not about a driver.
+* **NeOS may not carry this firmware until its own licence is in place.** Hugo has chosen MIT, which is on that list. The LICENSE file is
+  not in the repository yet: it waited for the RTL8125 driver, which followed Linux's GPL code and has been written again from
+  OpenBSD's for 0.18.0 ([NETWORK.md](NETWORK.md)). Once the file is in, NeOS could carry the firmware. It stays under NVIDIA's terms there, not under MIT.
 * The same licence lets a person install the files for their own use. A NeOS that carries nothing and takes the file from a
   stick its owner filled looks possible under it. This is our reading, not a lawyer's.
 
@@ -199,7 +200,7 @@ under the terms of an OSI-approved open source license", unmodified and with the
    for that first gives a sharp picture with no driver at all. The processor then draws 78% more pixels, so it should be a choice in
    the menu and measured. Whether the firmware offers it can only be seen on the PC. Days, not months.
 2. **Talk to the card without starting anything**: find it, read its chip number and whether FSP says it is ready. Reading only.
-3. **Start the firmware** and have it answer one question (its name and memory). This needs the licence question settled first, and
+3. **Start the firmware** and have it answer one question (its name and memory). Shipping it needs NeOS's LICENSE file in place first, and
    it cannot be tested in QEMU: each try is on the real PC, so each is Hugo's decision. Then the screen, then drawing.
 
 ## Files and tests
