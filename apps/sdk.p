@@ -291,8 +291,29 @@ fn th_acc_text -> i64
   ret mix(th_acc(), 0x000000, 40)
 endfn
 
+; a colour between the card and the ink of a look that has a card of its own, or -1: then the theme's is used
+fn th_from n:i64 -> i64
+  v = lk(LK_CARD)
+  if v < 0
+    ret v
+  end
+  ret mix(v, th_ink(), n)
+endfn
+; the one filled button: the accent, or the look's own colour for it
+fn th_btn -> i64
+  v = lk(LK_BUTTON)
+  if v >= 0
+    ret v
+  end
+  ret th_acc()
+endfn
+
 ; the edge of an input, 3:1 or better against the card
 fn th_outline -> i64
+  v = th_from(150)
+  if v >= 0
+    ret v
+  end
   if ss_get(S_DARK) != 0
     ret lc_tint(0x8c8580)
   end
@@ -584,16 +605,19 @@ fn tile3d_o g:i64 x:i64 y:i64 s:i64 ov:i64 -> i64
   end
   fb = static FB
   r = s / 4
-  drop = 0x8c3c46
-  edge = 0xe6d3d6
-  face = 0xfff8f7
+  drop = lc_tint(0x8c3c46)
+  edge = lc_tint(0xe6d3d6)
+  face = lc_tint(0xfff8f7)
   lit = 0xfffdfd
   if ss_get(S_DARK) != 0
     ; in the dark a tile is a lighter pane of the same dark glass, so that the picture is what shines and not the tile
     drop = 0x000000
-    edge = lc_tint(0x4d4844)
-    face = lc_tint(0x2f2c2a)
+    edge = th_edge()
+    face = th_field()
     lit = lc_tint(0x3a3634)
+    if lk(LK_CARD) >= 0
+      lit = th_from(34)
+    end
   end
   sty(r, drop, 26)
   flat(fb, x - 1, y + 1, s + 2, s + 2)
@@ -1032,13 +1056,27 @@ fn th_soft -> i64
   if ss_get(S_CONTRAST) != 0
     ret th_acc_text()
   end
+  v = th_from(60)
   if ss_get(S_DARK) != 0
+    if v >= 0
+      ret th_from(160)
+    end
     ret lc_tint(0xa39b96)
   end
-  ret mix(th_acc(), lc_tint(0xc4b4ba), 150)
+  if v < 0
+    v = lc_tint(0xc4b4ba)
+  end
+  ret mix(th_acc(), v, 150)
 endfn
 ; the fill of a button or text field, and the thin edge around it
 fn th_field -> i64
+  v = lk(LK_CARD)
+  if v >= 0
+    if ss_get(S_DARK) != 0
+      ret th_from(26)
+    end
+    ret mix(v, 0xffffff, 190)
+  end
   if ss_get(S_DARK) != 0
     ret lc_tint(0x2f2c2a)
   end
@@ -1047,6 +1085,10 @@ endfn
 fn th_edge -> i64
   if ss_get(S_CONTRAST) != 0
     ret th_outline()
+  end
+  v = th_from(54)
+  if v >= 0
+    ret v
   end
   if ss_get(S_DARK) != 0
     ret lc_tint(0x4d4844)
@@ -1072,11 +1114,14 @@ fn track x:i64 y:i64 w:i64 h:i64 r:i64
 endfn
 fn pill x:i64 y:i64 w:i64 h:i64 r:i64
   rrect(x, y + 1, w, h, pk(r, 0x30121a, 26))
+  c = lc_tint(0xfffdfd)
   if ss_get(S_DARK) != 0
-    rrect(x, y, w, h, pk(r, lc_tint(0x57514d), 256))
-  else
-    rrect(x, y, w, h, pk(r, lc_tint(0xfffdfd), 256))
+    c = lc_tint(0x57514d)
+    if lk(LK_CARD) >= 0
+      c = th_from(64)
+    end
   end
+  rrect(x, y, w, h, pk(r, c, 256))
   if ss_get(S_CONTRAST) != 0
     rrect(x + 8, y + h - 3, w - 16, 2, pk(1, th_acc_text(), 256))
   end
@@ -1085,7 +1130,7 @@ endfn
 fn btn_box x:i64 y:i64 w:i64 h:i64 hot:i64
   if hot != 0
     rrect(x, y + 1, w, h, pk(8, 0x30121a, 40))
-    rrect(x, y, w, h, pk(8, th_acc(), 256))
+    rrect(x, y, w, h, pk(8, th_btn(), 256))
   else
     lifted(x, y, w, h, 8)
   end
@@ -1362,6 +1407,10 @@ endfn
 
 ; what is chosen in the dark: a lighter layer. The accent is kept for what is to be pressed and what is on (docs/DESIGN.md, section 0)
 fn th_sel -> i64
+  v = th_from(38)
+  if v >= 0
+    ret v
+  end
   ret lc_tint(0x383431)
 endfn
 ; how far along a slider or a drive is: the accent by day, pale in the dark

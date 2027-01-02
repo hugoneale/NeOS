@@ -268,7 +268,8 @@ endfn
 ; 11 its rights, 12 its folder, 13 a file to open + 1 (told once), 14 how many windows there can be, 15 counts the changes to the
 ; user's files;
 ; 16.. the 64 settings, 80.. the 32 values of the look, 112.. the 32 system numbers, 144 counts the changes to the clipboard,
-; 145 its window stands at a side of the screen (a panel), 146 its app, 147 where the pointer is in it (x << 32 | y, + 1; 0 elsewhere)
+; 145 its window stands at a side of the screen (a panel), 146 its app, 147 where the pointer is in it (x << 32 | y, + 1; 0 elsewhere),
+; 148.. the values 32 to 43 of the look
 const ENV_BYTES 1280
 fn ud_env pid:i64 b:buf -> i64
   w = uw_of(pid)
@@ -329,6 +330,14 @@ fn ud_env pid:i64 b:buf -> i64
       v = lk(i)
     end
     b.u64[80 + i] = v
+    ; and 32 to 43 of them from 148 on
+    if i < 12
+      v = 0 - 1
+      if 32 + i < LK_N
+        v = lk(32 + i)
+      end
+      b.u64[148 + i] = v
+    end
   end
   for i 0 32
     b.u64[112 + i] = sys_get(i)

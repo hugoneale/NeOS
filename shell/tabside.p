@@ -503,7 +503,7 @@ fn vt_tab w:i64 s:i64 x:i64 y:i64 up:i64
   end
   f = tt(w, s, TT_FLAG)
   hot = tw(w, TW_HOT)
-  bg = tc_row()
+  bg = tc_side()
   ink = mix(th_ink(), th_muted(), 150)
   lit = 0
   if hot == HT_TAB + s
@@ -740,7 +740,7 @@ fn vt_head w:i64 x:i64 y:i64
       vt_btn(w, HT_FOLD, x + 13, y + TITLEH + 4, 76)
     else
       ; no room to open it
-      ic(76, x + 21, y + TITLEH + 12, 16, mix(tc_row(), th_muted(), 110))
+      ic(76, x + 21, y + TITLEH + 12, 16, mix(tc_side(), th_muted(), 110))
     end
     vt_btn(w, HT_PLUS, x + 13, y + TITLEH + 40, 83)
     rrect(x + 14, y + TITLEH + 78, 30, 1, pk(0, th_ink(), 40))
@@ -751,7 +751,7 @@ endfn
 fn vt_ends w:i64 x:i64 y:i64 ww:i64 h:i64
   m = vt(w)
   side = ts_side(w)
-  c = tc_row()
+  c = tc_side()
   act = tw(w, TW_ACT)
   ; the head and the foot lie over a list that is rolled
   top = vt_top(m)
@@ -767,7 +767,7 @@ fn vt_ends w:i64 x:i64 y:i64 ww:i64 h:i64
   if act >= 0
     if tt(w, act, TT_USED) != 0
       vt_pic(w, act, x + 8 + wt_left(w), y + 13, th_ink())
-      tbr_name(w, act, x + 36 + wt_left(w), y + 11, ww - 36 - wt_left(w) - wt_right(w) - 20, th_ink() | c << 24)
+      tbr_name(w, act, x + 36 + wt_left(w), y + 11, ww - 36 - wt_left(w) - wt_right(w) - 20, wl_read(th_ink(), tc_row()) | tc_row() << 24)
     end
   end
   vt_head(w, x, y)
@@ -824,8 +824,10 @@ fn vt_draw w:i64 x:i64 y:i64 ww:i64 h:i64
   m = vt(w)
   side = ts_side(w)
   c = tc_row()
+  wl_set(0, c + 1)
   rrect(x + 1, y + 1, ww - 2, 40, pk(13, c, 256))
   rrect(x + 1, y + 20, ww - 2, TITLEH - 20, pk(0, c, 256))
+  c = tc_side()
   rrect(x + 1, y + TITLEH, side - 1, h - TITLEH - 20, pk(0, c, 256))
   rrect(x + 1, y + h - 40, side - 1, 39, pk(13, c, 256))
   rrect(x + side - 20, y + h - 21, 20, 20, pk(0, c, 256))

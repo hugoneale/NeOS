@@ -349,3 +349,13 @@ mds_play        mds_play           op     i<NAPPS               -> v
 mds_info        mds_info           op     i<400                 -> i
 # Media leaves the corner empty while a film plays and nobody touches anything (shell/mode.p)
 mds_bare        mds_bare           op     i<2                   -> v
+# the Theme Maker (pkg/thememaker, apps/themes.p): one of the six main colours tried, a theme file's text tried, the look in effect as
+# such a text. tm_hold makes the 20 seconds of a trial begin again and tm_keep keeps it: both only for the Theme Maker, and only while the
+# person is at its window. The look NeOS comes with
+tm_main         tm_main            st     i<6 i              -> i
+tm_open         tm_open            st     s                  -> i
+tm_text         tm_text            -      s o                -> i
+tm_hold         tm_hold            st                        -> v
+tm_keep         tm_keep            st                        -> i
+tm_normal       tm_normal          st                        -> i
+lk_trial        lk_trial           -                         => i
