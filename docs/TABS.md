@@ -32,8 +32,9 @@ the tab is shown.
 
 ## At the side
 
-Each app has its own choice: tabs along the top, or below each other in a column at the left. It is made in Settings under *System*,
-*Windows and desktops*, or with *Tabs at the side* and *Tabs on top* in the app's View menu, a tab's menu or the title bar's. All windows
+Each app with tabs has its own choice: along the top, or below each other in a column at the left. The button before the window's own
+buttons changes it, in every one of them. It is also made in Settings under *System*, *Windows and desktops*, where *Every app* sets all of
+them at once, or with *Tabs at the side* and *Tabs on top* in the app's View menu, a tab's menu or the title bar's. All windows
 of the app follow at once, new ones open so, and it is kept after a restart. All that is said above holds in the column too: a tab is
 pulled out of it and into another one.
 

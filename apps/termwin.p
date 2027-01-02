@@ -16,7 +16,7 @@ const TNH_DEL 52
 const TNH_BACK 53
 const TNH_HUE 54
 const TNH_SW 60
-const TNH_PAGE 70
+const TNH_PAGE 999
 const TN_HEAD 28
 ; the part that has the keys
 fn tn_at win:i64 -> i64

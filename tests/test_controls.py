@@ -176,7 +176,7 @@ def walk(name):
             continue                                  # the list at the left is pressed once, from the categories
         n += 1
         text_row = (name, ident >= 100) == ('notes', True) or name in ('editor', 'studio: functions') and ident >= 200     # a line of the text field, not a button
-        if name[:8] == 'terminal' and ident in (1, 2, 70):
+        if name[:8] == 'terminal' and ident in (1, 2):
             continue                                  # a terminal's own page, and the ground of the page of styles
         if (w < MIN_W or h < MIN_H) and not text_row:
             small.append((k >> 12, ident, w, h))

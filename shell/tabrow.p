@@ -13,6 +13,9 @@ const HT_G 3000
 const HT_PLUS 4000
 const HT_OWN 4005     ; the two buttons of ts_own
 const UX_TABO 3195
+const HT_VERT 4007    ; the button that puts the tabs at the side, and back on top
+const UX_TABV 3197
+const TS_VERT 34
 const UX_TGI 780      ; the pictures a group can have
 const TD_WHOLE 19     ; the tabs in the hand are whole groups: they keep them and go into no other
 const TD_FRAC 20      ; how far into the block the pointer holds it, of 256
@@ -43,7 +46,7 @@ fn tbr_room w:i64 -> i64
     ret imax(wget(w, W_H) - vt_top(m) - TV_FOOT, 60)
   end
   ww = wget(w, W_W)
-  ret imax(ww - wt_right(w) - TS_LIST - ts_own(w) - 40 - wt_left(w) - 24, 60)
+  ret imax(ww - wt_right(w) - TS_LIST - ts_vbtn(w) - ts_own(w) - 40 - wt_left(w) - 24, 60)
 endfn
 ; where each tab, group's name and the plus belong, into TT_TX and TT_TW
 fn tbr_place w:i64
@@ -469,6 +472,13 @@ fn ts_at w:i64 dx:i64 dy:i64 -> i64
       end
     end
   end
+  if dy u< TITLEH
+    if ts_vbtn(w) != 0
+      if dx - wget(w, W_W) + wt_right(w) + ts_own(w) + TS_VERT u< 32
+        ret HT_VERT
+      end
+    end
+  end
   if ts_side(w) != 0
     ret vt_at(w, dx, dy)
   end
@@ -506,7 +516,7 @@ fn ts_at w:i64 dx:i64 dy:i64 -> i64
   if dx - tw(w, TW_PLUS) / 256 - 4 u< 30
     ret HT_PLUS
   end
-  if dx - wget(w, W_W) + wt_right(w) + TS_LIST + ts_own(w) u< 30
+  if dx - wget(w, W_W) + wt_right(w) + TS_LIST + ts_vbtn(w) + ts_own(w) u< 30
     ret HT_LIST
   end
   ret 0
@@ -808,7 +818,36 @@ fn tbr_back w:i64 s:i64 x:i64 y:i64 up:i64
   tbr_words(w, s, tx, y, bg)
 endfn
 ; under the page's first line: the row's ground, then every tab. x y where the window is drawn, ww how wide
+; the button for tabs at the side stands after the arrow, in every app with tabs. A window too narrow for the column has none
+fn ts_vbtn w:i64 -> i64
+  if ts_has(w) == 0
+    ret 0
+  end
+  if wget(w, W_W) < 440
+    ret 0
+  end
+  ret TS_VERT
+endfn
+; x: the right edge of the window. A window with a column at its left, or, when the tabs are there already, with a row along its top
+fn ts_vdraw w:i64 x:i64 y:i64
+  if ts_vbtn(w) == 0
+    ret
+  end
+  bx = x - wt_right(w) - ts_own(w) - TS_VERT
+  if tw(w, TW_HOT) == HT_VERT
+    rrect(bx + 1, y + 7, 32, 30, pk(8, th_ink(), 30))
+  end
+  rrect(bx + 8, y + 14, 18, 16, pk(4, th_ink(), 256))
+  rrect(bx + 10, y + 16, 14, 12, pk(2, tc_row(), 256))
+  if tw(w, TW_VERT) == 0
+    rrect(bx + 10, y + 16, 5, 12, pk(1, th_ink(), 256))
+  else
+    rrect(bx + 10, y + 16, 14, 4, pk(1, th_ink(), 256))
+  end
+  ux_hit(w << 12 | UX_TABV, bx + 1, y + 7, 32, 30)
+endfn
 fn ts_owndraw w:i64 x:i64 y:i64
+  ts_vdraw(w, x, y)
   if ts_own(w) == 0
     ret
   end
@@ -908,12 +947,11 @@ fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
     ic(83, px + 6, y0 + 10, 16, th_ink())
   end
   ; the list of all of them, for a row that is full
-  lx = x + ww - wt_right(w) - TS_LIST - ts_own(w)
+  lx = x + ww - wt_right(w) - TS_LIST - ts_vbtn(w) - ts_own(w)
   if hot == HT_LIST
     rrect(lx + 1, y0 + 4, 28, 28, pk(14, th_ink(), 30))
   end
   ic(147, lx + 8, y0 + 11, 14, th_ink())
-  ts_owndraw(w, x + ww, y)
   ; every tab can be reached with the keys, as any control can (shell/ux.p)
   for p 0 n
     s = to(w, p)
@@ -924,6 +962,7 @@ fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
   end
   ux_hit(base | UX_TABP, px, y0 + 4, 28, 28)
   ux_hit(base | UX_TABF + 3, lx + 1, y0 + 4, 28, 28)
+  ts_owndraw(w, x + ww, y)
 endfn
 ; a group's name, and the line of its colour under its tabs
 fn tbr_chip w:i64 g:i64 x:i64 y:i64

@@ -838,7 +838,22 @@ fn sp_live win:i64 n:i64 rx:i64 cy:i64 xw:i64
     toggle(56, rx - 46, cy - 13, ss_get(S_VEGA))
     ux_off(rx - 52, cy - 17, 58, 34, T_W_VEGA)
   end
-  for i 0 4
+  ; every app with tabs at once; neither is marked while they differ
+  if b == SB_TABSALL
+    q = 0
+    for i 0 5
+      q += imin((ss_get(S_TABSIDE) >> (i * 2)) & 3, 1)
+    end
+    how = 2
+    if q == 0
+      how = 0
+    end
+    if q == 5
+      how = 1
+    end
+    segs_t(120, sx, y, sw, t | how)
+  end
+  for i 0 5
     q = SB_TABS0
     if i == 1
       q = SB_TABS1
@@ -848,6 +863,9 @@ fn sp_live win:i64 n:i64 rx:i64 cy:i64 xw:i64
     end
     if i == 3
       q = SB_TABS3
+    end
+    if i == 4
+      q = SB_TABS4
     end
     if b == q
       segs_t(110 + i * 2, sx, y, sw, t | imin((ss_get(S_TABSIDE) >> (i * 2)) & 3, 1))
