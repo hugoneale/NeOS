@@ -123,11 +123,10 @@ A picture file is averaged down to 640 x 480. A program that reads picture files
 (8192 bytes a row). `pkg/paint` and `pkg/photos` are the worked examples; `tests/test_paint.py` and `tests/test_photos.py` drive them
 in the simulator, `tests/test_os_pictures.py` in the booted system.
 
-**Screenshots.** Print Screen, or Super+Shift+S, keeps the desktop as it was last drawn as a PNG in `/home/neo/Pictures/Screenshots`
-("Screenshot.png", "Screenshot 2.png" ...). The desktop does this itself (`shell/shot.p`): no program is given a right to read the
-screen. The picture is written a row at a time straight from the frame (`apps/pngz.p`, 240 KB of memory). The bell says for twenty
-seconds that it was saved, or that it could not be, and its line opens the picture. The sign-in and lock screens are never kept.
-With a graphics card composing the screen there is no frame in memory to read yet, and the bell says it could not be saved.
+**Screenshots** are the desktop's own (`shell/snip.p`, `docs/WINDOWS.md`): no program is given a right to read the screen. They go to the
+Paste History only. Save on the card that follows puts a PNG in `/home/neo/Pictures/Screenshots` ("Screenshot.png",
+"Screenshot 2.png" ..., `shell/shot.p`); the bell then says for twenty seconds that it was saved, or that it could not be, and its line
+opens the picture.
 
 **A picture as the background.** Setting 40 (`S_WALLPIC`) names a picture file; `wall_set(ino)` and `wall_off()` set and clear it
 (a program needs the right to read files, and the file must lie in what it was given). The desktop (`shell/wallpic.p`) shows the
@@ -136,7 +135,7 @@ passes over the file so that the full 1920 x 1080 is kept, smaller ones are enla
 memory the theme paints its own background in, so it costs no memory of its own, and only on the desktop: sign-in and lock keep
 the theme. Setting 41 keeps what the file's path adds up to, because files get new numbers at every start.
 A file that is gone or damaged leaves the theme's background. `tests/test_wallpic.py` compares it with Pillow,
-`tests/test_shot.py` drives both in the simulator.
+`tests/test_shot.py` drives it and saving a screenshot in the simulator.
 
 **The held pointer.** `drag_area(id, x, y, w, h)` in the draw handler makes a place that follows the pointer while the button is held.
 The click handler then gets `hit & 4095 == id` and `hit >> 12`: 1 where the button went down, 2 for each move, 3 where it came up.

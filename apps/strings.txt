@@ -1599,6 +1599,50 @@ SHOT_DIR|Screenshots
 SHOT_NAME|Screenshot
 NT_SHOT|Screenshot saved in Pictures
 NT_NOSHOT|The screenshot could not be saved
+SN_AREA|Window or area
+SN_HAND|Freehand
+SN_ALL|Whole screen
+SN_AGAIN|Same area again
+SN_NOW|No delay
+SN_D3|3 seconds
+SN_D5|5 seconds
+SN_D10|10 seconds
+SN_PTR0|Pointer off
+SN_PTR1|Pointer on
+SN_PICK|Pick a colour
+SN_H_AREA|Press a window, or drag an area. [Enter] takes the whole screen
+SN_H_HAND|Draw around what you want. [Enter] takes the whole screen
+SN_H_PICK|Press a colour to copy its number. [Esc] goes back
+SN_H_DRAG|Let go to copy it. [Space] moves the area [Esc] starts again
+SN_H_DRAW|Let go to copy it. [Esc] starts again
+SN_H_MOVE|The area moves with the pointer. [Space] goes back to its size
+SN_PRESS|Press to copy
+SN_MARK|Mark up
+SN_KEEP|Keep on top
+SN_SAVE|Save
+SN_SAID|Copied
+SN_SAID1|It is in your Paste History. Super+V shows it
+SN_SAID2|Saved in Pictures
+SN_SAID3|In the folder Screenshots
+SN_SAID4|It could not be saved
+SN_SAID5|The drive may be full. It is still copied
+SN_SAID6|It could not be copied
+SN_SAID7|There is no room left. Save puts it in Pictures
+SN_SAID8|There is no room on top
+SN_SAID9|Close another picture first. It is still copied
+SN_WAIT|until the screenshot. Esc stops it
+SN_PICKED|is copied
+SN_NOROOM|There is not enough free memory for a screenshot
+SN_TITLE|Screenshot
+MK_PEN|Pen
+MK_LIGHT|Highlighter
+MK_ARROW|Arrow
+MK_BOX|Box
+MK_TEXT|Text
+MK_NUM|Number
+MK_COVER|Cover
+MK_CROP|Crop
+MK_COPY|Copy
 # circuits and the Coordinator (apps/taskmgr.p Circuits tab, the Terminal's `circuit` and `ask`)
 TM_CIRCUITS|Circuits
 CI_ASK|Ask

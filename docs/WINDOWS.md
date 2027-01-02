@@ -73,6 +73,36 @@ without entries needs nothing. A program that does not answer in a third of a se
 
 Code: `shell/ctx.p`, `shell/snap.p`, `shell/switch.p`, `shell/wm.p`. Checked by `tests/test_windows.py`.
 
+## Screenshots
+
+**Print Screen**, or Super+Shift+S, stops the picture on the screen and darkens it (`shell/snip.p`). The window under the pointer is
+outlined: a press takes it, whole even when others lie over it. Dragging takes an area; beside the pointer a magnifier shows the pixel it
+is on, the size and the colour. Space makes the area move with the pointer, the arrows move its corner by a pixel, Esc starts again, and
+letting go copies. Enter or Print Screen takes the whole screen. The bar in the dock's place has freehand (what is outside the shape
+turns white), the whole screen, the same area again, a delay of 3, 5 or 10 seconds (choose first, then open the menu that is to be in the
+picture), the pointer on or off, and a colour picker that copies `#RRGGBB`.
+
+| Keys | Result |
+|---|---|
+| Print Screen, Super + Shift + S | Choose what to take |
+| Shift + Print Screen | The whole screen at once |
+| Alt + Print Screen | The window in front at once |
+
+What is taken goes to the Paste History and **nowhere else**. A card in the corner says so for some seconds (`shell/snipcard.p`), with
+Mark up, Keep on top, Save and delete; Save is what puts a file in Pictures/Screenshots (`shell/shot.p`).
+
+**Mark up** (`shell/snipmark.p`): pen, highlighter, arrow, box, text, number, cover, crop, five colours, undo and redo. Copy makes a new
+entry; the first picture stays. Cover is a solid box written over the pixels, so the copy holds nothing of what was under it. Esc goes back
+without a copy, and the drawing is there again when the same picture is opened from the card.
+
+**Keep on top** leaves up to three pictures in front of the windows; they can be dragged, and the pointer over one shows mark up, copy, close.
+
+How it works: the screen is copied at the end of a normal frame, before brightness and night light and without the pointer, so neither is in
+the picture (`scg_freeze`). When a graphics card draws the desktop the frame is read back from the card (`gpu_read` in `gpu/exec.p`, called in
+`boot/main.p`). A capture shows what the screen shows and no more. The sign-in and lock screens cannot be taken. The memory, 32 MB, is taken at
+the first use (`kernel/LATE`); without that much free the line at the top says so. Packing is spread over the next rounds of the desktop, and
+done at once when something is pasted or saved first. There is no recording of the screen.
+
 ## Paste History and the emoji keyboard
 
 **Super+V** opens the Paste History next to the pointer (`shell/clips.p`): the last 25 things that were copied, the newest first, with a small picture of a

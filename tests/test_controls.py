@@ -129,6 +129,12 @@ for w, page, b in (('password', 'SIGNIN', 84), ('drive password', 'DRIVEKEY', 85
     STATES['settings: ' + w] = go(setting(SET['SP_' + page]), (2, b))
 STATES['settings: search'] = Sc().app('sett').t(10).typ('dark').t(6).c
 
+# a screenshot: choosing, its card, drawing on it, and kept on top (shell/snip.p)
+SHOT = app('calc') + ['K 209 0', 'T', 'R']
+def taken(*presses):
+    s = SHOT + ['M 200 200', 'T', 'R', 'D 200 200', 'T', 'M 300 300', 'T', 'M 700 500', 'T', 'R', 'U 700 500'] + ['T', 'R'] * 10
+    return go(s, *presses)
+STATES.update({'screenshot': SHOT, 'screenshot: card': taken(), 'screenshot: mark up': taken(3631), 'screenshot: on top': taken(3632)})
 # leaving the machine shows nothing in the simulator: the host acts on it (tests/test_os.py restarts for real)
 HOST_ACTS = set()
 MIN_W, MIN_H = 32, 32     # the floor in docs/ROADMAP.md
@@ -149,6 +155,8 @@ SECOND = {'terminal: styles': [TERM + hit(3196) + hit(34)],
     'task manager': [then(app('task'), 390, 170), then(app('task'), 300, 256)],     # another tab, a task chosen
 }
 SECOND['program check'] = [go(STATES['program check'], (3, 11))]                            # the second tab open
+SECOND['screenshot'] = [go(SHOT, 3601)]                                                     # Freehand chosen
+SECOND['screenshot: mark up'] = [taken(3631, 3612, 3621)]                                   # another tool, another colour
 for w in STATES:
     if w[:8] == 'settings': SECOND[w] = [STATES['settings 0' if w != 'settings 0' else 'settings 13']]
 def other(w, *cells): SECOND['settings: ' + w].append(setting(SET['SP_' + w.upper()], *cells))
@@ -163,6 +171,10 @@ NO_CHANGE = {('vega', 1), ('hive', 1), ('hive: agent', 1), ('devices: one', 31),
 def top(rows, px, py):
     return [k for k, x, y, w, h in rows if x <= px < x + w and y <= py < y + h][-1]
 
+def dim(ident):
+    """a cover that says why, or a number the walk leaves alone; the screenshot tool's own are pressed (UX_SNB to UX_SNF, shell/snip.p)"""
+    return ident >= 1024 and not 3600 <= ident < 3660
+
 def walk(name):
     state, bad, small, n, todo = cmds(STATES[name]), [], [], 0, []
     rows = hits(state)
@@ -170,7 +182,7 @@ def walk(name):
         if name != 'desktop' and (k, x, y, w, h) in BASE:
             continue                                  # the bars are pressed once, from the bare desktop
         ident = k & 4095
-        if ident == 999 or ident >= 1024:
+        if ident == 999 or dim(ident):
             continue                                  # panel backgrounds, and dimmed controls that say why
         if name[:8] == 'settings' and name != 'settings 0' and k >> 12 == 2 and ident < 17:
             continue                                  # the list at the left is pressed once, from the categories
@@ -181,7 +193,7 @@ def walk(name):
         if (w < MIN_W or h < MIN_H) and not text_row:
             small.append((k >> 12, ident, w, h))
         cx, cy = x + w // 2, y + h // 2
-        if (name, ident) in NO_CHANGE or top(rows, cx, cy) & 4095 >= 1024:
+        if (name, ident) in NO_CHANGE or dim(top(rows, cx, cy) & 4095):
             continue                                  # a dimmed cover lies over it
         todo.append(((k, x, y, w, h), (cx, cy)))
     dead = []

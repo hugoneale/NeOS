@@ -18,6 +18,7 @@ in seconds without a virtual machine. `docs/DESIGN.md` is the rule book for how 
 | Start: all apps and search | `find.p`, its sheet in `desk.p` | `tests/test_ux.py`, `tests/test_controls.py`, `tests/test_pkg.py` |
 | What the search understands: people, meaning, things to do (docs/SEARCH.md) | `smart.p`, words in `apps/smart.txt` | `tests/test_smart.py`, `tests/test_rules.py` |
 | Paste History (Super+V) and the emoji keyboard (Super and full stop) | `clips.p emoji.p`, pictures `clippic.p`, saved by `clipkeep.p` (`docs/WINDOWS.md`) | `tests/test_clips.py`, `tests/test_emoji.py`, whole system `tests/test_os_clips.py` |
+| Screenshots (Print Screen): taking them, the card and pictures on top, drawing on them | `snip.p`, `snipcard.p`, `snipmark.p`, memory `snipmem_*.p`, saving `shot.p` (`docs/WINDOWS.md`) | `tests/test_snip.py`, `tests/test_shot.py`, whole system `tests/test_os_snip.py` |
 | Messages behind the bell | `notes.p` | `tests/test_ux.py`, `tests/test_hive.py` |
 | Live tiles, in Start, on the desktop and at sign-in | `tiles.p` | `tests/test_tiles.py` |
 | Setup and sign-in | `welcome.p` | `tests/test_tiles.py`, `tests/test_flow.py`, `tests/test_contrast.py` |

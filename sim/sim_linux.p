@@ -1170,6 +1170,21 @@ fn main -> i64 !os
       if eq a 44
         v = call cl_pinned bb
       end
+      ; E 55 cell value, E 56, E 57: the screenshot (shell/snip.p), its pictures on top, what is drawn on it; E 58 i: pixel i of its memory
+      if eq a 55
+        v = call scgs bb
+      end
+      if eq a 56
+        v = call pins bb
+      end
+      if eq a 57
+        v = call mku bb
+      end
+      if eq a 58
+        t = static SNA
+        v = ld32 t bb
+        v = and v 0xffffff
+      end
       ; E 45 0 number: the screen goes into the Paste History as a picture, as the screenshot tool does it (shell/clippic.p); E 46 k: what
       ; the clipboard is (0), how long its second form (1), how large and long its picture (2, 3); E 47 i: what entry i is
       if eq a 45
