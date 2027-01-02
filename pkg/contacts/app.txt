@@ -3,7 +3,7 @@
 id 35
 name Contacts
 size 900 620
-icon 23 blue
+icon 119 blue
 prefix ctc
 rights fr,fw
 folder /home/neo/Documents

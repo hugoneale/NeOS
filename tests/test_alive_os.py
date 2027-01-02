@@ -22,8 +22,9 @@ def check(ok, what):
     print(('PASS ' if ok else 'FAIL ') + what)
     if not ok: fails.append(what)
 def chroma(path):
-    """how colourful the wallpaper is where no window, bar or panel stands"""
-    w = np.asarray(Image.open(path).convert('RGB'), dtype=float)[120:960, 1320:1900]
+    """how colourful the wallpaper is where no window, bar or tile stands: on the right, under the tiles (one of them shows a picture
+    that changes by itself)"""
+    w = np.asarray(Image.open(path).convert('RGB'), dtype=float)[640:960, 1320:1900]
     ch = w.max(2) - w.min(2)
     m = ch > 24
     sat = float((ch[m] / w.max(2)[m]).mean() * 100) if m.sum() > 1000 else 0.0

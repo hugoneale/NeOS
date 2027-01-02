@@ -3,7 +3,7 @@
 id 97
 name Writer
 size 1060 780
-icon 70 blue
+icon 111 blue
 prefix wri
 rights fr,fw
 folder /

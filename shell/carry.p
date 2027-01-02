@@ -137,6 +137,9 @@ fn cy_up x:i64 y:i64 -> i64
   k = cy(5)
   cy_drop_all()
   if st == 2
+    if ts_files(x, y, cy(1), cy(3)) != 0
+      ret 1
+    end
     if o != 0
       fop_offer(cy(1), cy(3))
       apps_drop(k >> 12, k & 4095, gget(G_CMODS))
@@ -198,6 +201,6 @@ fn cy_draw
   y = imin(gget(G_MY) + 16, gget(G_H) - 44)
   edged(x, y, w + 52, 38, 10)
   files_pic(ino, x + 9, y + 8, 22)
-  dtf(F_SMALL, x + 39, y + 9, s, fit(w, th_ink()))
+  dtf(F_SMALL, x + 39, y + 10, s, fit(w, th_ink()))
 endfn
 static CYN 96

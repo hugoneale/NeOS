@@ -4,7 +4,7 @@
 ; and one case in sp_live. apps/settings.p has what the settings do; this file has what they look like and where they stand.
 ;
 ; ---------------------------------------------------------------- the map
-; A node is 8 bytes and three texts, each ending in 0. Byte 0 says what it is; the others are in apps/gensettings.py, `node`.
+; A node is 8 bytes and four texts, each ending in 0. Byte 0 says what it is; the others are in apps/gensettings.py, `node`.
 const SN_CAT 1
 const SN_PAGE 2
 const SN_GROUP 3
@@ -151,7 +151,7 @@ fn sm_index
       nv += 1
     end
     o += 8
-    for k 0 3
+    for k 0 4
       while r[o] != 0
         o += 1
       end
@@ -169,7 +169,7 @@ fn sm n:i64 k:i64 -> i64
   x = static SMI
   ret r[x.u64[n] + k]
 endfn
-; text k of node n (0 its name, 1 what it is, 2 the words of its control): where it starts << 16 | its length
+; text k of node n (0 its name, 1 what it is, 2 the words of its control, 3 what it is when its row does not say it): where it starts << 16 | its length
 fn sm_t n:i64 k:i64 -> i64
   r = static SMR
   x = static SMI
@@ -684,7 +684,7 @@ fn why_glyph why:i64 -> i64
     ret 52
   end
   if why >= 128
-    ret 110
+    ret 154
   end
   ret 140
 endfn
@@ -700,7 +700,7 @@ endfn
 
 ; ---------------------------------------------------------------- controls that wait: what will stand there, in grey, and nothing to press
 fn off_ink -> i64
-  ret mix(th_muted(), th_field(), 110)
+  ret mix(th_muted(), th_field(), 72)
 endfn
 fn off_box x:i64 y:i64 w:i64
   rrect(x, y, w, 36, pk(8, th_edge(), 150))
@@ -735,7 +735,7 @@ fn ctl_off n:i64 rx:i64 cy:i64
     w = imax(w + 52, 140)
     off_box(rx - w, cy - 18, w)
     sm_draw(F_BODY, rx - w + 14, cy - 10, t, fit(w - 40, c))
-    ic(103, rx - 28, cy - 8, 16, c)
+    ic(147, rx - 28, cy - 8, 16, c)
   end
   if k == SK_BTN
     w = imax(w + 32, 88)
@@ -780,18 +780,19 @@ fn segs_t id:i64 x:i64 y:i64 w:i64 tv:i64
   n = sm_choices(t)
   w = w / n
   track(x, y, w * n, 36, 9)
+  on = tv & 255
+  if on < n
+    if id == 0
+      rrect(x + on * w + 3, y + 3, w - 6, 30, pk(7, th_field(), 200))
+    else
+      seg_pill(x, y, x + on * w, w)
+    end
+  end
   for i 0 n
     c = sm_choice(t, i)
     col = th_ink()
     if id == 0
       col = off_ink()
-    end
-    if i == tv & 255
-      if id == 0
-        rrect(x + i * w + 3, y + 3, w - 6, 30, pk(7, th_field(), 200))
-      else
-        pill(x + i * w + 3, y + 3, w - 6, 30, 7)
-      end
     end
     sm_draw(F_BTN, x + i * w + imax((w - sm_w(F_BTN, c)) / 2, 4), y + 8, c, fit(w - 6, col))
     if id != 0
@@ -836,6 +837,21 @@ fn sp_live win:i64 n:i64 rx:i64 cy:i64 xw:i64
   if b == SB_VEGA
     toggle(56, rx - 46, cy - 13, ss_get(S_VEGA))
     ux_off(rx - 52, cy - 17, 58, 34, T_W_VEGA)
+  end
+  for i 0 4
+    q = SB_TABS0
+    if i == 1
+      q = SB_TABS1
+    end
+    if i == 2
+      q = SB_TABS2
+    end
+    if i == 3
+      q = SB_TABS3
+    end
+    if b == q
+      segs_t(110 + i * 2, sx, y, sw, t | imin((ss_get(S_TABSIDE) >> (i * 2)) & 3, 1))
+    end
   end
   if b == SB_RES
     segs_t(23, sx, y, sw, t | ss_get(S_RES))
@@ -1022,6 +1038,52 @@ fn sp_colour rx:i64 ry:i64
 endfn
 
 ; ---------------------------------------------------------------- the lines, drawn
+; what setting n does and what it waits for, for whoever rests on its row (shell/tip.p)
+fn sr_tip n:i64 x:i64 y:i64 wh:i64
+  b = static STB
+  m = sj_t(0, sm_t(n, 0))
+  d = sm_t(n, 1)
+  if d & 65535 == 0
+    d = sm_t(n, 3)
+  end
+  b[m] = 10
+  m += 1
+  if d & 65535 != 0
+    m = sj_t(m, d)
+    b[m] = 32
+    m += 1
+  end
+  s = sm(n, 1)
+  if s == SR_FIXED
+    m = sj_k(m, AT_ST_TIPFIX)
+  end
+  if s == SR_SOON
+    m = sj_k(m, AT_ST_TIPSOON)
+  end
+  if s == 0
+    w = static SMW
+    m = sj_k(m, AT_ST_TIPWAIT)
+    m = sj_t(m, sm_t(w.u64[sm(n, 3) - 1], 0))
+    b[m] = 46
+    m += 1
+  end
+  if s == SR_ELSE
+    v = static SMV
+    m = sj_k(m, AT_ST_WORKSIN)
+    m = sj_t(m, sm_t(v.u64[sm(n, 3) - 128], 0))
+    m = sj_k(m, AT_ST_TODAY)
+    b[m] = 46
+    m += 1
+  end
+  if b[m - 1] == 32
+    m -= 1
+  end
+  t = slice b 0 m
+  k = n % 400
+  tip_area(k, x, y, wh >> 16, wh & 65535)
+  tips(TIP_AREA + k, t)
+endfn
+
 ; a setting: node n at (x, y), w wide and h high
 fn dr_set win:i64 n:i64 x:i64 y:i64 wh:i64
   w = wh >> 16
@@ -1048,15 +1110,16 @@ fn dr_set win:i64 n:i64 x:i64 y:i64 wh:i64
   ; more settings under this one: an arrow that opens them
   if sm(n, 5) & 2 != 0
     if ss_get(S_SOON) != 0
-      g = 87
+      g = 147
       if as_get(win, SS_OPEN) == n + 1
-        g = 121
+        g = 137
       end
       ic(g, rx - 18, cy - 9, 18, th_ink())
       hit(600 + (n & 63), rx - 26, cy - 17, 34, 34)
       rx -= 42
     end
   end
+  sr_tip(n, x, y, wh)
   room = w - 60 - ctl_w(n)
   if below != 0
     room = w - 40
@@ -1433,17 +1496,17 @@ fn dr_side win:i64 x:i64 y:i64 h:i64
   q = static SQB
   qn = as_get(win, SS_QN)
   s = slice q 0 qn
-  sfield(x + 16, y, 204, s, sel_flag(as_get(win, SS_FIELD), SF_FIELD))
-  hit(16, x + 16, y, 204, 36)
+  sfield(x + 16, y, 220, s, sel_flag(as_get(win, SS_FIELD), SF_FIELD))
+  hit(16, x + 16, y, 220, 36)
   y += 46
   step = clamp((h - 46) / SM_CATS, 32, 42)
   for i 0 SM_CATS
     if sc_show(i) != 0
       n = sm_cat(i)
-      row_bg(x + 16, y, 204, step - 2, sel_flag(cat, i))
+      row_bg(x + 16, y, 220, step - 2, sel_flag(cat, i))
       ic(sm(n, 7), x + 24, y + (step - 22) / 2, 20, pu_ink(sm(n, 3)))
       sm_draw(F_BODY, x + 56, y + (step - 23) / 2, sm_t(n, 0), fit(176, th_ink()))
-      hit(1 + i, x + 16, y, 204, step)
+      hit(1 + i, x + 16, y, 220, step)
       y += step
     end
   end
@@ -1454,9 +1517,9 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
   appcard(x, y, w, h)
   top = y + TITLEH + 12
   dr_side(win, x, top, h - TITLEH - 24)
-  rrect(x + 236, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
-  cx = x + 268
-  cw = w - 268 - 32
+  rrect(x + 252, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
+  cx = x + 280
+  cw = w - 280 - 32
   ; where a press on a slider counts from
   as_set(win, 100, cx + cw - 260)
   as_set(win, 101, 240)
@@ -1712,6 +1775,12 @@ fn sp_key win:i64 c:i64 mods:i64 -> i64
     end
   end
   d = set_rolls(c, mods)
+  if c == 214
+    if as_get(win, SS_QN) != 0
+      ; End is the line's while something is typed in it
+      d = 0
+    end
+  end
   if d != 0
     as_set(win, SS_TOP, clamp(as_get(win, SS_TOP) + d, 0, as_get(win, SS_LAST)))
     ret 1
@@ -1729,7 +1798,7 @@ fn sp_key win:i64 c:i64 mods:i64 -> i64
     end
     ret 1
   end
-  if mods & 14 != 0
+  if mods & 2 != 0
     ret 1
   end
   n = as_get(win, SS_QN)
@@ -1743,7 +1812,7 @@ fn sp_key win:i64 c:i64 mods:i64 -> i64
     end
   end
   q = static SQB
-  m = uw_edit(q, n, 32, c)
+  m = ln_edit(q, n, 32, c)
   if m != n
     as_set(win, SS_QN, m)
     as_set(win, SS_TOP, 0)

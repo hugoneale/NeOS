@@ -4,10 +4,11 @@
 #   token+value and token-value move it from where it is
 # A word ending in -er or -ish is looked up without the ending. Hue is the OKLCH angle.
 @trigger make look looks theme style restyle design redesign recolour recolor interface desktop
-@skip a an and the it its this that please to of with me my i we our us so in on go for like feel feels turn can could would you want wants need some thing things something everything all whole os neos screen windows window just now but then also too colour color colours colors tone tones shade shades hue vibe mood way kind
+@skip a an and the it its this that please to of with me my i we our us so in on go for like feel feels turn can could would you want wants need some thing things something all whole os neos screen show put bar just text now but then also too colour color colours colors tone tones shade shades hue vibe mood way kind
 # how far the next word goes, in percent
 @more more:100 much:180 very:180 really:180 far:200 way:200 lot:180 lots:180 extremely:250 super:220 totally:250 quite:130 pretty:130 rather:120 slightly:40 bit:50 little:50 touch:35 tad:35 somewhat:60 hint:30 subtly:35 mostly:140
-@less less not no without never fewer
+@less less not no without never fewer hide remove
+@part background:2 backdrop:2 wallpaper:2 topbar:3 top_bar:3 menu_bar:3 dock:4 taskbar:4 windows:5 window:5 menus:5 panels:5 everything:1
 @random surprise random anything whatever
 
 # colours
@@ -147,6 +148,21 @@ frosted | card_opacity-35
 translucent | card_opacity-55
 transparent | card_opacity-70
 airy | card_opacity-40 tone+8 corner+3
+
+# size, and what stands in the dock
+big | dock_size=56 text_big=1
+bigger | dock_size+10 text_big+1
+large | dock_size=56 text_big=1
+larger | dock_size+10 text_big+1
+huge | dock_size=64 text_big=1
+small | dock_size=34 text_big=0
+smaller | dock_size-8 text_big-1
+tiny | dock_size=32 text_big=0
+the search | dock_search+1
+show search | dock_search+1
+hide search | dock_search-1
+remove search | dock_search-1
+no search | dock_search-1
 
 # pace and feeling
 calm | energy-25 vivid-12 contrast-8 corner+3

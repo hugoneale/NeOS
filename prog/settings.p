@@ -3,6 +3,7 @@
 static SNM 64
 
 fn app_init win:i64
+  tabs_init(win)
   set_init(win)
 endfn
 
@@ -27,6 +28,7 @@ endfn
 
 fn app_draw win:i64 w:i64 h:i64
   set_draw(win, 0, 0, w, h)
+  tabs_tell(win)
 endfn
 
 ; the name on the account
@@ -54,4 +56,27 @@ endfn
 ; a password line can be pasted into
 fn app_right win:i64 hit:i64
   ctx_field(win, hit, as_get(win, SS_FIELD))
+endfn
+
+; its tabs (apps/tabs.p)
+fn app_tab win:i64 op:i64 s:i64 t:i64
+  tabs_ev(win, op, s, t)
+endfn
+fn ap_pack win:i64 o:buf -> i64
+  ret set_pack(win, o)
+endfn
+fn ap_unpack win:i64 s:buf
+  set_unpack(win, s)
+endfn
+fn ap_fresh win:i64
+  set_fresh(win)
+endfn
+fn ap_tell win:i64 o:buf -> i64
+  ret set_tabname(win, o)
+endfn
+fn ap_ask win:i64 -> i64
+  ret 1
+endfn
+fn ap_dirty win:i64 -> i64
+  ret 0
 endfn

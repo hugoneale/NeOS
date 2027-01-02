@@ -24,7 +24,7 @@ SIZE = 320 * MIB
 ESP, ROOT_, HOME = (1 * MIB, 32 * MIB), (36 * MIB, 48 * MIB), (286 * MIB, 32 * MIB)     # first sector, sectors
 # the free space lies from 84 to 286 MiB; NeOS takes all of it
 FREE = (84 * MIB, 202 * MIB)
-P1 = FREE[0]; P2 = P1 + 32768; P2N = FREE[1] - 32768
+P1 = FREE[0]; P2 = P1 + 65536; P2N = FREE[1] - 65536
 HOSTNAME = b'the-other-system\n'
 
 def sh(*a, **k): return subprocess.run(a, capture_output=True, text=True, **k)
@@ -226,11 +226,11 @@ def main():
 
     # --- NeOS put back beside it
     with open(img, 'rb') as f: f.seek((P2 + ns.VOL_LBA) * 512); vol = hashlib.sha256(f.read((P2N - ns.VOL_LBA) * 512)).hexdigest()
-    with open(img, 'r+b') as f: f.seek(P1 * 512); f.write(os.urandom(32768 * 512))
+    with open(img, 'r+b') as f: f.seek(P1 * 512); f.write(os.urandom(65536 * 512))
     s = installer(img)
     try:
         pick(s); s.expect('Choice (nothing is changed yet):', 30); said = s.buf_before.decode('latin-1')
-        check('NeOS start 16 MiB' in said and '1) Repair the NeOS on this disk.' in said and '2) The whole disk.' in said, 'a disk that holds NeOS beside another system: repair is offered, and the whole disk')
+        check('NeOS start 32 MiB' in said and '1) Repair the NeOS on this disk.' in said and '2) The whole disk.' in said, 'a disk that holds NeOS beside another system: repair is offered, and the whole disk')
         time.sleep(0.2); s.send('1\r'); s.line('anything else changes nothing:', 'REPAIR'); s.expect('REPAIR-OK', 300)
     finally: s.close()
     with open(img, 'rb') as f: f.seek((P2 + ns.VOL_LBA) * 512); vol2 = hashlib.sha256(f.read((P2N - ns.VOL_LBA) * 512)).hexdigest()

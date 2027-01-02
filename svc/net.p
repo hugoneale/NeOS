@@ -19,6 +19,8 @@
 ;  15 ping(dst, ticks)           16 resolve(name)          17 lease()   ask for an address again
 ;  18 name_server(ip, port)     19 tcp_peer(s)   the address at the other end
 ;  20 put(offset) + bytes        21 take(offset, n)
+;  22 smart(what, a, b)          what the driver has learned (svc/smartnet.p): 0 word a of its record, 1 suggest level b for
+;                                knob a, 2 the level of knob a in use, 3 how many levels knob a has
 const NT_HDR 40
 const NT_RHDR 32
 const NT_PARK 2048
@@ -321,6 +323,9 @@ fn nt_serve l:i64 n:i64 -> i64 !hw
       end
     end
   end
+  if eq op 22
+    r = call sn_ask a1 a2 a3
+  end
   st64 a 0 r
   ret len
 endfn
@@ -332,6 +337,7 @@ fn main -> i64 !hw
     if eq ok 0
       call nt_ownaddr
     end
+    call sn_start k
   end
   q = static NTQ
   a = static NTA
@@ -339,7 +345,10 @@ fn main -> i64 !hw
   loop
     busy = 0
     if ne k 0
+      c0 = call nic_get 11
       busy = call net_poll
+      call sn_meter busy c0
+      call sn_tick
     end
     for l 0 4
       rq = slice q 0 256

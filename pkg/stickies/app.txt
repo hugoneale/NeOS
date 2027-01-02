@@ -3,7 +3,7 @@ id 33
 name Sticky Notes
 short Stickies
 size 836 620
-icon 62 yellow
+icon 116 yellow
 prefix stk
 rights fr,fw
 folder /home/neo/Documents

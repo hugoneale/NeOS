@@ -19,6 +19,7 @@ want = [int(a) for a in sys.argv[1:] if a.isdigit()] or [1, 2, 3, 4, 5]
 if '--built' not in sys.argv:
     # the tiny model reads 64 tokens at once and has a token for every byte: VEGA's own line is longer than that. 512, as the real one
     sys.path.insert(0, PL + '/tools/aplm'); import mkmodel
+    os.makedirs('build', exist_ok=True)      # a fresh copy of the sources has none yet
     w0 = mkmodel.write; mkmodel.write = lambda *a: w0(*a[:-1], 512); mkmodel.tiny(NEM)
     # the image with a model in it is another image: the one without is kept for the tests that come after this one
     keep = os.path.exists('build/neos-os.bin')
@@ -44,8 +45,8 @@ def wait_line(q, tag, n=1, timeout=120):
         if not q.alive(): return None
         time.sleep(1)
     return None
-def start(switch):
-    q = Q(None, kernel=IMG, extra=['-append', switch] if switch else [])
+def start(switch, mem='512M'):
+    q = Q(None, kernel=IMG, mem=mem, extra=['-append', switch] if switch else [])
     q.wait_for('B', 1, 120); time.sleep(1)
     q.typ(PW); q.press('ret'); time.sleep(1); q.typ(PW); q.press('ret')
     q.wait_for('p1', 1, 300); time.sleep(12)
@@ -60,10 +61,10 @@ def ask(q, text='hello the'):
     q.typ(text); q.key('ret')
 def frames(q):
     return q.count('.')          # one for every picture the desktop's loop shows (boot/main.p)
-def run(n, switch, body):
+def run(n, switch, body, mem='512M'):
     if n not in want: return
     print('---- start %d%s' % (n, ' (%s)' % switch if switch else ''), flush=True)
-    q = start(switch)
+    q = start(switch, mem)
     try:
         body(q)
         check(q.alive() and 'PANIC' not in q.dbg(), 'start %d: NeOS is still running and never stopped' % n)
@@ -123,11 +124,15 @@ def full(q):
         print('     %-13s %s; the model so far: %s' % (name, 'started' if q.count('u1') > n else 'no new program', ' '.join(got) or 'kept'), flush=True)
         if not q.alive() or 'PANIC' in q.dbg(): break
     q.shot('/tmp/os-model-full.ppm')
+    # the window of the last one says "Not enough memory to open this app" (apps/prog.p); the picture is build/os-model-full.ppm
+    shutil.copy('/tmp/os-model-full.ppm', 'build/os-model-full.ppm')
+    check(bool(lines(q, 'app nor')), 'an app that does not fit is refused for want of memory before it starts')
+    check('user process fault' not in q.dbg(), 'and no app was started into too little memory and died of it')
     check(bool(lines(q, 'mdl rst')), 'the programs needed the room, and the model gave its caches back')
     f0 = frames(q); time.sleep(3); q.key('ctrl', 'spc'); time.sleep(4)
     check(q.alive() and frames(q) > f0, 'the desktop still draws and answers the keyboard')
 
-run(1, '', fits)
+run(1, '', fits, mem='1G')      # with 512 MB the caches go back after every answer (docs/MEMORY.md)
 run(2, 'mdltest1', fault)
 run(3, 'mdltest2', nofit)
 run(4, 'mdltest3', room)

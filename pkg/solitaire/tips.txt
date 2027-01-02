@@ -1,0 +1,12 @@
+about|The well-known card game: build each suit from the ace up to the king.
+1|Deals new cards.
+2|Takes back the last move.
+3|Shows a move you can make.
+4|Turns over one card at a time. This is easier.
+5|Turns over three cards at a time. This is harder.
+6|Puts all the cards that are left in their place for you.
+10|The pile. Press to turn over the next card.
+11|The top card can be played. Drag it to a column or a suit.
+12-15|Build one suit here, from the ace up to the king.
+16-22|An empty column. Only a king may go here.
+30-189|Drag this card onto one of the other colour that is one higher.

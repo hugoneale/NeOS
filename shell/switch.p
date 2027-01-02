@@ -57,6 +57,12 @@ fn th_take id:i64
   mo_set(mo.win_h + id, oh)
   mo_set(mo.win_oy + id, oo)
   mo_set(mo.win_a + id, oa)
+  ; without the strip that lies under the top bar
+  if wget(id, W_MODE) == M_MAX
+    un = win_under(y)
+    y += un
+    h -= un
+  end
   tw = WPW
   th = h * WPW / w
   if th > WPH
@@ -183,10 +189,14 @@ fn over x:i64 y:i64 w:i64 h:i64 -> i64
 endfn
 ; a small round close button in the top right corner of a card
 fn card_x key:i64 x:i64 y:i64
-  rrect(x, y, 24, 24, pk(12, 0xb0596a, 256))
+  c = 0xb0596a
+  if ss_get(S_DARK) != 0
+    c = lc_tint(0x5a534f)
+  end
+  rrect(x, y, 24, 24, pk(12, c, 256))
   for i 0 9
-    rrect(x + 8 + i, y + 8 + i, 2, 2, pk(0, 0xffffff, 256))
-    rrect(x + 8 + i, y + 16 - i, 2, 2, pk(0, 0xffffff, 256))
+    rrect(x + 7 + i, y + 7 + i, 2, 2, pk(0, 0xffffff, 256))
+    rrect(x + 7 + i, y + 15 - i, 2, 2, pk(0, 0xffffff, 256))
   end
   ux_hit(UX_X + key - UX_SA, x - 2, y - 2, 28, 28)
 endfn
@@ -625,8 +635,8 @@ endfn
 fn tv_draw
   W = gget(G_W)
   H = gget(G_H)
-  ux_hit(UX_BLOCK, 0, TOPH, W, H - TOPH - TASKBAND)
-  veil(0, 0, W, H - TASKBAND, 0, (190 << 40) | (190 << 24) | wall_back())
+  ux_hit(UX_BLOCK, 0, toph(), W, H - toph() - taskband())
+  veil(0, 0, W, H - taskband(), 0, (190 << 40) | (190 << 24) | wall_back())
   n = tv_count()
   if n == 0
     utc(F_ROWT, F_ROWT_ASC, W / 2, H / 3, T_TV_EMPTY, on_wall(0xffffff))
@@ -636,13 +646,13 @@ fn tv_draw
     rows = (n + cols - 1) / cols
     tw = 320
     th = 200
-    room = H - TOPH - TASKBAND - 190
+    room = H - toph() - taskband() - 190
     if rows * (th + 56) > room
       th = imax(room / rows - 56, 60)
       tw = th * 8 / 5
     end
     gx = (W - cols * (tw + 28)) / 2 + 14
-    gy = TOPH + 12 + (room - rows * (th + 56)) / 2
+    gy = toph() + 12 + (room - rows * (th + 56)) / 2
     for k 0 n
       id = tv_nth(k)
       x = gx + (k % cols) * (tw + 28)
@@ -657,7 +667,7 @@ fn tv_draw
   end
   dw = (c + more) * 206
   x = (W - dw) / 2
-  y = H - TASKBAND - 160
+  y = H - taskband() - 160
   step = 206
   if dw > W - 20
     step = (W - 20) / (c + more)
@@ -718,14 +728,14 @@ fn pv_w a:i64 -> i64
   ret n * 228 + 20
 endfn
 fn pv_x a:i64 -> i64
-  ret clamp(dock_tx(a) + DCKT / 2 - pv_w(a) / 2, 8, imax(gget(G_W) - pv_w(a) - 8, 8))
+  ret clamp(dock_tx(a) + dock_tile() / 2 - pv_w(a) / 2, 8, imax(gget(G_W) - pv_w(a) - 8, 8))
 endfn
 const PVH 208
 fn pv_hover x:i64 y:i64
   o = ov(0)
   if o == OV_PEEK
     a = ov(1)
-    top = gget(G_H) - TASKBAND - PVH - 6
+    top = dock_head() - PVH - 6
     keep = 0
     if y >= top
       if x >= pv_x(a) - 10
@@ -813,7 +823,7 @@ fn pv_draw
     ret
   end
   x = pv_x(a)
-  y = gget(G_H) - TASKBAND - PVH - 2
+  y = dock_head() - PVH - 2
   desk_panel(x, y, pv_w(a), PVH, 240)
   ux_hit(UX_BLOCK, x, y, pv_w(a), PVH)
   k = 0
@@ -877,7 +887,7 @@ fn kb_key c:i64
   end
   if ov(0) == OV_MOVE
     wset(id, W_X, clamp(wget(id, W_X) + dx, 0 - wget(id, W_W) + 100, gget(G_W) - 100))
-    wset(id, W_Y, clamp(wget(id, W_Y) + dy, TOPH, gget(G_H) - TASKBAND - 44))
+    wset(id, W_Y, clamp(wget(id, W_Y) + dy, toph(), gget(G_H) - taskband() - 44))
     ret
   end
   w = clamp(wget(id, W_W) + dx, MINW, gget(G_W) - wget(id, W_X))
@@ -906,6 +916,10 @@ fn ov_draw
   if o == OV_PEEK
     pv_draw()
   end
+  if o == OV_GROUP
+    ts_bdraw()
+  end
+  ts_card()
   bar_draw()
 endfn
 ; a click on something of the overlay; k = the control. 1 when it was used
@@ -919,6 +933,10 @@ fn ov_click k:i64 -> i64
     id = 0
   end
   if o == OV_MENU
+    if (id - UX_LT) u< LT_ALL
+      ; the bar of Edit layout: it is about what was chosen in the menu
+      ret 0
+    end
     a = id - UX_MI
     if a >= 0
       if a < cm_n()
@@ -959,6 +977,15 @@ fn ov_click k:i64 -> i64
     end
     sa_done()
     ret 1
+  end
+  if o == OV_GROUP
+    ret ts_bclick(id)
+  end
+  if o == OV_CLIPS
+    ret cl_click(id)
+  end
+  if o == OV_EMOJI
+    ret em_click(id)
   end
   if o == OV_ALT
     a = id - UX_ALT
@@ -1002,11 +1029,11 @@ fn ov_click k:i64 -> i64
         ret 1
       end
     end
-    if gget(G_MY) >= gget(G_H) - TASKBAND
+    if gget(G_MY) >= dock_head()
       ov_close()
       ret 0
     end
-    if gget(G_MY) < TOPH
+    if gget(G_MY) < bar_foot()
       ov_close()
       ret 0
     end
@@ -1099,6 +1126,14 @@ fn ov_key c:i64 mods:i64 -> i64
     ret 0
   end
   if o == OV_MENU
+    if lt_on() != 0
+      ; its entries are moved and hidden, not chosen
+      if c == 27
+        ov_close()
+        ret 1
+      end
+      ret lt_key(c, mods)
+    end
     ; Ctrl+Tab walks over everything on the screen, as always, and Enter presses what it stands on
     if c == 9
       if mods & 4 != 0
@@ -1116,6 +1151,24 @@ fn ov_key c:i64 mods:i64 -> i64
     end
     menu_key(c)
     ret 1
+  end
+  if o == OV_GROUP
+    if c > 253
+      ret 0
+    end
+    ret ts_bkey(c, mods)
+  end
+  if o == OV_CLIPS
+    if c > 253
+      ret 0
+    end
+    ret cl_key(c, mods)
+  end
+  if o == OV_EMOJI
+    if either(c, 254, 255) != 0
+      ret 0
+    end
+    ret em_key(c, mods)
   end
   if o == OV_MOVE
     kb_key(c)
@@ -1184,6 +1237,7 @@ fn ov_key c:i64 mods:i64 -> i64
   ret 1
 endfn
 fn ov_tick
+  cl_tick()
   fly_tick()
   pv_tick()
   ctx_tick()

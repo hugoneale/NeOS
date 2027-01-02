@@ -14,12 +14,19 @@ Windows are handled as Windows 11 handles them. `Win` is the Super or Windows ke
 | Rest on the maximise button | Snap layouts (six on screens 1600 wide or more, four below) |
 | Right-click anything | A menu of what can be done there, see below |
 | Right-click a title bar | Restore, move, size, minimise, maximise, always on top, on all desktops, close |
+| Super+B | Shows the bars that hide, and takes them away again (`docs/LATTICE.md`, "The two bars") |
 | Rest on an open app in the dock | Previews of its windows and of its snap group |
+| Drag a window past the side or the bottom of the screen | It hangs over the edge; let go, its title stays within reach |
 | Dock: the two sheets at its right end | Task View |
 | Right-click an empty part of a bar | Task View, show desktop, Task Manager, System Monitor, Settings |
 | Window menu: Shake to minimise | Off to begin with, as in Windows 11. When on, shaking a title bar minimises the other windows |
 
 After a window is snapped, the other windows are offered for the empty places (Snap Assist).
+
+The tabs in a title bar are in `docs/TABS.md`.
+
+The desktop holds 15 windows (`WMAXW`, `shell/wm.p`), panels such as Quick settings among them. What is asked for past that does not open; a
+notice above the dock says so for six seconds and stays behind the bell (`full_say`, `shell/notes.p`), and `open` in the Terminal says it too.
 
 ## The menu of the right button
 
@@ -40,6 +47,7 @@ without entries needs nothing. A program that does not answer in a third of a se
 
 | Keys | Result |
 |---|---|
+| F6, Shift + F6 | Go round the controls; Ctrl + Tab does it too, but goes from tab to tab in a window with several |
 | Win + arrows, Ctrl + arrows | Snap, maximise, restore, minimise. While text is typed, Ctrl + Left and Right stay with the text |
 | Win + Shift + Up, Down | As tall as the screen, and back |
 | Win + Z, then two numbers | Choose a layout, then a zone |
@@ -64,3 +72,15 @@ without entries needs nothing. A program that does not answer in a third of a se
 - Win + 1..4 go to desktops (in Windows they open taskbar apps).
 
 Code: `shell/ctx.p`, `shell/snap.p`, `shell/switch.p`, `shell/wm.p`. Checked by `tests/test_windows.py`.
+
+## Clipboard history and the emoji keyboard
+
+**Super+V** lists the last 25 texts that were copied, the newest first (`shell/clips.p`). Enter or a press puts one where the keys are; P or the pin keeps it,
+Delete or the bin takes it out, and Clear all leaves only what is pinned. The list is in memory and gone after a restart; pinned texts are written to `/clips`
+on the sealed volume (`shell/clipkeep.p`), beside the home folder, where no app can open them. An app can ask for the clipboard, which is the last text, and
+has no call for the list. A password field never copies, so a password cannot get there from one.
+
+**Super and full stop** opens the emoji keyboard (`shell/emoji.p`): typing searches by name and by other words, Tab goes round the groups, the first group is
+what was used lately (kept in `/emoji`), the last one the pound, the euro, letters with marks and other signs. It stays open until Esc. The pictures are made
+from Google's Noto Color Emoji by `tools/mkemoji.py` (`assets/EMOJI-LICENSE.txt`). Flags, families and skin colours are several letters of Unicode each and
+are not there.

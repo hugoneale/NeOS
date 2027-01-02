@@ -105,7 +105,7 @@ fn gml_card win:i64 g:i64 x:i64 y:i64 w:i64
   s = slice b 0 n
   dtf(F_SMALL, x + 84, y + 44, s, fit(w - 84 - 16, th_muted()))
   gml_line(win, g, x + 84, y + 70)
-  btn(10 + g, x + w - 84, y + 8, 68, AT_GML_PLAY)
+  btn(10 + g, x + w - 78, y + 10, 68, AT_GML_PLAY)
   hit(10 + g, x, y, w, 104)
 endfn
 
@@ -196,22 +196,22 @@ fn gml_key win:i64 c:i64 mods:i64
         s = 0
         c = 0
       end
-      if c == 200
+      if c == 202
         if s >= 2
           s -= 2
         end
       end
-      if c == 201
+      if c == 203
         if s + 2 < 7
           s += 2
         end
       end
-      if c == 202
+      if c == 200
         if s > 0
           s -= 1
         end
       end
-      if c == 203
+      if c == 201
         if s < 6
           s += 1
         end

@@ -31,7 +31,7 @@ wm_open         wm_open           op     i<NAPPS               -> i
 wm_raise        ud_raise          op     i<16               -> v
 wm_restore      ud_restore        op     i<16               -> v
 app_open_file   app_open_file     op     i<NAPPS n             -> v
-launch          launch            op     i<NAPPS               -> v
+launch          launch            op     i<NAPPS               -> i
 # the clipboard every text field shares
 d_clip_set      ud_clip_set       -      i<16384 s          -> i
 d_clip_get      ud_clip_get       -      i<16384 o          -> i
@@ -105,6 +105,9 @@ d_app_names     ud_app_names      -      o                  -> i
 d_wins          ud_wins           sy     o                  -> i
 # the one file a sealed box was opened for: its name, its size, and its bytes from start to end, once
 d_box_name      ud_box_name       bx     p o                -> i
+# the arguments it was started with (run in the Terminal), and starting one with arguments
+d_box_args      ud_box_args       bx     p o                -> i
+box_start       box_start         op     n s                -> i
 d_box_size      ud_box_size       bx     p                  -> i
 d_box_read      ud_box_read       bx     p i o              -> i
 # how the program in the box ended (WBW_ in box/win.p) and its exit status
@@ -279,6 +282,7 @@ files_push      files_push        fw     i<3 n n            -> v
 files_can_undo  files_can_undo    fr                        => i
 d_fl_undo       files_undo        fw     w                  -> v
 fop_note        fop_note          fr                        => i
+d_fop_sort      ud_fop_sort       fw     p w i<2049 i<25 n -> i
 d_fop_zip       fop_zip           fw     w i<2049           -> i
 fop_picked      fop_picked        fr     i<8192 o           -> i
 # the bridge to an online AI service (ai/bridge.p): Settings chooses the service, hands over the user's key and the model's name;
@@ -321,3 +325,27 @@ leave_ask       leave_ask         op     i<2                -> v
 d_ctx           ud_ctx            -      w s                -> v
 # files carried with the mouse (shell/carry.p): the program's answer when it was asked what is picked up
 d_carry         carry_give        fw     w n i              -> v
+# what the Music tile shows (shell/tiles.p): 1 playing or 2 paused, the second it is at, how many there are, the title and who it is by
+tile_tell       tile_say          -      w i i i s          -> v
+# the tabs of the program's window (shell/tabs.p, apps/tabs.p): the name of one, which shows, a new one, one that is gone; and what is
+# in a tab that goes to another window of the same app, as bytes: room for them, a piece, all of them; how many, a piece, taken
+d_ts_say        ts_say            -      w i<32 i s         -> v
+d_ts_on         ts_on             -      w i<32             -> v
+d_ts_new        ts_new            -      w                  -> i
+d_ts_gone       ts_gone           -      w i<32             -> v
+d_ts_room       ts_room           -      w i<40 i           -> i
+d_ts_give       ts_give           -      w i<40 i s         -> i
+d_ts_given      ts_given          -      w i<40 i           -> v
+d_ts_size       ts_size           -      w i<40             -> i
+d_ts_take       ts_take           -      w i<40 i o         -> i
+d_ts_took       ud_ts_took         -      w i<40             -> v
+d_ts_vert       ts_vert            -      w i                -> i
+d_ts_site       ts_site            -      w i<32 s           -> v
+d_win_more      ud_win_more        nw     w                  -> v
+# a shell of a mode (shell/mode.p) opened an app and goes to the desktop with it
+mds_leave       mds_leave          op                        -> v
+# NeoGames plays a game in the mode's place, and asks how many controllers there are and which games are open (shell/modegame.p)
+mds_play        mds_play           op     i<NAPPS               -> v
+mds_info        mds_info           op     i<400                 -> i
+# Media leaves the corner empty while a film plays and nobody touches anything (shell/mode.p)
+mds_bare        mds_bare           op     i<2                   -> v

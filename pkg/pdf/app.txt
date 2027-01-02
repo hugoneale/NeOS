@@ -3,7 +3,7 @@ id 100
 name PDF Reader
 short PDF Reader
 size 1040 780
-icon 70 rose
+icon 114 rose
 prefix pdf
 rights fr,fw
 folder /

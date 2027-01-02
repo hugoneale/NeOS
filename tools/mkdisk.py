@@ -27,9 +27,18 @@ if os.path.exists(d + '/ksyms.bin'):
     img[32256 * 512:32256 * 512 + len(ks)] = ks
 size = sys.argv[2] if len(sys.argv) > 2 else '16'
 if size.startswith('room='):
-    # each program file takes whole blocks of 4 KiB, and one more for what the file system keeps about it
-    progs = sum((os.path.getsize(p) + 4095) // 4096 * 4096 + 4096 for p in glob.glob(d + '/prog/*.bin'))
-    vol = (progs + int(size[5:]) * 1024) // 512
+    # Each program file takes whole blocks of 4 KiB, and one more for what the file system keeps about it. For the files to
+    # have that room the volume has to hold more: the file system's own blocks (its first, 17 of journal, the map of the
+    # blocks and the inodes, one for every 16 KiB: kernel/vfs.p, vfs_mkfs), and one block in every 33, which holds the seals
+    # of the other 32 (kernel/vol.p, vol2_on). Both grow with the programs, so they are counted here and not left to the room
+    files = sum((os.path.getsize(p) + 4095) // 4096 + 1 for p in glob.glob(d + '/prog/*.bin')) + int(size[5:]) // 4
+    nb = files
+    while True:
+        raw = nb // 32 * 33 + (nb % 32 + 1 if nb % 32 else 0)
+        own = 18 + (nb + 32767) // 32768 + (min(max(raw * 8 >> 5, 128), 8192) + 31) // 32
+        if nb - own >= files: break
+        nb += 1
+    vol = raw * 8
 else:
     vol = int(size) * 2048
 vol = max(vol, NSEC) // 8 * 8

@@ -1,24 +1,24 @@
-; apps/webtab.p: the browser's tabs. The page engine and the window have room for one page: the tab that is shown. A tab that is
+; apps/webtab.p: what is in the browser's tabs. The row of tabs is the desktop's (shell/tabs.p, docs/TABS.md); it names a tab by its slot.
+; The page engine and the window have room for one page: the tab that is shown. A tab that is
 ; not shown is put aside here: its addresses, its history, what was typed into its fields, how far down it was read, the page as it
 ; came and its style sheets. Showing it again lays the page out from those; nothing is asked of the site but its pictures, whose
 ; pixels are the desktop's and are given back while no one looks at them. A tab left while its page was on its way asks for it again
 ; when it is shown, except for a form that was sent: that is never sent twice without the person asking.
-const TB_N 8
-; words of TB: which tab is shown (its place in the row), how many there are, bytes of TBA in use; from word 8 the tabs in their
-; order, each the number of its place in TBI, TBX and TBT
+; A tab that goes to another window goes with all of this and with the cookies of its jar, as bytes (tb_send): that window is another program.
+const TB_N 32
+; words of TB: the slot that is shown (-1: none, it has left), bytes of TBA in use, what the desktop was told last; word 7 is -1, so that
+; the slot shown is always tb(TB_ORD + tb(TB_CUR)): from word 8 each slot has its own number
 const TB_CUR 0
-const TB_CNT 1
 const TB_USED 2
+const TB_TOLD 3
 const TB_ORD 8
-static TB 128
+static TB 320
 ; TBI, 8 words each: 0 in use, 1 where its page is in TBA, 2 bytes of the page, 3 of its style sheets, 4 how many sheets, 5 how
 ; many typed fields, 6 the field with the keys, 7 1 when TBA has its page
-static TBI 512
+static TBI 2048
 ; the tab's own words of the window, one after the other as tb_move goes through them
 const TB_W 183552
-static TBX 1468416
-; its name: the length, then up to 56 bytes
-static TBT 512
+static TBX 5873664
 ; the pages and sheets of the tabs put aside. When it is full, a tab is put aside without its page and asks for it again
 const TBA_MAX 8388608
 static TBA 8388608
@@ -45,13 +45,15 @@ endfn
 
 fn tb_init
   t = static TBI
-  for i 0 64
+  for i 0 256
     t.u64[i] = 0
   end
+  for i 0 TB_N
+    tb_set(TB_ORD + i, i)
+  end
+  tb_set(TB_ORD - 1, 0 - 1)
   tb_set(TB_CUR, 0)
-  tb_set(TB_CNT, 1)
   tb_set(TB_USED, 0)
-  tb_set(TB_ORD, 0)
   ti_set(0, 0, 1)
 endfn
 
@@ -119,50 +121,146 @@ fn tb_drop s:i64
   ti_set(s, 7, 0)
 endfn
 
-; the name of the tab that is shown, into TBT: the page's title, else its address without https://
-fn tb_name
-  s = tb(TB_ORD + tb(TB_CUR))
-  t = static TBT
-  o = s * 64 + 8
+; the desktop hears the name of the tab that is shown when it changed: the page's title, else its address without https://; then the address
+static TBN 256
+; the tab whose sound can be heard now, -1 for none
+fn tb_loud -> i64
+  if mm(MM_ON) == 0
+    ret 0 - 1
+  end
+  if mm(MM_ST) != 2
+    ret 0 - 1
+  end
+  if mm(MM_HASSND) == 0
+    ret 0 - 1
+  end
+  if mm(MM_MUTE) != 0
+    ret 0 - 1
+  end
+  for s 0 TB_N
+    if ti(s, 0) != 0
+      if tb(TB_ORD + s) == mm(MM_TAB)
+        ret s
+      end
+    end
+  end
+  ret 0 - 1
+endfn
+
+fn tb_tell
+  if tb(TB_CUR) < 0
+    ret
+  end
+  bi_tab(tb(TB_CUR))
+  t = static TBN
   n = 0
   st = bg(B_STATE)
   if bg(B_OWN) != 0
-    if st == BS_START
-      st = BS_PAGE
-    end
+    st = BS_START
   end
+  u = static BRU
+  un = bg(B_ULEN)
+  if st != BS_PAGE
+    u = static BRQ
+    un = bg(B_QLEN)
+  end
+  if st == BS_START
+    un = 0
+  end
+  un = wmax(un - 8, 0)
   if st == BS_PAGE
-    n = wmin(wg(G_TITLEN), 56)
+    n = wmax(wmin(wg(G_TITLEN), 64), 0)
     x = static WTX
     at = wg(G_TITLE)
     for i 0 n
-      t[o + i] = x[at + i]
+      t[i] = x[at + i]
     end
   end
   if n == 0
-    if st != BS_START
-      if st == BS_PAGE
-        n = wmin(bg(B_ULEN) - 8, 56)
-        u = static BRU
-        for i 0 n
-          t[o + i] = u[8 + i]
+    n = wmin(un, 64)
+    for i 0 n
+      t[i] = u[8 + i]
+    end
+  end
+  if n == 0
+    b = static ATB
+    k = AT_BR_NEW + bg(B_PRIV)
+    if bg(B_OWN) != 0
+      k = AT_BR_SETT
+    end
+    n = atext(k)
+    for i 0 n
+      t[i] = b[i]
+    end
+  end
+  bt = static BBT
+  bo = tb(TB_CUR) * 72
+  bt.u64[bo >> 3] = n
+  for i 0 n
+    bt[bo + 8 + i] = t[i]
+  end
+  t[n] = 0
+  n += 1
+  m = wmin(un, 96)
+  if bg(B_OWN) != 0
+    m = 0
+  end
+  for i 0 m
+    t[n + i] = u[8 + i]
+  end
+  n += m
+  f = bg(B_PRIV) * 8
+  if st == BS_LOADING
+    f = f | 4
+  end
+  loud = tb_loud()
+  if loud == tb(TB_CUR)
+    f = f | 16
+  end
+  if bb(23) != 0
+    ; what played in another tab is over
+    was = bb(23) - 1
+    if was != tb(TB_CUR)
+      if was != loud
+        bbs(23, 0)
+        bo = was * 72
+        hn = bt.u64[bo >> 3]
+        w = static BRT
+        for i 0 hn
+          w[i] = bt[bo + 8 + i]
         end
-      else
-        n = wmin(bg(B_QLEN) - 8, 56)
-        q = static BRQ
-        for i 0 n
-          t[o + i] = q[8 + i]
+        w[hn] = 0
+        hn += 1
+        o = slice w 0 hn
+        if ti(was, 0) != 0
+          tk_say(0, was, 0, o)
         end
       end
     end
   end
-  t.u64[s * 8] = wmax(n, 0)
+  if loud >= 0
+    bbs(23, loud + 1)
+  end
+  h = 0xcbf29ce484222325 ^ (f | tb(TB_CUR) << 8)
+  for i 0 n
+    h = (h ^ t[i]) * 0x100000001b3
+  end
+  h = h | 1
+  if h == tb(TB_TOLD)
+    ret
+  end
+  tb_set(TB_TOLD, h)
+  o = slice t 0 n
+  tk_say(0, tb(TB_CUR), f, o)
 endfn
 
 ; the tab that is shown is put aside
 fn tb_leave
-  s = tb(TB_ORD + tb(TB_CUR))
-  tb_name()
+  s = tb(TB_CUR)
+  if s < 0
+    ret
+  end
+  tb_set(TB_CUR, 0 - 1)
   pw_free()
   bg_set(B_XLOAD, 0)
   bg_set(B_PEND, 0)
@@ -209,10 +307,10 @@ fn tb_leave
   tb_move(s, 0)
 endfn
 
-; the tab at place p of the row is shown; what was shown before has been put aside or closed
-fn tb_enter p:i64
-  tb_set(TB_CUR, p)
-  s = tb(TB_ORD + p)
+; tab s is shown; what was shown before has been put aside or closed
+fn tb_enter s:i64
+  tb_set(TB_CUR, s)
+  tb_set(TB_TOLD, 0)
   tb_move(s, 1)
   bg_set(B_LW, 0)
   st = bg(B_STATE)
@@ -270,15 +368,16 @@ fn tb_enter p:i64
   br_again(0)
 endfn
 
-fn tb_show p:i64
-  if p >= tb(TB_CNT)
-    ret
-  end
-  if p == tb(TB_CUR)
+fn tb_show s:i64
+  if s == tb(TB_CUR)
     ret
   end
   tb_leave()
-  tb_enter(p)
+  if ti(s, 0) == 0
+    tb_open(s)
+    ret
+  end
+  tb_enter(s)
 endfn
 
 ; the window's words as a new tab has them, with the browser's own first page and the keys in the address bar
@@ -296,140 +395,443 @@ fn tb_blank
   bg_set(B_FOCUS, 1)
 endfn
 
-; one more tab, at the end of the row, and shown. 0 when there are as many as there can be
+; an empty tab in slot s, shown
+fn tb_open s:i64
+  ti_set(s, 0, 1)
+  ti_set(s, 7, 0)
+  tb_set(TB_CUR, s)
+  tb_set(TB_TOLD, 0)
+  tb_blank()
+endfn
+
+; the browser opens a tab by itself, beside the one that is shown. 0 when there are as many as there can be
 fn tb_new -> i64
-  n = tb(TB_CNT)
-  if n >= TB_N
+  s = tk_new(0)
+  if s < 0
     ret 0
   end
   tb_leave()
-  s = 0
-  while s < TB_N - 1
-    if ti(s, 0) == 0
-      break
-    end
-    s += 1
-  end
-  ti_set(s, 0, 1)
-  ti_set(s, 7, 0)
-  tb_set(TB_ORD + n, s)
-  tb_set(TB_CNT, n + 1)
-  tb_set(TB_CUR, n)
-  tb_blank()
+  tb_open(s)
   ret 1
 endfn
 
-; the tab at place p is closed; the last one becomes a new one
-fn tb_close p:i64
-  n = tb(TB_CNT)
-  if p >= n
-    ret
-  end
-  if n == 1
-    ww_forget(tb(TB_ORD) + 1)
-    tb_blank()
-    tb_privs()
-    ret
-  end
-  s = tb(TB_ORD + p)
+; what is kept of tab s goes. It is not shown (any more)
+fn tb_gone s:i64
   if mm(MM_TAB) == s
     mm_stop()
   end
-  cur = tb(TB_CUR)
-  if p == cur
-    pw_free()
-  end
   tb_drop(s)
   ti_set(s, 0, 0)
-  if p == cur
-    ww_stop()
-  end
   ww_forget(s + 1)
-  n -= 1
-  for i p n
-    tb_set(TB_ORD + i, tb(TB_ORD + i + 1))
-  end
-  tb_set(TB_CNT, n)
-  if p == cur
-    tb_enter(wmin(p, n - 1))
-    tb_privs()
-    ret
-  end
-  if p < cur
-    tb_set(TB_CUR, cur - 1)
-  end
-  tb_privs()
 endfn
 
-; 1 when the tab at place p is a private one
-fn tb_priv p:i64 -> i64
-  if p == tb(TB_CUR)
+; 1 when tab s is a private one
+fn tb_priv s:i64 -> i64
+  if s == tb(TB_CUR)
     ret bg(B_PRIV)
   end
   x = static TBX
-  o = tb(TB_ORD + p) * TB_W / 8
-  ret x.u64[o + B_PRIV]
+  ret x.u64[s * TB_W / 8 + B_PRIV]
 endfn
 
 ; with the last private tab its cookies go
 fn tb_privs
-  n = tb(TB_CNT)
-  for p 0 n
-    if tb_priv(p) != 0
-      ret
+  for s 0 TB_N
+    if ti(s, 0) != 0
+      if tb_priv(s) != 0
+        ret
+      end
     end
   end
   ck_forget()
   ww_forget(0)
 endfn
 
-fn tb_draw w:i64
-  n = tb(TB_CNT)
-  cur = tb(TB_CUR)
-  tb_name()
-  rrect(0, TITLEH + 1, w, BR_TABS - 1, pk(0, th_line(), 256))
-  tw = wmin((w - 44) / n, 190)
-  t = static TBT
-  y = TITLEH + 4
-  z = static TBZ
-  z[0] = 140
-  z[1] = 43
-  xs = slice z 0 1
-  for i 0 n
-    x = 4 + i * tw
-    ink = th_muted()
-    if i == cur
-      rrect(x, y, tw - 2, BR_TABS - 4, pk(6, th_card(), 256))
-      ink = th_ink()
-    end
-    if tb_priv(i) != 0
-      ; a private tab is dark
-      bgc = 0x3a3150
-      if i == cur
-        bgc = 0x5a4a86
+; ---------------------------------------------------------------- a tab as bytes
+; TZB: eight words (the mark, TB_W, bytes of the page and of its sheets, how many sheets, the typed fields, the field with the keys, how
+; many cookies), then the tab's words and each cookie with the runs of zeros left out, then the page and the sheets. A page that is too
+; big to go along is asked for again there
+const TZ_MARK 0x3142415442574e
+const TZ_MAX 3145728
+const TZ_PAGE 1572864
+static TZB 3145728
+; 0 where it is written or read, 1 1: there was no room, 2 its end
+static TZW 24
+; words of a from i to e, packed: how many zeros, how many words that follow, those words, again
+fn tz_put a:buf i:i64 e:i64
+  z = static TZB
+  w = static TZW
+  o = w.u64[0]
+  while i < e
+    n = i
+    while i < e
+      if a.u64[i] != 0
+        break
       end
-      rrect(x, y, tw - 2, BR_TABS - 4, pk(6, bgc, 256))
-      ink = 0xffffff
+      i += 1
     end
-    s = tb(TB_ORD + i)
-    m = t.u64[s * 8]
-    room = wmax(tw - 40, 1)
-    if m == 0
-      dk(F_SMALL, x + 10, y + 6, AT_BR_NEW + tb_priv(i), ink)
-    else
-      at = s * 64 + 8
-      q = slice t at m
-      dtf(F_SMALL, x + 10, y + 6, q, fit(room, ink))
+    n = i - n
+    k = i
+    while i < e
+      if a.u64[i] == 0
+        break
+      end
+      i += 1
     end
-    hit(10 + i, x, y, tw - 28, BR_TABS - 4)
-    dt(F_SMALL, x + tw - 20, y + 6, xs, ink)
-    hit(20 + i, x + tw - 28, y, 26, BR_TABS - 4)
+    m = i - k
+    if o + m + 1 > TZ_MAX / 8
+      w.u64[1] = 1
+      ret
+    end
+    z.u64[o] = n << 32 | m
+    o += 1
+    for j 0 m
+      z.u64[o + j] = a.u64[k + j]
+    end
+    o += m
   end
-  if n < TB_N
-    x2 = 4 + n * tw
-    ps = slice z 1 1
-    dt(F_BODY, x2 + 10, y + 4, ps, th_ink())
-    hit(30, x2, y, 32, BR_TABS - 4)
+  w.u64[0] = o
+endfn
+fn tz_get a:buf i:i64 e:i64
+  z = static TZB
+  w = static TZW
+  o = w.u64[0]
+  top = w.u64[2]
+  while i < e
+    if o >= top
+      w.u64[1] = 1
+      ret
+    end
+    n = z.u64[o] >> 32
+    m = z.u64[o] & 0xffffffff
+    o += 1
+    if n + m > e - i
+      w.u64[1] = 1
+      ret
+    end
+    if m > top - o
+      w.u64[1] = 1
+      ret
+    end
+    if n + m == 0
+      w.u64[1] = 1
+      ret
+    end
+    for j 0 n
+      a.u64[i + j] = 0
+    end
+    i += n
+    for j 0 m
+      a.u64[i + j] = z.u64[o + j]
+    end
+    i += m
+    o += m
+  end
+  w.u64[0] = o
+endfn
+; tab s, which is put aside, into TZB: its bytes, 0 when it has no room. page 0: without the page, which is asked for again
+fn tz_make s:i64 page:i64 -> i64
+  z = static TZB
+  w = static TZW
+  w.u64[0] = 8
+  w.u64[1] = 0
+  x = static TBX
+  a = s * TB_W / 8
+  e = a + TB_W / 8
+  tz_put(x, a, e)
+  if w.u64[1] != 0
+    ret 0
+  end
+  c = static CJ
+  nc = 0
+  if page != 0
+    j = tb_priv(s)
+    for i 0 CJ_N
+      if cj(i, 0) != 0
+        if cj(i, 6) == j
+          o = w.u64[0]
+          a = i * CJ_W / 8
+          e = a + CJ_W / 8
+          tz_put(c, a, e)
+          if w.u64[1] != 0
+            w.u64[1] = 0
+            w.u64[0] = o
+            break
+          end
+          nc += 1
+        end
+      end
+    end
+  end
+  n = 0
+  m = 0
+  o = w.u64[0] * 8
+  if page & ti(s, 7) != 0
+    n = ti(s, 2)
+    m = ti(s, 3)
+    if n + m > wmin(TZ_PAGE, TZ_MAX - o)
+      n = 0 - 1
+      m = 0
+    end
+  else
+    n = 0 - 1
+  end
+  z.u64[0] = TZ_MARK
+  z.u64[1] = TB_W
+  z.u64[2] = n
+  z.u64[3] = m
+  z.u64[4] = ti(s, 4)
+  z.u64[5] = ti(s, 5)
+  z.u64[6] = ti(s, 6)
+  z.u64[7] = nc
+  if n < 0
+    ret o
+  end
+  b = static TBA
+  a = ti(s, 1)
+  n += m
+  for i 0 n
+    z[o + i] = b[a + i]
+  end
+  ret o + n
+endfn
+; and back into slot s; k bytes came. 0 when it is not a tab
+fn tz_open s:i64 k:i64 -> i64
+  z = static TZB
+  w = static TZW
+  if k < 64
+    ret 0
+  end
+  if z.u64[0] != TZ_MARK
+    ret 0
+  end
+  if z.u64[1] != TB_W
+    ret 0
+  end
+  tb_gone(s)
+  w.u64[0] = 8
+  w.u64[1] = 0
+  w.u64[2] = k / 8
+  x = static TBX
+  a = s * TB_W / 8
+  e = a + TB_W / 8
+  tz_get(x, a, e)
+  if w.u64[1] != 0
+    ret 0
+  end
+  ti_set(s, 0, 1)
+  nc = z.u64[7]
+  for i 0 nc
+    q = static TZC
+    e = CJ_W / 8
+    tz_get(q, 0, e)
+    if w.u64[1] != 0
+      ret 1
+    end
+    tz_cookie()
+  end
+  n = z.u64[2]
+  m = z.u64[3]
+  o = w.u64[0] * 8
+  if n < 0
+    ret 1
+  end
+  if m < 0
+    ret 1
+  end
+  if n > k - o
+    ret 1
+  end
+  if m > k - o - n
+    ret 1
+  end
+  at = tb(TB_USED)
+  if n + m > TBA_MAX - at
+    ret 1
+  end
+  b = static TBA
+  t = n + m
+  for i 0 t
+    b[at + i] = z[o + i]
+  end
+  ti_set(s, 1, at)
+  ti_set(s, 2, n)
+  ti_set(s, 3, m)
+  ti_set(s, 4, z.u64[4])
+  ti_set(s, 5, z.u64[5])
+  ti_set(s, 6, z.u64[6])
+  ti_set(s, 7, 1)
+  tb_set(TB_USED, at + t)
+  ret 1
+endfn
+; the cookie in TZC goes into the jar, in the place of the same one or into a free place
+static TZC 4608
+fn tz_cookie
+  b = static TZC
+  c = static CJ
+  best = 0 - 1
+  for i 0 CJ_N
+    if cj(i, 0) == 0
+      if best < 0
+        best = i
+      end
+    else
+      same = 1
+      for k 1 4
+        if cj(i, k) != b.u64[k]
+          same = 0
+        end
+      end
+      if cj(i, 6) != b.u64[6]
+        same = 0
+      end
+      if same != 0
+        same = tz_same(i, CJ_HOST, b.u64[2]) & tz_same(i, CJ_PATH, b.u64[3]) & tz_same(i, CJ_TEXT, b.u64[1])
+      end
+      if same != 0
+        best = i
+        break
+      end
+    end
+  end
+  if best < 0
+    ret
+  end
+  for k 0 576
+    c.u64[best * 576 + k] = b.u64[k]
   end
 endfn
-static TBZ 8
+fn tz_same i:i64 at:i64 n:i64 -> i64
+  b = static TZC
+  c = static CJ
+  o = i * CJ_W + at
+  n = wmin(n, CJ_W - at)
+  for k 0 n
+    if c[o + k] != b[at + k]
+      ret 0
+    end
+  end
+  ret 1
+endfn
+
+; n bytes of TZB to the desktop as transfer t. 1 when it took them
+fn tz_give t:i64 n:i64 -> i64
+  if n == 0
+    ret 0
+  end
+  if tk_room(0, t, n) == 0
+    ret 0
+  end
+  z = static TZB
+  i = 0
+  while i < n
+    m = wmin(n - i, 3968)
+    p = slice z i m
+    if tk_give(0, t, i, p) == 0
+      ret 0
+    end
+    i += m
+  end
+  tk_given(0, t, n)
+  ret 1
+endfn
+; what the desktop wants done with slot s (shell/tabs.p): 1 show, 2 close, 3 new, 4 hand over, 5 take, 6 hand over a copy
+fn tb_ev op:i64 s:i64 t:i64
+  if s u>= TB_N
+    ret
+  end
+  cur = tb(TB_CUR)
+  if op == 1
+    tb_show(s)
+  end
+  if op == 3
+    tb_leave()
+    tb_open(s)
+  end
+  if op == 5
+    n = tk_size(0, t)
+    z = static TZB
+    n = wmin(n, TZ_MAX)
+    i = 0
+    while i < n
+      m = wmin(n - i, 3968)
+      p = slice z i m
+      g = tk_take(0, t, i, p)
+      if g <= 0
+        break
+      end
+      i += g
+    end
+    tk_took(0, t)
+    ok = tz_open(s, i)
+    if s == cur
+      pw_free()
+      ww_stop()
+      if ok != 0
+        tb_enter(s)
+      else
+        tb_open(s)
+      end
+    end
+    ret
+  end
+  if op == 1
+    ret
+  end
+  if op == 3
+    ret
+  end
+  if ti(s, 0) == 0
+    if op != 2
+      tk_given(0, t, 0)
+    else
+      if t >= 0
+        tk_given(0, t, 0)
+      end
+      tk_gone(0, s)
+    end
+    ret
+  end
+  if s == cur
+    tb_leave()
+  end
+  if op == 2
+    if t >= 0
+      ; a closed tab can come back, from its address. Of a private one nothing is kept
+      n = 0
+      if tb_priv(s) == 0
+        n = tz_make(s, 0)
+      end
+      if tz_give(t, n) == 0
+        tk_given(0, t, 0)
+      end
+    end
+    tb_gone(s)
+    tb_privs()
+    tk_gone(0, s)
+    ret
+  end
+  ok = tz_give(t, tz_make(s, 1))
+  if ok == 0
+    ok = tz_give(t, tz_make(s, 0))
+  end
+  if op == 4
+    if ok != 0
+      tb_gone(s)
+      tb_privs()
+      ret
+    end
+    ; it stays here
+    if s == cur
+      tb_enter(s)
+    end
+    tk_given(0, t, 0 - 1)
+    ret
+  end
+  if ok == 0
+    tk_given(0, t, 0)
+  end
+  if s == cur
+    tb_enter(s)
+  end
+endfn

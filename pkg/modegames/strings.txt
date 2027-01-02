@@ -1,0 +1,97 @@
+MDG_NAME|NeoGames
+MDG_T0|Home
+MDG_T1|Library
+MDG_T2|Scores
+MDG_T3|Settings
+MDG_SEARCH|Search
+MDG_PAD1|Controller
+MDG_PADN|controllers
+MDG_JUMP|Jump back in
+MDG_START|Start with one of these
+MDG_WITH|Comes with NeOS
+MDG_ISOPEN|Open now
+MDG_LASTP|Played last
+MDG_NEW|New here
+MDG_PLAY|Play
+MDG_BACKTO|Back to the game
+MDG_DESK|Play on the desktop
+MDG_MORE|More in your library
+MDG_SORT|The one played last comes first
+MDG_F0|All
+MDG_F1|Cards
+MDG_F2|Board and puzzle
+MDG_F3|Action
+MDG_F4|Open now
+MDG_NONE|No game fits that.
+MDG_N0|Solitaire
+MDG_N1|Spider
+MDG_N2|FreeCell
+MDG_N3|Hearts
+MDG_N4|Chess
+MDG_N5|Minesweeper
+MDG_N6|Mahjong
+MDG_N7|Lantern
+MDG_D0|The classic. Build each suit from ace to king,
+MDG_D1|Two decks and up to four suits. Build runs of one
+MDG_D2|Every card lies open and nearly every deal can be
+MDG_D3|Pass three cards, then avoid every heart and above
+MDG_D4|Play the computer at three strengths, or someone
+MDG_D5|Find every mine by the numbers around it. Three
+MDG_D6|Take the tiles away two by two until the turtle
+MDG_D7|Carry the light through the dark and gather sparks
+MDG_E0|turning one card or three.
+MDG_E1|suit and clear the table.
+MDG_E2|won. Four free places help you think ahead.
+MDG_E3|all the queen of spades. Three players are NeOS.
+MDG_E4|beside you. Hints and undo are there.
+MDG_E5|sizes of field, and a best time for each.
+MDG_E6|is gone. A tile is free when one side is.
+MDG_E7|before it fades. Made for a controller.
+MDG_S0|Played
+MDG_S1|Won
+MDG_S2|Best time
+MDG_S3|Highest score
+MDG_S4|Most in a row
+MDG_S5|Last played
+MDG_TODAY|Today
+MDG_YDAY|Yesterday
+MDG_DAYS|days ago
+MDG_NEVER|Never
+MDG_TIMES|times
+MDG_ONCE|Played once
+MDG_NOTYET|Not played yet
+MDG_WONC|won
+MDG_TOTAL|games played
+MDG_TOT1|game played
+MDG_TWON|won
+MDG_KEEPS|Every number is a line of text in Documents/Games.
+MDG_LOOK|Light and dark
+MDG_LOOKN|NeoGames can always be dark, or follow the desktop.
+MDG_L0|Always dark
+MDG_L1|Like the desktop
+MDG_SIZET|Pictures in the library
+MDG_SIZEN|Smaller ones fit in one row.
+MDG_Z0|Small
+MDG_Z1|Medium
+MDG_Z2|Large
+MDG_PADT|Controllers
+MDG_PADNO|None is connected. PlayStation, Xbox and most others work on a cable.
+MDG_PADYES|Connected. The cross or the left stick moves, A chooses, B goes back.
+MDG_PADG|In a card game X gives a hint and Y takes a move back.
+MDG_SYS|Sound, screen and everything else
+MDG_SYSN|These are in the Settings of NeOS, on the desktop.
+MDG_SYSB|Open Settings
+MDG_HK0|Enter
+MDG_HK1|Space
+MDG_HK2|Esc
+MDG_HK3|Letters
+MDG_HP0|A
+MDG_HP1|X
+MDG_HP2|B
+MDG_HP3|Y
+MDG_H0|Play
+MDG_H1|Game page
+MDG_H2|Back
+MDG_H3|Search
+MDG_H4|Choose
+MDG_HN|Super or the middle button opens the modes

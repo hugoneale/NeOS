@@ -2,7 +2,7 @@
 id 85
 name Photos
 size 980 700
-icon 61 teal
+icon 118 teal
 prefix pho
 rights fr,fw,px,op
 folder /home/neo

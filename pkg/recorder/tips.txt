@@ -1,0 +1,9 @@
+about|Records from your microphone and plays it back.
+1|Record|Starts recording. Press again to stop. It is saved in Music by itself.
+2|Good for speech. The file stays small.
+3|The best sound, for music. The file is larger.
+4|Plays the chosen recording, or stops it.
+5|Deletes the chosen recording. It asks first.
+6|Deletes it for good.
+7|Keeps the recording.
+100-199|Chooses this recording. Press twice to play it.

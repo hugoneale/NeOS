@@ -6,6 +6,7 @@ const UX_MSG 350
 const UX_MCLR 362
 const UX_MYES 363
 const UX_MNO 364
+const UX_FULL 330
 ; the kept messages, newest first, in memory only: MSG_N rows of 24 words. 0 icon | purpose << 8 | app << 16 (what a press opens),
 ; 1 when (as G_HM), 2 the words after the name, 3 the second line, 4 5 lengths of the name and of the place, 6 seen;
 ; the name from byte 64, the place from byte 128
@@ -112,6 +113,10 @@ fn msg_files ok:i64
   end
   if kind >= FOK_DEL
     k2 = 0
+    tn = 0
+  end
+  if fo_get(FO_SORT) != 0
+    k2 = AT_NM_SORTED
     tn = 0
   end
   if fo_get(FO_ROOTS) > 1
@@ -560,6 +565,48 @@ fn notes_under id:i64 x:i64 y:i64 w:i64
 endfn
 
 ; the bell: at the right, or beside a panel that stands there
+; ---------------------------------------------------------------- no more windows fit
+; app a was asked for and all WMAXW - 1 places are taken: said at once above the dock for six seconds, and kept behind the bell.
+; FULL: 0 when it was said (real ms, 0 not showing), 1 the app. The window that shows a copy opens by itself and says nothing
+static FULL 16
+fn full_say a:i64
+  if a == A_MOVE
+    ret
+  end
+  f = static FULL
+  f.u64[0] = imax(mo_real(), 1)
+  f.u64[1] = a
+  t = static MSNA
+  n = imin(app_name(a, t), 63)
+  nm = slice t 0 n
+  no = slice t 0 0
+  msg_put(48 | (PU_AMBER << 8) | (a << 16), AT_NM_FULL | (AT_NM_FULLH << 16), nm, no)
+endfn
+fn full_draw
+  f = static FULL
+  if f.u64[0] == 0
+    ret
+  end
+  if mo_real() - f.u64[0] > 6000
+    f.u64[0] = 0
+    ret
+  end
+  t = static MSNA
+  n = imin(app_name(f.u64[1], t), 63)
+  w = imin(460, gget(G_W) - 24)
+  x = (gget(G_W) - w) / 2
+  y = toph() + wa_h() - 80
+  desk_panel(x, y, w, 68, 240)
+  pb_new()
+  for i 0 n
+    pb_c(t[i])
+  end
+  pb_k(AT_NM_FULL)
+  r = pb_at(F_BODY, x + 20, y + 11, fit(w - 40, th_ink()))
+  dk(F_SMALL, x + 20, y + 38, AT_NM_FULLH, fit(w - 40, th_muted()))
+  ux_hit(UX_FULL, x, y, w, 68)
+endfn
+
 fn desk_notes
   if gget(G_MENU) != 9
     ret
@@ -576,11 +623,16 @@ fn desk_notes
       end
     end
   end
-  notes_list(imax(x, DOCKM), TOPH + DOCKM, w, wa_h() - 2 * DOCKM)
+  notes_list(imax(x, DOCKM), bar_foot() + DOCKM, w, dock_head() - bar_foot() - 2 * DOCKM)
 endfn
 
 ; a press on the list; 1 when it was one
 fn notes_click id:i64 -> i64
+  if id == UX_FULL
+    f = static FULL
+    f.u64[0] = 0
+    ret 1
+  end
   k = id - UX_NOTE
   if k >= 0
     if k < NOTE_N

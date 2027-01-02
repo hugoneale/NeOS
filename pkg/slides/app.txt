@@ -2,7 +2,7 @@
 id 99
 name Slides
 size 1160 760
-icon 70 amber
+icon 113 amber
 prefix sld
 rights fr,fw
 folder /

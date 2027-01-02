@@ -1263,13 +1263,26 @@ fn xfade_present !hw
     call xfade_fw a
     ret
   end
-  m = mul SW SH
-  m = shr m 1
-  for i 0 m
-    o = ld64 old i
-    n = ld64 fb i
-    v = call blend2 o n a
-    st64 lfb i v
+  w = call scr_w
+  h = call scr_h
+  for y 0 h
+    row = mul y w
+    g = call cur_gap y
+    b = and g 0xffffffff
+    e = shr g 32
+    ; left of the pointer's place, then right of it
+    x = 0
+    for side 0 2
+      for i x e
+        k = add row i
+        o = ld32 old k
+        n = ld32 fb k
+        v = call blend2 o n a
+        st32 lfb k v
+      end
+      x = b
+      e = w
+    end
   end
 endfn
 
@@ -2078,7 +2091,11 @@ fn work_step !hw
     if eq sh 1
       call shell_tick
       call pst_tick
-      call sset S_FORCE 1
+      ; a picture is drawn when one is wanted (shell/scene.p, "when the desktop rests"); before, every round drew one
+      hand = call sget S_FORCE
+      now = call mo_real
+      w = call rs_want now hand
+      call sset S_FORCE w
       ret
     end
     if eq pl 1
@@ -2092,6 +2109,12 @@ fn work_step !hw
     if ge t 0
       ; the shell plays the start-up itself, over its live background (shell/flow.p), out of the dark
       call shell_init
+      ; the pointer is where the lock screen left it: what is under it there says its shape until it moves
+      m = static MST
+      v = ld64 m M_X
+      call gset G_MX v
+      v = ld64 m M_Y
+      call gset G_MY v
       call pst_boot
       call xfade_init
       call fl_begin FL_START
@@ -2273,6 +2296,14 @@ fn mouse_dispatch !hw
       if ne right wasr
         if ne right 0
           call shell_event 5 x y
+        end
+      end
+      ; the middle one, the wheel pressed: closes the tab it is on
+      mid = and bt 4
+      wasm = and lb 4
+      if ne mid wasm
+        if ne mid 0
+          call shell_event 8 x y
         end
       end
       ret
@@ -2470,6 +2501,7 @@ fn neboot_main -> i64 !hw
       end
       call sset S_SCR SC_OFF
     end
+    call tsc_check
     t = call ms_now
     call mo_clock_set t
     call work_step
@@ -2560,8 +2592,11 @@ fn neboot_main -> i64 !hw
     if ne xon 0
       f = 1
     end
+    dif = 1
     if eq f 1
-      ph = and tk 1
+      ; a caret is there for half a second and away for half a second
+      ph = shr tk 1
+      ph = and ph 1
       call draw_dyn scr ph
       if eq scr SC_BED
         hm = call rtc_hm
@@ -2624,7 +2659,7 @@ fn neboot_main -> i64 !hw
         end
         if eq desk 1
           scn = static SCN
-          call present_diff fb scn
+          dif = call present_diff fb scn
         else
         if gt rw 0
           rx = call sget R_X
@@ -2682,11 +2717,27 @@ fn neboot_main -> i64 !hw
     if ne f 0
       bz = 1
     end
+    if ne f 0
+      now = call ms_now
+      call rs_drew now dif
+    end
     r1 = rdtsc
     r1 = sub r1 r0
-    call sys_round r1 bz
+    call sys_round r1 1
+    r0 = rdtsc
     ; a pass of the language model that is waiting runs now, in a thread below this one (ai/model.p)
     call mdl_idle bz
+    ; nothing was drawn: the processor rests until the next tick, a key or the pointer
+    if eq f 0
+      n = 1
+      if eq dk 1
+        n = call rs_nap
+      end
+      call host_nap n
+    end
+    r1 = rdtsc
+    r1 = sub r1 r0
+    call sys_round r1 0
   end
   ret 0
 endfn

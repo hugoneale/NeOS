@@ -21,6 +21,8 @@ const GP_MODE 10
 const GP_PICK 11
 const GP_NOPT 12
 const GP_SHOWN 13
+; and the size of the start partition it has: 65536 sectors, or 32768 when a NeOS from before 0.15.0 set the disk up
+const GP_NEP1N 14
 ; codes of gp_scan: 0 nothing on the disk, 1 a table that can be relied on, 2 the older MBR table, 3 a table that is damaged or unusual
 const GP_MINFREE 131072
 const GP_ALIGN 2048
@@ -305,7 +307,8 @@ fn gp_kind t:i64 -> i64
   ret 0
 endfn
 
-; a NeOS on this disk: a partition of NeOS's type that begins with a NeSecure heading, and its 16 MiB start partition right in front of it
+; a NeOS on this disk: a partition of NeOS's type that begins with a NeSecure heading, and its start partition right in front of it, in
+; one of the two sizes it has had (install/inst.p P1SIZE, P1OLD)
 fn gp_find_neos dev:i64 !hw
   g = static GPTE
   v = static VB
@@ -314,24 +317,18 @@ fn gp_find_neos dev:i64 !hw
       if g.u64[i * 16] == 0x697664724e654f53
         if g.u64[i * 16 + 1] == 0x362a9f0b1c7de1a5
           f = g.u64[i * 16 + 4]
-          if f u>= 32768 + 34
+          n = gp_start_n(f)
+          if n != 0
             if blk_rw(dev, 0, f, 1, v) == 0
               if v.u64[0] == 0x313056434553454e
-                for j 0 128
-                  if g.u64[j * 16] == 0x11d2f81fc12a7328
-                    if g.u64[j * 16 + 4] == f - 32768
-                      if g.u64[j * 16 + 5] == f - 1
-                        gp_set(GP_NEP1, f - 32768)
-                        gp_set(GP_NEP2, f)
-                        gp_set(GP_NEP2N, g.u64[i * 16 + 5] - f + 1)
-                        if f == 34816
-                          gp_set(GP_WHOLE, 1)
-                        end
-                        ret
-                      end
-                    end
-                  end
+                gp_set(GP_NEP1, f - n)
+                gp_set(GP_NEP1N, n)
+                gp_set(GP_NEP2, f)
+                gp_set(GP_NEP2N, g.u64[i * 16 + 5] - f + 1)
+                if f == 2048 + n
+                  gp_set(GP_WHOLE, 1)
                 end
+                ret
               end
             end
           end
@@ -339,6 +336,25 @@ fn gp_find_neos dev:i64 !hw
       end
     end
   end
+endfn
+
+; the sectors of the EFI system partition that ends right before sector f, when it is as large as NeOS makes it; or 0
+fn gp_start_n f:i64 -> i64
+  g = static GPTE
+  for j 0 128
+    if g.u64[j * 16] == 0x11d2f81fc12a7328
+      if g.u64[j * 16 + 5] == f - 1
+        n = f - g.u64[j * 16 + 4]
+        if n == P1SIZE
+          ret n
+        end
+        if n == P1OLD
+          ret n
+        end
+      end
+    end
+  end
+  ret 0
 endfn
 
 ; the partitions to show, and how many of them are not NeOS's own
@@ -511,7 +527,7 @@ fn gp_apply sec:i64 p1:i64 n:i64 -> i64 !hw
   ba = addr b
   sa = gp_get(GP_SLOTA)
   sb = gp_get(GP_SLOTB)
-  p2 = p1 + 32768
+  p2 = p1 + P1SIZE
   if sb < 0
     ret -20
   end

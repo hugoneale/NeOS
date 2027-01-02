@@ -17,10 +17,14 @@ slot win_w[16]
 slot win_h[16]
 slot win_z[16]          ; how high each window floats, in sixteenths of a level (shell/scene.p)
 slot scr_a              ; screen change: 0 shows the old frame, 256 the new one
-slot st_a               ; start menu / spotlight opacity
-slot st_oy              ; ... and how far below its place it still is
+slot st_a               ; what is in Start: its opacity
+slot st_g               ; how far the bottom bar has grown into Start, 0..256 (shell/desk.p)
+slot st_h               ; how high Start is, its bar included: it follows what is in it
+slot lg_a               ; the sign-in screen: 0 at rest, 256 open for the password (shell/welcome.p)
+slot st_f               ; how far the search line reaches over the apps beside it, 0..256
 
 spring pop stiffness 320 damping 26      ; a little overshoot: windows settle instead of stopping
+spring grow stiffness 420 damping 38     ; the bar becoming Start: quick, and hardly past its end
 motion fade ease out_cubic 180
 motion sink ease in_cubic 170
 motion cross ease inout_sine 340
@@ -45,14 +49,14 @@ anim screen_cross
 endanim
 
 anim start_show
-  ; already a third there on the first frame, so the answer to the key is visible at once
-  track st_a from 96 to 255 motion fade
-  track st_oy to 0 spring pop
+  ; the bar has moved on the first frame already, so the answer to the key is visible at once
+  track st_g from 48 to 256 spring grow
+  track st_a from 40 to 255 motion fade
 endanim
 
 anim start_hide
   track st_a to 0 motion sink
-  track st_oy to 24 motion sink
+  track st_g to 0 motion sink
 endanim
 
 static SNAP 8294400
@@ -226,6 +230,16 @@ fn win_visible id:i64 -> i64
   r = 0
   if gt a 0
     r = 1
+  end
+  ; the shell of a mode is no window of the desktop: mds_draw draws it (shell/mode.p)
+  ap = call wget id W_APP
+  md = call mds_of ap
+  if ne md 0
+    r = 0
+  end
+  md = call mgh_held id
+  if ne md 0
+    r = 0
   end
   ret r
 endfn

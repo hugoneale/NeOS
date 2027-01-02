@@ -398,10 +398,6 @@ fn fnt_key win:i64 c:i64 mods:i64
   u = static FNT_S
   if as_get(win, FNT_FOCUS) != 0
     n = as_get(win, FNT_SLEN)
-    if c == 8
-      as_set(win, FNT_SLEN, imax(n - 1, 0))
-      ret
-    end
     if c == 27
       as_set(win, FNT_FOCUS, 0)
       ret
@@ -410,14 +406,7 @@ fn fnt_key win:i64 c:i64 mods:i64
       as_set(win, FNT_FOCUS, 0)
       ret
     end
-    if c >= 32
-      if c < 127
-        if n < 60
-          u[n] = c
-          as_set(win, FNT_SLEN, n + 1)
-        end
-      end
-    end
+    as_set(win, FNT_SLEN, ln_edit(u, n, 60, c))
     ret
   end
   if c == 27

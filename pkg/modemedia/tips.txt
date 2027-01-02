@@ -1,0 +1,75 @@
+about|Your films, shows and music in one place, with where you stopped. Nothing of it leaves this PC.
+10|Home|What you watched and heard last, and what to start with.
+11|Films|Every film on this PC, with its own page.
+12|Shows|Every show, by series and episode.
+13|Music|Your albums, songs and artists, those you love, and your recordings.
+14|Settings|Which folders to look in, subtitles, and the look of this mode.
+15|Type a name. Films, shows, songs and artists that have those letters come up.
+16|Opens the page of the song that plays now.
+17|Stops the song for now, or goes on with it.
+30|Goes on where you stopped, a few seconds before.
+31|Plays from the very start.
+32|Keeps this film under Watch later, or takes it out again.
+33|Counts this as watched, or as not watched yet. Where you stopped is forgotten.
+34|Plays the next episode you have not watched, or goes on with the one you began.
+35|Plays all of these songs, one after the other.
+36|Plays all of these songs in any order.
+40-49|Shows the episodes of this series.
+50|Plays the episode before this one.
+51|Goes ten seconds back.
+52|Stops the film for now, or goes on with it. The space bar does the same.
+53|Goes ten seconds on.
+54|Plays the next episode.
+55|Shows or hides the subtitles.
+56|Subtitles, the sleep timer and the chapters of this film.
+57|Plays the next episode now.
+58|Goes back to the page you came from.
+59|Ends the film and goes back. Where you stopped is kept.
+60|Leaves subtitles out.
+61|Shows subtitles when there are any.
+62|Reads your folders again, to find what is new.
+63|Goes to the settings, where the folders are chosen.
+64|Keeps this mode dark, whatever the desktop is.
+65|Light or dark, as your desktop is.
+66|Opens the list in Notepad, on the desktop.
+67|Opens the Settings of NeOS, on the desktop.
+70|Plays what is still to come in any order.
+71|Goes to the start of this song, or to the one before.
+72|Stops the song for now, or goes on with it. The space bar does the same.
+73|Plays the next song.
+74|Plays all again, then only this song again, then off.
+75|Keeps this song under Loved, or takes it out again.
+76|Stops the music at the end of this song, or after 15, 30 or 60 minutes.
+80|Shows or hides the subtitles.
+81|Stops the film at its end, or after 15, 30 or 60 minutes.
+82|Goes back to the very start of the film.
+90-97|Goes to this chapter.
+200-219|Takes this folder into your library, or leaves it out. Nothing in it is changed.
+300|Shows where you are. Press or pull to go elsewhere.
+301|How loud it is. Press or pull to change it.
+310-341|Plays the film from this chapter on.
+== 0 home
+100-199|Goes on where you stopped. X opens its own page.
+== 1 films
+20|Shows every film.
+21|Shows the films you have not watched to the end.
+22|Shows only the videos you made yourself.
+23|Shows only the films you keep for later.
+100-199|Opens the page of this film.
+== 2 shows
+100-199|Opens the page of this show, with its episodes.
+== 3 music
+20|Shows your albums.
+21|Shows every song.
+22|Shows everybody whose songs you have.
+23|Shows the songs you love.
+24|Shows what you recorded.
+100-199|Opens this album or artist, or plays this song. X on a song keeps it under Loved.
+== 6 a show
+100-199|Plays this episode. X marks it as watched.
+== 7 songs
+100-199|Plays this song, and the others after it. X keeps it under Loved.
+== 8 now playing
+200-219|Plays this song next.
+== 10 search
+100-199|Opens its page, or plays this song.

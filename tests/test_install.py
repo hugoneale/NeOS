@@ -148,7 +148,7 @@ def check_disk(img, pw=PW, policy=0, wipen=0):
     check(b[0] and b[1] == 1 and b[5] == size - 33 and b[2:5] == a[2:5] and b[6] == a[6], 'the second GPT at the end is valid and the same')
     parts = [struct.unpack('<16s16sQQQ72s', a[6][i * 128:i * 128 + 128]) for i in range(128)]
     got = [(str(uuid.UUID(bytes_le=p[0])), p[2], p[3], p[5].decode('utf-16-le').rstrip('\0')) for p in parts if any(p[0])]
-    check(got == [('c12a7328-f81f-11d2-ba4b-00a0c93ec93b', 2048, 34815, 'NeOS start'), ('4e654f53-6472-6976-a5e1-7d1c0b9f2a36', 34816, size - 35, 'NeOS'),
+    check(got == [('c12a7328-f81f-11d2-ba4b-00a0c93ec93b', 2048, 67583, 'NeOS start'), ('4e654f53-6472-6976-a5e1-7d1c0b9f2a36', 67584, size - 35, 'NeOS'),
                   ('21686148-6449-6e6f-744e-656564454649', 34, 2047, 'BIOS boot')], 'partitions: EFI system, NeOS up to the second GPT, BIOS boot')
     ids = [uuid.UUID(bytes_le=p[1]) for p in parts[:3]] + [a[4]]
     check(len(set(ids)) == 4 and all(u.version == 4 for u in ids), 'every partition and the disk have a random GUID of their own')
@@ -168,7 +168,7 @@ def check_disk(img, pw=PW, policy=0, wipen=0):
             if r.returncode == 0: os.remove(t + '/f')
         subprocess.run(['mcopy', '-i', off, '::boot/neos.bin', t + '/neos.bin'], check=True); subprocess.run(['mcopy', '-i', off, '::boot/neos.bin.sig', t + '/neos.bin.sig'], check=True)
         check(sh(sys.executable, os.path.join(ROOT, 'tools/bootkeys.py'), 'verify', t + '/neos.bin').returncode == 0, 'the signature on the drive is this build\'s signature of the OS image on the drive')
-    base = 34816 * 512
+    base = 67584 * 512
     d.seek(base); h = d.read(512)
     check(h[:8] == b'NESECV01' and ns.parse_header(h)['nsec'] == ns.NSEC, 'NeSecure header, 4096-sector volume')
     key = ns.unlock(h, pw)
@@ -187,7 +187,7 @@ def check_disk(img, pw=PW, policy=0, wipen=0):
     d.seek(base + 32784 * 512); check(d.read(len(bed)) == bed, 'Bedrock at drive sector 32784')
 
 def fat_hash(img):
-    with open(img, 'rb') as f: f.seek(2048 * 512); return hashlib.sha256(f.read(32768 * 512)).hexdigest()
+    with open(img, 'rb') as f: f.seek(2048 * 512); return hashlib.sha256(f.read(65536 * 512)).hexdigest()
 
 def boot_installed(kind, img, pw=PW, uefi=False, old=False):
     """GRUB (from sector 0, or BOOTX64.EFI on UEFI) loads NeBoot from the FAT16 partition; NeBoot finds the NeOS partition (through ATA PIO on IDE, the
@@ -226,8 +226,8 @@ def boot_installed(kind, img, pw=PW, uefi=False, old=False):
         q.wait_for('M', 1, 180); time.sleep(15)
         check(fat_hash(img) == fat, 'the boot partition is untouched after NeOS has started')
         with open(img, 'rb') as f:
-            f.seek(34816 * 512); drive = f.read((ns.VOL_LBA + 64) * 512); h = ns.parse_header(drive[:512])
-        room = os.path.getsize(img) // 512 - 34 - 34816 - ns.VOL_LBA
+            f.seek(67584 * 512); drive = f.read((ns.VOL_LBA + 64) * 512); h = ns.parse_header(drive[:512])
+        room = os.path.getsize(img) // 512 - 34 - 67584 - ns.VOL_LBA
         check(h['nsec'] == room // 8 * 8, 'the volume fills the partition (%d MiB)' % (h['nsec'] >> 11))
         e, p = ns.v2_places(0)
         sb = ns.v2_open(ns.unlock(drive[:512], pw), 0, drive[e:e + 128], drive[p:p + 4096])
@@ -246,8 +246,8 @@ def old_table(img):
     """turn the partition table into the one the installer wrote before it knew GPT: an MBR with types 0x0e and 0xda"""
     size = os.path.getsize(img) // 512
     with open(img, 'r+b') as f:
-        f.seek(446); f.write(struct.pack('<B3sB3sII', 0x80, b'\xfe\xff\xff', 0x0e, b'\xfe\xff\xff', 2048, 32768))
-        f.write(struct.pack('<B3sB3sII', 0, b'\xfe\xff\xff', 0xda, b'\xfe\xff\xff', 34816, size - 34 - 34816) + b'\0' * 32)
+        f.seek(446); f.write(struct.pack('<B3sB3sII', 0x80, b'\xfe\xff\xff', 0x0e, b'\xfe\xff\xff', 2048, 65536))
+        f.write(struct.pack('<B3sB3sII', 0, b'\xfe\xff\xff', 0xda, b'\xfe\xff\xff', 67584, size - 34 - 67584) + b'\0' * 32)
         f.seek(512); f.write(b'\0' * 512 * 33); f.seek((size - 33) * 512); f.write(b'\0' * 512 * 33)
 
 def main():

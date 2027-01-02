@@ -3,7 +3,7 @@
 every asset in it. The pack sits on the drive's plain boot area; NeoBoot checks its SHA-256 against the value compiled
 in here before using a byte of it, so a tampered pack is refused (the 'signed subset of tokens' of the design doc).
   tools/mkassets.py build/assets.bin build/assets_gen.p"""
-import hashlib, io, math, re, struct, sys, os
+import unicodedata, hashlib, io, math, re, struct, sys, os
 import numpy as np
 import glob
 from PIL import Image, ImageDraw, ImageFont
@@ -17,17 +17,39 @@ OUT_W = {'300': 'Light', '400': 'Regular', '500': 'Medium', '600': 'SemiBold'}
 MONO = '/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-%s.ttf'
 # code points above ASCII, packed into single bytes 128.. (gentexts.py uses the same table)
 EXTRA = '•·↑↓—…▶✓○●→»×÷−←'
-# Inter is the interface (docs/DESIGN.md, section 5); Outfit stays in the wordmark, the sign-in clock and the start-up
+# Inter is the interface (docs/DESIGN.md, section 5); Outfit stays in the wordmark and the start-up
 FONTS = [  # name, file, px
     ('F_BODY', INTER % 'Regular', 16), ('F_SMALL', INTER % 'Regular', 15), ('F_ROWT', INTER % 'Medium', 20),
     ('F_TITLE', OUTFIT % '500', 78), ('F_SUB', OUTFIT % '500', 24), ('F_SUB2', OUTFIT % '400', 21),
     ('F_MONO', MONO % 'Regular', 15), ('F_MONO2', MONO % 'Regular', 18), ('F_H2', INTER % 'Medium', 28),
-    ('F_BTN', INTER % 'Medium', 16), ('F_CLOCK', OUTFIT % '300', 150), ('F_CLOCKX', OUTFIT % '300', 250), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', INTER % 'Medium', 13),
+    ('F_BTN', INTER % 'Medium', 16), ('F_CLOCK', INTER % 'Light', 132), ('F_CLOCKX', INTER % 'Light', 260), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', INTER % 'Medium', 13),
     ('F_H1', '/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf', 36),
 ]
-# px added above the baseline, so Inter's letters sit in the middle of the lines the screens were laid out for
-DROP = {'F_BODY': 2, 'F_SMALL': 1, 'F_ROWT': 3, 'F_H2': 3, 'F_BTN': 2, 'F_TINY': 1}
+# px added above the baseline, so that Inter's letters, and not the lines they stand in, are in the middle of buttons and fields
+# (tests/test_centre.py measures it). The sizes that share a row move together, or their baselines would part
+DROP = {'F_BODY': 0, 'F_SMALL': -1, 'F_ROWT': 1, 'F_H2': 1, 'F_BTN': 0, 'F_TINY': 0}
 BG = (253, 246, 246)
+
+# the letters behind the 144 of every font: with marks (Latin-1 and Latin Extended-A), then these, by their Unicode numbers. tools/mkassets.py
+# writes the list into the pack (A_LET), and letter_of in boot/gfx.p finds a letter's place by it
+LETTERS = [0x192, 0x218, 0x219, 0x21a, 0x21b, 0x2c6, 0x2dc, 0x1e9e, 0x2010, 0x2011, 0x2012, 0x2013, 0x2014, 0x2015, 0x2018, 0x2019, 0x201a, 0x201c, 0x201d, 0x201e, 0x2020,
+           0x2021, 0x2022, 0x2026, 0x2030, 0x2032, 0x2033, 0x2039, 0x203a, 0x20ac, 0x2116, 0x2122, 0x2190, 0x2191, 0x2192, 0x2193, 0x2194, 0x2212, 0x221a, 0x221e, 0x2248,
+           0x2260, 0x2264, 0x2265, 0x25b6, 0x25cb, 0x25cf, 0x2713]
+MORE = list(range(0xa0, 0x180)) + LETTERS
+GLYPHS = 144 + len(MORE)
+def plain(ch):
+    """the letter without its mark, for the large sizes, which hold no marked ones: there only a few words of NeOS itself are drawn"""
+    p = unicodedata.normalize('NFKD', ch)[0]
+    return {'ß': 's', 'æ': 'a', 'Æ': 'A', 'ø': 'o', 'Ø': 'O', 'œ': 'o', 'Œ': 'O', 'ł': 'l', 'Ł': 'L', 'đ': 'd', 'Đ': 'D', '€': 'E', '£': 'L'}.get(ch, p if p < '\x7f' else '?')
+
+def sign_words(c):
+    """what a letter or sign is found by on the emoji keyboard: its name, a stroke, other words"""
+    n = unicodedata.name(c).lower()
+    for a, b in (('latin small letter ', 'small '), ('latin capital letter ', 'capital '), ('latin small ligature ', 'small '), ('latin capital ligature ', 'capital '), ('vulgar fraction ', ''), ('-', ' ')):
+        n = n.replace(a, b)
+    more = {'£': 'money uk british', '€': 'money', '$': 'money', '¥': 'money yuan', '¢': 'money', '™': 'tm', '½': '1/2', '¼': '1/4', '¾': '3/4', '×': 'times', '…': 'dots', '–': 'hyphen', '—': 'hyphen long', '°': 'temperature'}.get(c, '')
+    if c.isalpha() and 'letter' in unicodedata.name(c).lower(): more = ('accent ' + plain(c).lower() + ' ' + more).strip()
+    return n + '|' + more
 
 def font_blob(path, px):
     f = ImageFont.truetype(path, px)
@@ -49,8 +71,14 @@ def font_blob(path, px):
         w, h = mask.size
         data = bytes(mask) if w and h else b''
         adv = int(round(g.getlength(ch) * 4))
+        if px >= 120: adv -= px * 4 // 20   # the time at that size: set tighter, by a twentieth
         recs.append((len(bmps), w, h, ox, oy - g.getmetrics()[0], adv))   # oy - asc: top of bitmap relative to the baseline
         bmps += data
+    for u in MORE:
+        ch = chr(u); g = f if (u in cmap or fb is None) else fb
+        if px > 30: recs.append(recs[ord(plain(ch))]); continue
+        m = g.getmask2(ch, mode='L'); mask, (ox, oy) = m[0], m[1]; w, h = mask.size
+        recs.append((len(bmps), w, h, ox, oy - g.getmetrics()[0], int(round(g.getlength(ch) * 4)))); bmps += bytes(mask) if w and h else b''
     return recs, bmps, asc, desc
 
 def premul(img):
@@ -147,7 +175,7 @@ def sweep_path(px, py):
 # that has one, at each of I3D_SIZES. apps/sdk.p `tile` and `icon` pick the size from their own; under 30 px the picture stands without a tile.
 # A size after a glyph's name in I3D_ONLY keeps the largest picture to the few tiles that are drawn that large.
 I3D_SIZES = [20, 24, 28, 34, 40, 64]
-I3D_GLYPHS = 80
+I3D_GLYPHS = 128
 I3D_LARGE = {1, 2, 8, 71}     # folders, pictures and texts as tiles in Files
 def icons3d():
     out = {}
@@ -165,6 +193,7 @@ def icons3d():
 # for an app, four more of the loop while it is the window in front. At each of I3D_ASIZES, which are I3D_SIZES 1 to 4.
 I3D_AFRAMES = 6
 I3D_ASIZES = [24, 28, 34, 40]
+I3D_DOCK = 34
 def icons3d_anim():
     out = {}
     src = os.path.join(ROOT, 'assets/src/icons3d/anim')
@@ -174,6 +203,7 @@ def icons3d_anim():
         for k in range(strip.height // n):
             fr = strip.crop((0, k * n, n, k * n + n))
             for z, px in enumerate(I3D_ASIZES):
+                if k >= 2 and px != I3D_DOCK: continue          # the loop plays in the dock only (tile_frame)
                 out[(z, g, k)] = fr.resize((px, px), Image.LANCZOS).convert('RGBA')
     return out
 
@@ -201,14 +231,14 @@ def main(out_bin, out_p):
         recs, bmps, asc, desc = font_blob(path, px)
         asc += DROP.get(name, 0)
         align(); base = len(pack)
-        tbl = b''.join(struct.pack('<IHHhhHH', base + 144 * 16 + o, w, h, bx, by, adv, 0) for (o, w, h, bx, by, adv) in recs)
+        tbl = b''.join(struct.pack('<IHHhhHH', base + len(recs) * 16 + o, w, h, bx, by, adv, 0) for (o, w, h, bx, by, adv) in recs)
         pack += tbl + bmps
         consts += [(name, base), (name + '_ASC', asc), (name + '_LH', asc + desc)]
     import lineicons                                     # the line icons, laid out like letters: a font for each size
     for px in lineicons.SIZES:
         recs, bmps = lineicons.font(px)
         align(); base = len(pack)
-        pack += b''.join(struct.pack('<IHHhhHH', base + 144 * 16 + o, w, h, bx, by, adv, 0) for (o, w, h, bx, by, adv) in recs) + bmps
+        pack += b''.join(struct.pack('<IHHhhHH', base + len(recs) * 16 + o, w, h, bx, by, adv, 0) for (o, w, h, bx, by, adv) in recs) + bmps
         consts.append(('F_IC%d' % px, base))
     images = [('I_MARK40', flat_mark(40)), ('I_MARK30', flat_mark(30)), ('I_MARK86', flat_mark(86)),
               ('I_MARK104', flat_mark(104)), ('I_MARKW40', flat_mark(40, '#FFFFFF')),
@@ -275,6 +305,30 @@ def main(out_bin, out_p):
     for x, y in sw:
         pack += struct.pack('<hh', int(round(x * 4)), int(round(y * 4)))
     consts += [('P_SWEEP', base), ('P_SWEEP_N', len(sw))]
+    # the words Start searches by meaning with, and those an action is made of (shell/smart.p)
+    align()
+    import gensmart
+    base = len(pack); sb = gensmart.blob(); pack += sb
+    consts += [('P_SMART', base), ('P_SMART_N', len(sb))] + gensmart.consts()
+    # the letters' numbers, and the emoji (tools/mkemoji.py): the numbers in order with each one's place on the keyboard (8 bytes), then in
+    # the order of the keyboard the pictures in both sizes, where its words are, and the words; then how many each group has
+    align(); base = len(pack); pack += struct.pack('<%dI' % len(LETTERS), *LETTERS); consts += [('A_LET', base), ('LET_N', len(LETTERS)), ('GLYPH_N', GLYPHS)]
+    import mkemoji
+    emo = mkemoji.read(); align(); consts += [('A_EMO', len(pack)), ('EMO_N', len(emo))]
+    for u, i in sorted((e[0], i) for i, e in enumerate(emo)): pack += struct.pack('<2I', u, i)
+    for k, z in enumerate(mkemoji.SIZES):
+        align(); consts.append(('A_EMO%d' % z, len(pack)))
+        for e in emo: pack += e[3][k]
+    # the keyboard also has the letters and signs that most keyboards lack, behind the emoji, as a group of their own
+    signs = [(ord(c), None, sign_words(c)) for c in '£€$¥¢ƒ©®™°§¶†‡•…–—‘’“”„‚«»‹›¡¿¹²³¼½¾±×÷−≈≠≤≥∞√‰µªº№←↑→↓↔']
+    signs += [(u, None, sign_words(chr(u))) for u in sorted((u for u in list(range(0xc0, 0x17f)) + [0x218, 0x219, 0x21a, 0x21b, 0x1e9e] if u not in (0xd7, 0xf7, 0x149)),
+        key=lambda u: (plain(chr(u)).lower(), unicodedata.normalize('NFKD', chr(u))[1:], chr(u).isupper(), u))]
+    keys = emo + signs; consts.append(('KEY_N', len(keys)))
+    align(); consts.append(('A_EMOW', len(pack))); at = len(pack) + 8 * len(keys)
+    for e in keys: pack += struct.pack('<2I', at, e[0]); at += len(e[2]) + 1
+    for e in keys: pack += e[2].encode() + b'\n'
+    align(); consts += [('A_EMOG', len(pack)), ('KEY_GROUPS', len(mkemoji.GROUPS) + 1)]
+    pack += struct.pack('<%dI' % (len(mkemoji.GROUPS) + 1), *[sum(e[1] == g for e in emo) for g in range(len(mkemoji.GROUPS))], len(signs))
     while len(pack) % 512: pack.append(0)
     struct.pack_into('<QQ', pack, 8, len(pack), len(FONTS))
     open(out_bin, 'wb').write(pack)
@@ -288,7 +342,9 @@ def main(out_bin, out_p):
     lines.append('const ASSET_ROOM %d' % (len(pack) + 1024))
     # behind the pack, memory that is in no file: four sheets of half a megabyte for the letters that programs draw themselves (apps/sheet.p)
     lines.append('const ASSET_SHEETS %d' % (4 << 19))
-    lines.append('static ASSETS %d' % (len(pack) + 1024 + (4 << 19)))
+    # and behind those, room for EMO_SLOTS emoji as they are drawn (emo_pic in boot/gfx.p)
+    lines += ['const A_EMOC %d' % (len(pack) + 1024 + (4 << 19)), 'const EMO_SLOTS 512']
+    lines.append('static ASSETS %d' % (len(pack) + 1024 + (4 << 19) + 512 * 28 * 28 * 4))
     for i in range(4):
         lines.append('const ASSET_H%d 0x%016x' % (i, struct.unpack('<Q', hsh[i * 8:i * 8 + 8])[0]))
     br = bedrock_image()

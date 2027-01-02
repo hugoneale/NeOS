@@ -1,7 +1,7 @@
 target user
 ; test program for the sound service (svc/sound.p): a program that plays sound of its own. Started with two words: the rate and
 ; what to do (bits 0 and 1: the channels; 4: pause half way for half a second and go on at half the volume; 8: little delay, and
-; never more than 62 ms of sound sent and not heard yet). It plays three
+; never more than 62 ms of sound sent and not heard yet; 16: late every tenth of a second, by two to six ticks in turn). It plays three
 ; seconds of a tone that climbs, each sample a whole-number rule tests/test_pcm.py knows too, left and right opposed.
 ; Returns 0, or what went wrong.
 static B 1024
@@ -101,6 +101,9 @@ fn main -> i64 !hw !os
   half = shr total 1
   sent = 0
   paused = 0
+  late = and how 16
+  nap = 2
+  due = udiv rate 10
   loop
     if uge sent total
       break
@@ -122,9 +125,26 @@ fn main -> i64 !hw !os
       lim = shr rate 4
       lim = sub lim 62
     end
+    if ne late 0
+      if uge sent due
+        ; a game that was held up after it asked and before it sends: meanwhile the mixer passes the end of what was sent
+        x = syscall 3 nap
+        nap = add nap 1
+        if ugt nap 6
+          nap = 2
+        end
+        x = udiv rate 10
+        due = add due x
+      end
+    end
     while uge room 62
       if uge sent total
         break
+      end
+      if ne late 0
+        if uge sent due
+          break
+        end
       end
       if ugt ahead lim
         x = syscall 3 1
@@ -179,6 +199,13 @@ fn main -> i64 !hw !os
   ; it never ran dry (but once, where it was made to before the pause) and no frame was thrown away
   w = call rq l 7 0 0
   u = ld64 b 11
+  if ne late 0
+    ; it was late often enough to run dry
+    if ult u 5
+      ret 30
+    end
+    u = paused
+  end
   if ne u paused
     ret 26
   end

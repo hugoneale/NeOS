@@ -53,7 +53,7 @@ def presses(state, places):
             res.append(any(len(u) != len(v) or int(np.abs(u.astype(np.int16) - v).max()) > 2 for u, v in zip(a, b)))
     return res
 
-def app(name): return Sc().app(name).t(10).c
+def app(name): return Sc().app(name).t(10).c + ['T', 'R'] * 10      # the dock has drawn in to its width
 def then(before, x, y): return before + ['R', f'M {x} {y}', 'T', f'D {x} {y}', 'T', f'U {x} {y}'] + ['T'] * 14 + ['T', 'R'] * 10      # a panel has slid all the way in
 
 def at(state, ident, win=0):
@@ -82,14 +82,14 @@ def find(t): return go([], SEARCH).get() + [l for c in t for l in ('K %d 0' % or
 SYSTEM = 280 + 5      # the group System at the left of All apps: with every app of the image in it, All apps has more than one page
 STATES = {
     'desktop': [],
-    'app drawer': go([], SEARCH), 'drawer: system': go([], SEARCH, TAB + 5), 'drawer: a to z': go([], SEARCH, 382),
+    'app drawer': go([], SEARCH), 'drawer: system': go([], SEARCH, 383, TAB + 5), 'drawer: all apps': go([], SEARCH, 383), 'drawer: change the tiles': go([], SEARCH, 2280),
     'search: dark': find('dark'), 'search: lava': find('lava'), 'search: c': find('c'),
-    'quick settings': go([], CTL), 'system resources': go([], SEARCH, SYSTEM, 2048 + 11), 'resources: processor': go([], SEARCH, SYSTEM, 2048 + 11, (2, 11)),
-    'hive': go([], HIVE), 'hive: agent': go([], HIVE, (2, 42)), 'vega': go([], SEARCH, SYSTEM, 2048 + 6), 'jepa and kernel': go([], SEARCH, SYSTEM, 2048 + 12), 'devices': go([], SEARCH, SYSTEM, 2048 + 13),
+    'quick settings': go([], CTL), 'system resources': go([], SEARCH, 383, SYSTEM, 2048 + 11), 'resources: processor': go([], SEARCH, 383, SYSTEM, 2048 + 11, (2, 11)),
+    'hive': go([], HIVE), 'hive: agent': go([], HIVE, (2, 42)), 'vega': go([], SEARCH, 383, SYSTEM, 2048 + 6), 'jepa and kernel': go([], SEARCH, 383, SYSTEM, 2048 + 12), 'devices': go([], SEARCH, 383, SYSTEM, 2048 + 13),
     # made-up devices (V, sim/sim_linux.p): one paired and one found, one paired and open, six digits to compare, a look on offer
-    'devices: found': go(['V 6 1', 'V 100 1', 'V 2 2', 'V 9 87', 'V 101 1'], SEARCH, SYSTEM, 2048 + 13), 'devices: one': go(['V 6 1', 'V 100 1'], SEARCH, SYSTEM, 2048 + 13, (2, 20)),
+    'devices: found': go(['V 6 1', 'V 100 1', 'V 2 2', 'V 9 87', 'V 101 1'], SEARCH, 383, SYSTEM, 2048 + 13), 'devices: one': go(['V 6 1', 'V 100 1'], SEARCH, 383, SYSTEM, 2048 + 13, (2, 20)),
     'devices: compare': ['V 6 1', 'V 100 1', 'V 2 3', 'V 3 4217', 'V 9 60'] + ['T', 'R'] * 16, 'devices: offer': ['V 6 1', 'V 100 1', 'V 102 1'] + ['T', 'R'] * 16,
-    'personalise': go([], SEARCH, SYSTEM, 2048 + 14),
+    'personalise': go([], SEARCH, 383, SYSTEM, 2048 + 14),
     'menu 1': go([], MENU + 1), 'menu 2': go([], MENU + 2), 'menu 3': go([], MENU + 3), 'menu 4': go([], MENU + 4), 'menu 5': go([], MENU + 5), 'power menu': go([], MENU + 6), 'messages': go([], 320), 'messages: some': go(['V 6 1', 'V 100 1', 'V 102 1'], 320),
     'volume': go(['Y 21 1', 'T', 'R'], 340),       # with a sound card
     'files': app('files'), 'editor': app('edit'), 'calculator': app('calc'), 'task manager': app('task'),
@@ -100,6 +100,10 @@ STATES = {
     'studio': app('studio'), 'studio: changes': then(app('studio'), 340, 182), 'studio: functions': then(app('studio'), 447, 182),
     'studio: scoreboard': then(app('studio'), 556, 182), 'studio: history': then(app('studio'), 663, 182),
 }
+# the Tablet (shell/tablet.p): an app, the page of every app, a side to fill, two side by side, the keyboard
+TABLET = ['K 32 1', 'T', 'R', 'K 50 0'] + ['T', 'R'] * 16
+STATES.update({'tablet': go(TABLET, 101), 'tablet: home': go(TABLET, 900), 'tablet: a side': go(TABLET, 251), 'tablet: two': go(TABLET, 251, 101),
+               'tablet: keyboard': go(TABLET, 901), 'tablet: search': go(TABLET, 900, 902)})
 # Program Check with a Windows program written here (tests/pemake.py), put into a file byte by byte and opened from the drawer
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
 from pemake import build

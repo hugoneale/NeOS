@@ -478,11 +478,11 @@ def t_mines():
     check(passes(l), 'a press on a mine loses the game; N starts again')
     m = copy(s)
     closed = [i for i in range(81) if not f[i] & 32]
-    m.key(203, 0, 1)
+    m.key(201, 0, 1)
     # walk the keys to a closed field: from the middle (40) to closed[0]
     t = closed[0]
-    for _ in range(abs(t // 9 - 4)): m.key(200 if t // 9 < 4 else 201, 0, 1)
-    for _ in range(abs(t % 9 - 4)): m.key(202 if t % 9 < 4 else 203, 0, 1)
+    for _ in range(abs(t // 9 - 4)): m.key(202 if t // 9 < 4 else 203, 0, 1)
+    for _ in range(abs(t % 9 - 4)): m.key(200 if t % 9 < 4 else 201, 0, 1)
     cell(m, 9, t + 1)
     m.key(ord('f'), 0, 2); cell(m, 6, 1); cell(m, 32 + t, f[t] | 64)
     m.key(32, 0, 2); cell(m, 0, 1); cell(m, 32 + t, f[t] | 64)
@@ -526,8 +526,8 @@ def t_hearts():
     if probe(s, [4], range(5))[4] == 0:
         mine = probe(s, range(32, 45), range(52))
         bad = [i for i in range(13) if mine[32 + i] != 27]
-        s.key(203, 0, 1)
-        for _ in range(bad[0]): s.key(203, 0, 1)
+        s.key(201, 0, 1)
+        for _ in range(bad[0]): s.key(201, 0, 1)
         s.key(13, 0, 2); cell(s, 24, 13); cell(s, 9, 2)
         check(passes(s), 'you hold the two of clubs: any other card is refused, with the rule that says so')
     else:
@@ -537,8 +537,8 @@ def t_hearts():
         have = [i for i in range(13) if mine[32 + i] // 13 == suit]
         other = [i for i in range(13) if mine[32 + i] // 13 != suit]
         if have and other:
-            s.key(203, 0, 1)
-            for _ in range(other[0]): s.key(203, 0, 1)
+            s.key(201, 0, 1)
+            for _ in range(other[0]): s.key(201, 0, 1)
             s.key(13, 0, 2); cell(s, 24, 13); cell(s, 9, 1)
             check(passes(s), 'a card of another suit is refused while you can follow, with the rule that says so')
 

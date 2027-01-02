@@ -1,0 +1,8 @@
+about|Small coloured notes on a board. They save themselves.
+1|Puts a new note on the board.
+2|Removes the chosen note.
+3|Copies the words of the chosen note.
+4|Up|Shows the notes further up.
+5|Down|Shows the notes further down.
+10-19|Colour|Gives the chosen note this colour.
+100-199|Press to write on this note.

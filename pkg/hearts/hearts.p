@@ -575,6 +575,7 @@ endfn
 
 ; time passes: a full trick lies for a moment, then the others play one card at a time
 fn hrt_tick win:i64
+  gm_beat(win, HRT_T0)
   if as_get(win, HRT_ST) != 1
     ret
   end
@@ -646,13 +647,13 @@ endfn
 fn hrt_others win:i64 fx:i64 fy:i64 fw:i64 fh:i64
   ; North: a row of backs at the top
   n = hrt_hn(win, 2)
-  x = fx + fw / 2 - (GM_CW + imax(n - 1, 0) * 14) / 2
+  x = fx + fw / 2 - (gm_cw() + imax(n - 1, 0) * gm_z(14)) / 2
   for i 0 n
     m = 2
     if i == n - 1
       m = 0
     end
-    gm_back(x + i * 14, fy + 36, m)
+    gm_back(x + i * gm_z(14), fy + 36, m)
   end
   hrt_label(win, 2, fx, fy + 10, fw)
   ; West and East: a column each
@@ -661,17 +662,17 @@ fn hrt_others win:i64 fx:i64 fy:i64 fw:i64 fh:i64
     n = hrt_hn(win, p)
     x = fx + 20
     if s == 1
-      x = fx + fw - 20 - GM_CW
+      x = fx + fw - 20 - gm_cw()
     end
-    y = fy + fh / 2 - 60 - (GM_CH + imax(n - 1, 0) * 10) / 2
+    y = fy + fh / 2 - 60 - (gm_ch() + imax(n - 1, 0) * gm_z(10)) / 2
     for i 0 n
       m = 2
       if i == n - 1
         m = 0
       end
-      gm_back(x, y + i * 10, m)
+      gm_back(x, y + i * gm_z(10), m)
     end
-    hrt_label(win, p, x - 20, y - 26, GM_CW + 40)
+    hrt_label(win, p, x - 20, y - 26, gm_cw() + 40)
   end
 endfn
 
@@ -680,19 +681,19 @@ fn hrt_trick win:i64 cx:i64 cy:i64
     p = (as_get(win, HRT_LEAD) + k) & 3
     c = as_get(win, HRT_TR + p) - 1
     if c >= 0
-      x = cx - GM_CW / 2
-      y = cy - GM_CH / 2
+      x = cx - gm_cw() / 2
+      y = cy - gm_ch() / 2
       if p == 0
-        y += 44
+        y += gm_z(44)
       end
       if p == 2
-        y -= 44
+        y -= gm_z(44)
       end
       if p == 1
-        x -= 64
+        x -= gm_z(64)
       end
       if p == 3
-        x += 64
+        x += gm_z(64)
       end
       gm_card(c, x, y, 0)
     end
@@ -702,18 +703,18 @@ endfn
 fn hrt_mine win:i64 fx:i64 fw:i64 y:i64
   n = hrt_hn(win, 0)
   st = as_get(win, HRT_ST)
-  step = 40
-  x = fx + fw / 2 - (GM_CW + imax(n - 1, 0) * step) / 2
+  step = gm_z(40)
+  x = fx + fw / 2 - (gm_cw() + imax(n - 1, 0) * step) / 2
   for i 0 n
     m = 0
     yy = y
     if (as_get(win, HRT_SEL) >> i) & 1 != 0
-      yy -= 18
+      yy -= gm_z(18)
       m = 1
     end
     if as_get(win, HRT_HINT) == i + 1
       m = m | 4
-      yy -= 18
+      yy -= gm_z(18)
     end
     if as_get(win, HRT_CUR) == i + 1
       m = m | 16
@@ -721,9 +722,9 @@ fn hrt_mine win:i64 fx:i64 fw:i64 y:i64
     gm_card(hrt_h(win, 0, i), x + i * step, yy, m | 32)
     ww = step
     if i == n - 1
-      ww = GM_CW
+      ww = gm_cw()
     end
-    hit(30 + i, x + i * step, yy, ww, GM_CH + y - yy)
+    hit(30 + i, x + i * step, yy, ww, gm_ch() + y - yy)
   end
   hrt_label(win, 0, fx, y - 50, fw)
 endfn
@@ -795,13 +796,14 @@ fn hrt_draw win:i64 x:i64 y:i64 w:i64 h:i64
   fw = w - 24
   fh = y + h - 12 - fy
   gm_felt(fx, fy, fw, fh)
+  gm_fit(fw, fh, 800, 610)
   st = as_get(win, HRT_ST)
   cx = fx + fw / 2
   cy = fy + fh / 2 - 60
   hrt_others(win, fx, fy, fw, fh)
   hrt_trick(win, cx, cy)
-  hrt_mine(win, fx, fw, fy + fh - GM_CH - 20)
-  my = fy + fh - GM_CH - 96
+  hrt_mine(win, fx, fw, fy + fh - gm_ch() - 20)
+  my = fy + fh - gm_ch() - 96
   ink = pu_ink(PU_GREEN)
   if st == 0
     dkc(F_BODY, fx, fw, cy - 40, AT_HRT_PICK, ink)
@@ -855,11 +857,11 @@ endfn
 fn hrt_key win:i64 c:i64 mods:i64
   cur = as_get(win, HRT_CUR)
   n = hrt_hn(win, 0)
-  if c == 202
+  if c == 200
     as_set(win, HRT_CUR, clamp(cur - 1, 1, imax(n, 1)))
     ret
   end
-  if c == 203
+  if c == 201
     as_set(win, HRT_CUR, clamp(cur + 1, 1, imax(n, 1)))
     ret
   end

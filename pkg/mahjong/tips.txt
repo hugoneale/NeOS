@@ -1,0 +1,6 @@
+about|Clear the heap by taking away two tiles that are alike.
+1|Lays out new tiles.
+2|Puts the last pair back.
+3|Shows two tiles you can take.
+4|Mixes the tiles that are left, when no pair is free.
+30-173|Press two tiles that are alike. A tile is free when nothing lies on it and one side is open.

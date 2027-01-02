@@ -58,9 +58,10 @@ def fill(q, name):
     wait_w(q, {5}, 120)
     return i + 1
 def rose(img):
-    """pixels of the bell's panel in the red of an urgent card, pale in light mode and deep in dark mode"""
+    """pixels of the bell's panel in the red of an urgent card, pale in light mode and deep in dark mode. Red and no more green
+    than blue: the amber of "the drive is nearly full", which is true of this drive for much of the test, has more green"""
     r = img[122:204, 1554:1888]
-    return int((r[:, :, 0] - r[:, :, 1] > 18).sum())
+    return int(((r[:, :, 0] - r[:, :, 1] > 18) & (np.abs(r[:, :, 1] - r[:, :, 2]) < 14)).sum())
 def light(img):
     """share of bright pixels in the Terminal's title bar: nearly all in light mode, nearly none in dark mode"""
     return float((img[88:108, 300:1700].min(axis=2) > 200).mean())
@@ -88,7 +89,7 @@ try:
     q.press('esc', settle=1)
     # dark mode, from the View menu: a setting changed while the drive is full
     check(light(a) > 0.8, 'the desktop is in light mode (%.2f)' % light(a))
-    click(q, 309, 36); click(q, 340, 135)
+    click(q, 343, 36); click(q, 374, 135)
     time.sleep(8)                                              # the settings are looked at every two seconds
     c = shot(q, 'full-3-dark')
     check(light(c) < 0.2, 'dark mode is switched on (%.2f)' % light(c))
@@ -143,16 +144,16 @@ try:
     f = shot(q, 'full-6-again')
     check(light(f) < 0.2, 'dark mode is still on after the restart (%.2f)' % light(f))
     # The picture on the drive must be the last version that fitted, whole: the one with four lines added, not a part of the one
-    # with five. `ls -l` shows sizes for a folder, so the same file is made again here and both are copied into Pictures: of the
-    # six there, three have one size (69128), the photo another (69174), and these two a third, the same for both.
-    # The Terminal's lines are 20 pixels high, and the sizes stand in the first 110 pixels
+    # with five. `ls -l` shows sizes for a folder, to a tenth of a KB, and a line is 101 bytes: the same file is made again here
+    # and both are copied into Pictures. Of the six there, four show 67.5 KB, and these two 67.9 (with the fifth line it would be 68.0).
+    # Three commands stand above the list, 50 pixels each; a line of it is 22 pixels high, and the size stands in front
     cmd(q, 'cp Pictures/photo.bmp r')
     for i in range(4): cmd(q, 'echo ' + 'a' * 100 + ' >> r')
     cmd(q, 'clear'); cmd(q, 'cp n Pictures'); cmd(q, 'cp r Pictures'); cmd(q, 'ls -l Pictures'); time.sleep(3)
     g = shot(q, 'full-7-whole')
-    rows = [g[194 + 20 * k:214 + 20 * k, 24:134] for k in range(6)]
+    rows = [g[279 + 22 * k:301 + 22 * k, 50:122] for k in range(6)]
     same = sorted(sum(1 for r in rows if np.abs(r - x).max() < 40) for x in rows)
-    check(all((r.max(axis=2) > 120).sum() > 60 for r in rows) and same == [1, 2, 2, 3, 3, 3],
+    check(all((r.max(axis=2) > 120).sum() > 60 for r in rows) and same == [2, 2, 4, 4, 4, 4],
           'the picture on the drive is the last version that fitted, whole (%s)' % same)
 finally:
     open('build/full-boot2.log', 'w').write(q.dbg())

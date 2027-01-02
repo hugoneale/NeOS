@@ -18,11 +18,11 @@ C_TODO|- Set a drive password in Settings\n- Pair a second computer with the Hiv
 F_POEM|lava.txt
 C_POEM|Slow red light in a glass,\nrising, folding, letting go.\nNothing jumps; it all just flows.
 F_README|README.txt
-C_README|NeOS 0.14 core apps: Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager.\nAll written in P-Type.
+C_README|NeOS 0.17 core apps: Files, Settings, Text Editor, Terminal, Calculator, Image Viewer, Task Manager.\nAll written in P-Type.
 F_HOST|hostname
 C_HOST|neos
 F_OSREL|os-release
-C_OSREL|NAME=NeOS\nVERSION=0.14.0\nBUILT_WITH=P-Type 1.1
+C_OSREL|NAME=NeOS\nVERSION=0.17.0\nBUILT_WITH=P-Type 1.1
 F_KERN|kernel.p
 C_KERN|NeOS kernel image, signed. Read-only.
 F_BEDROCK|bedrock.img
@@ -88,6 +88,63 @@ FILES_SURE|Delete for good? It cannot be brought back.
 FILES_SUREALL|Empty the bin? These cannot be brought back.
 FILES_NOROOM|No room, or that name is taken
 FILES_BUSY|One moment: another file job is still running
+SO_MENU|Organise
+SO_MENUALL|Organise this folder
+SO_H1|By subject
+SO_H2|By kind
+SO_H3|By month
+SO_MOVE|Move
+SO_FILE| file
+SO_FILES| files
+SO_SAYIT|Say it
+SO_EX|Say it differently, such as: put invoices in Bills
+SO_EXS|Say it differently
+SO_LEAVE|Leave it here
+SO_STAY|Stay here
+SO_THERE|already here
+SO_AND|and 
+SO_MORE| more
+SO_FEWER|Show fewer
+SO_C1| file to move
+SO_C2| files to move
+SO_D1| new folder
+SO_D2| new folders
+SO_E1| stays
+SO_E2| stay
+SO_NOTYET|Nothing has moved yet.
+SO_SAY1|Names that share a word go together. What fits nowhere stays here.
+SO_SAY2|One folder for each kind of file.
+SO_SAY3|One folder for each month that is in a name.
+SO_NOTHING|No two of these belong together. Try by kind, or say it in your own words.
+SO_NODATE|None of these names has a date in it.
+SO_WHAT|That was not clear. Try: by kind, only pictures, leave letters, put trip in Holiday.
+SO_NONE|None of these files is meant by that.
+SO_FULL|Too many folders: 24 at a time.
+SO_PUT|Done. Say more, or press Move.
+SO_LEFT|These stay here now.
+SO_JUST|Only these go. The rest stays here.
+SO_YOURS|Moved in the preview, as you wanted.
+SO_NOFILES|There are only folders here, and they stay as they are.
+SO_STALE|These files have changed since. Nothing was moved.
+SO_K1|Pictures
+SO_K2|Documents
+SO_K3|Music
+SO_K4|Videos
+SO_K5|Zip files
+SO_QPUT|put move place send
+SO_QIN|in into to under inside
+SO_QLEAVE|leave keep except without not skip
+SO_QONLY|only just
+SO_QAND|and or
+SO_QTHE|the a an all my me every any file files folder with of called named new please here alone where they are is it everything about
+SO_QH1|subject subjects topic topics about name names word words
+SO_QH2|kind kinds type types sort
+SO_QH3|month months date dates when year
+SO_QK1|picture pictures photo photos image images pic pics screenshot screenshots
+SO_QK2|document documents text texts letter letters pdf pdfs
+SO_QK3|music sound sounds song songs audio
+SO_QK4|video videos film films movie movies
+SO_QK5|zip zips archive archives
 FILES_CUTB|Cut
 FILES_ZIP|Zip
 FILES_SELECTED| selected
@@ -114,6 +171,7 @@ FO_SAVING|Writing to the drive
 FO_SAVING_D|Taking them off the drive
 FO_OF| of 
 FO_DOT|  ·  
+FO_INTO|their own folders
 FO_NOWHERE|Gone for good
 FO_DONE|All done
 FO_HSTOP|Cancelled
@@ -146,12 +204,69 @@ EDIT_NAMEQ|Save as (in Documents)
 EDIT_NOTFOUND|Not found
 EDIT_TOOBIG|File is too big for the editor
 EDIT_RO|Read-only file
-TERM_PROMPT_USER|neo@neos
-TERM_WELCOME|NeOS Terminal 0.14 (neosh). Type help for commands. Left/Right scroll.
-TERM_HELP1|help  ver  about  whoami  hostname  uname  uptime  free  ps  history  clear  lock  update  tpm  restart  poweroff
-TERM_HELP2|ls [-l] [dir]  cd [dir]  pwd  tree [dir]  cat f  echo text [> f]  mkdir d  touch f
-TERM_HELP2B|rm [-r] x  cp a b  mv a b
-TERM_HELP3|open <app>   edit <file>   view <image>   calc 12*3.5   kill <window id>   crash <window id>   agent <1 to 5>   look   chat   services   modules   sound   fetch <https address>
+TERM_WELCOME|NeOS Terminal
+TERM_HINT|Type help to see what it can do. Tab completes a name, Up brings back a command
+TERM_EMPTY|this folder is empty
+TERM_ALL|all
+TERM_HG1|Files  ls  cd  pwd  tree  cat  echo  mkdir  touch  rm  cp  mv  import  export
+TERM_HG2|Apps  open  edit  view  run  ps  kill  calc  pc
+TERM_HG3|Assistants  ask  chat  agent  circuit  look
+TERM_HG4|This PC  battery  sound  devices  fetch  services  modules  free  uptime  tpm
+TERM_HG5|NeOS  update  snapshot  restore  lock  sleep  restart  poweroff  about  ver  uname  hostname  whoami
+TERM_HG6|Terminal  help  history  clear  crash
+TERM_HGN|help and a command says how it is used, help all lists every one
+TERM_H1|ls [-l] [folder]  What is in a folder. With -l one to a line, with sizes
+TERM_H2|cd [folder]  Go to a folder. Alone it goes home
+TERM_H3|pwd  The folder you are in
+TERM_H4|tree [folder]  A folder with all that is in it
+TERM_H5|cat <file>  Show a file's text
+TERM_H6|echo <text> [> file]  Say a text, or write it to a file. >> adds to the file
+TERM_H7|mkdir <folder>  Make a folder
+TERM_H8|touch <file>  Make an empty file
+TERM_H9|rm [-r] <file>  Delete a file. With -r a folder and all that is in it
+TERM_H10|cp <from> <to>  Copy a file
+TERM_H11|mv <from> <to>  Move or rename a file
+TERM_H12|import  Bring in the files of a transfer drive
+TERM_H13|export <file>  Put a file on the transfer drive
+TERM_H14|open <app>  Open an app
+TERM_H15|edit <file>  Open a file in the Text Editor
+TERM_H16|view <image>  Open a picture in Images
+TERM_H17|ps  The open windows and their numbers
+TERM_H18|kill <number>  Close a window
+TERM_H19|calc 12*3.5  Work out a sum
+TERM_H20|pc <source.p> <result>  Compile a P-Type program
+TERM_H21|ask <words>  Let the Coordinator choose who does it
+TERM_H22|chat <who> <words>  Talk to VEGA or to an agent
+TERM_H23|agent <1 to 5>  Run that agent's task. agent last says how it ended
+TERM_H24|circuit [name]  The jobs for agents, or start one. Also status, stop, log, forget
+TERM_H25|look [words]  How NeOS looks, or change it
+TERM_H26|battery  How full it is
+TERM_H27|sound  Play the NeOS chime
+TERM_H28|devices  Paired devices. devices help lists what else it can do
+TERM_H29|fetch <https address>  Get a page. Alone it says what came of it
+TERM_H30|services  The services that run beside the kernel
+TERM_H31|modules  The parts NeOS can load and take out
+TERM_H32|free  How much of the drive is used
+TERM_H33|uptime  How long NeOS has been running
+TERM_H34|tpm [on]  Tie the drive to this PC
+TERM_H35|update  Look for a new NeOS on the other drives
+TERM_H36|snapshot [now]  The copy of your files kept on the drive, or take a new one
+TERM_H37|restore [off]  Put the files of the snapshot back at the next start
+TERM_H38|lock  Lock the screen
+TERM_H39|sleep  Put the PC to sleep
+TERM_H40|restart  Restart the PC
+TERM_H41|poweroff  Shut the PC down
+TERM_H42|about  What NeOS is
+TERM_H43|ver  The version of NeOS
+TERM_H44|uname  The system in one line
+TERM_H45|hostname  The name of this PC
+TERM_H46|whoami  Your account's name
+TERM_H47|help [command]  How a command is used
+TERM_H48|history  The last 16 commands
+TERM_H49|clear  Empty the screen. Ctrl+L does the same
+TERM_H50|crash <number>  Make a window's program fail, for testing
+TERM_H60|run <program.exe> [arguments]  Run a Windows program in its own box
+TERM_HEND|
 TERM_NOTFOUND|command not found: 
 TERM_NOFILE|no such file or directory: 
 TERM_NOTDIR|not a directory: 
@@ -159,18 +274,19 @@ TERM_ISDIR|is a directory:
 TERM_RO|read-only: 
 TERM_EXISTS|already exists: 
 TERM_USAGE|usage: 
-TERM_VER|NeOS 0.14.0 neosh 0.14 built with P-Type 1.1
+TERM_VER|NeOS 0.17.0 neosh 0.17 built with P-Type 1.1
 TERM_ABOUT1|NeOS: an operating system written in P-Type.
 TERM_ABOUT2|Kernel K0-K3, NeoGlass shell, core apps, NeSecure drive.
-TERM_UNAME|NeOS neos 0.14.0 x86_64 P-Type
+TERM_UNAME|NeOS neos 0.17.0 x86_64 P-Type
 TERM_WHOAMI|neo
 TERM_HOSTNAME|neos
 TERM_UP|up 
 TERM_SEC| seconds
 TERM_FREE|drive: 
-TERM_PSHDR|WIN  APP
+TERM_PSHDR| Number  Window
 TERM_KILLED|closed window 
 TERM_OPENED|opened 
+TERM_FULL|too many windows are open. Close one, then try again: 
 TERM_NOAPP|unknown app: 
 TERM_DONE|done
 TERM_BADEXPR|bad expression
@@ -306,7 +422,10 @@ ST_OPEN|Open
 ST_COMING|Show what is still coming
 ST_COUNT| settings work here today. The rest are greyed out and say what they wait for.
 ST_QUICK|Quick changes
-ST_VERNAME|NeOS 0.14.0
+ST_TIPFIX|This one is fixed.
+ST_TIPSOON|It is built and comes with a coming release.
+ST_TIPWAIT|Not here yet: it waits for 
+ST_VERNAME|NeOS 0.17.0
 ST_WAITSFOR|Waits for 
 ST_PAGEWAITS|This page waits for 
 ST_WORKSIN|Works in 
@@ -384,9 +503,10 @@ TERM_AG_STOP|the agent's process did not keep to its limits and was stopped. The
 TERM_AG_OTHER|the agent did not run its task
 TERM_AG_BUSY|the agent is at work. `agent last` says how it ended
 T_C_PC|pc
+T_C_RUN|run
+TERM_RUN_USAGE|run <program.exe> [arguments]: starts a Windows program in a sealed box.
 T_C_IMPORT|import
 T_C_EXPORT|export
-TERM_HELP5|pc <source.p> <result>   import   export <file>
 TERM_PC_USAGE|usage: pc <source.p> <result> compiles a P-Type source with P-Type's own compiler, here on this machine
 TERM_PC_GO|compiling 
 TERM_PC_OK|compiled. Bytes: 
@@ -442,6 +562,7 @@ NM_BIN| deleted
 NM_BACK| put back
 NM_DEL| deleted for good
 NM_EMPTY|Recycle bin emptied
+NM_SORTED| into folders
 NM_COPYF| not copied
 NM_MOVEF| not moved
 NM_BINF| not deleted
@@ -456,6 +577,8 @@ NM_INHIVE|Read it in the Hive
 NM_DONE| has finished
 NM_PAIR|Two devices are paired
 NM_PAIRS|Choose in Devices what they share
+NM_FULL| did not open
+NM_FULLH|Too many windows are open. Close one, then try again.
 NT_0|An agent asks for your yes or no
 NT_1|Another device wants to pair
 NT_2|A device offers you its look
@@ -484,7 +607,7 @@ PN_GHZ| GHz
 PN_CORE| core
 PN_CORES| cores
 PN_ACTIVE1| core active • 
-PN_ACTIVE| cores active • 
+PN_ACTIVE| cores used • 
 PN_RDC|Read: 
 PN_WRC|Write: 
 PN_TEMPC|Temp: 
@@ -638,8 +761,8 @@ PN_CORNER|Corners
 PN_SOLID|Solid cards
 PN_PWIDTH|Panel width
 PN_PSIDE|Panels open on the
-PN_SR|right
-PN_SL|left
+PN_SR|Right
+PN_SL|Left
 PN_LOOKS|Ready-made looks
 PN_UNDO|Undo
 PN_ALLSET|All settings
@@ -678,8 +801,6 @@ CH_FIXED|I could not choose a tool for that, so I ran my usual steps.
 DR_NONE|Nothing has that name.
 PN_CHOF| of 
 PN_CHNEW|New conversation
-PN_CHL|<
-PN_CHR|>
 PN_CHADD|New chat
 PN_CHMORE|Earlier messages are in Files, under Chats
 PN_CHHELLO|Ask VEGA anything, or change how NeOS looks.
@@ -977,6 +1098,7 @@ UPD_R5|That update does not fit this drive. Nothing was changed.
 UPD_R6|The update could not be read or written to the end. The system you have is untouched.
 UPD_R7|That update was damaged on the way. Nothing was changed.
 UPD_R8|Updates need NeOS installed on a drive.
+UPD_R9|That update needs a larger start partition than this drive has. Back up, then install NeOS from a disc.
 HV_ABSENT|Not here
 HV_STOPPED|Stopped
 HV_WORKING|Working
@@ -1134,7 +1256,7 @@ SVC_DCRASH|Ending the disk service by a fault of its own. It starts again by its
 RP_HEAD_S|NeOS report, format 1\nservice: 
 RP_HEAD_K|NeOS report, format 1\nkernel: 
 RP_HEAD_A|NeOS report, format 1\nagent: 
-RP_K_NAME|NeOS 0.14.0
+RP_K_NAME|NeOS 0.17.0
 RP_S_SELF|it ended by itself
 RP_S_KILLED|it was ended from outside
 RP_S_HUNG|it stopped answering and was ended
@@ -1150,7 +1272,6 @@ RP_K_LOCK|the kernel's lock was misused
 RP_K_OTHER|the kernel stopped itself
 RP_K_REASON|\nreason: 
 RP_K_CALLERS|\ncalled from:
-TERM_HELP4|battery   sleep   snapshot [now]   restore [off]
 T_C_SLEEP|sleep
 T_C_BATTERY|battery
 SLEEP_GO|Going to sleep. A key or the power button wakes the computer.
@@ -1282,6 +1403,8 @@ BX_NET|Blocked: it tried to reach
 BX_NETN| and more, 
 BX_NETT| times in all
 BX_ASKED|It asked for files and was refused. Program Check can allow it a folder of its own.
+BX_TYPE|It waits for you to type. Enter sends the line, Ctrl+Z ends the input.
+BX_KEY|It waits for a key: press any one.
 BX_SEALED|Sealed: it has none of your files, no network and no clipboard.
 T_C_TPM|tpm
 TPM_S0|This PC has no TPM that NeOS can use. It needs a TPM 2.0 and a PC that starts through UEFI.
@@ -1557,6 +1680,7 @@ CX_DEL|Delete
 CX_NEWF|New folder
 CX_NEWFI|New file
 CX_NEWTAB|New tab
+CX_OPENTAB|Open in a new tab
 CX_BACK|Put back
 CX_EMPTY|Empty the Recycle bin
 CX_TILES|Show as tiles
@@ -1578,6 +1702,14 @@ CX_IN|Larger
 CX_OUT|Smaller
 CX_FIT|Fit the window
 CX_CTRL|Ctrl+
+CL_TITLE|Clipboard history
+CL_CLEAR|Clear all
+CL_NONE|Nothing copied yet
+CL_HOW|What you copy with Ctrl+C is listed here.
+CL_BLANK|Only spaces
+EM_FIND|Search emoji and letters
+EM_NONE|Nothing found
+EM_FRESH|The ones you use appear here
 DS_HINT|Find or ask
 DS_AZ|A to Z
 DS_GROUPS|Groups
@@ -1593,6 +1725,70 @@ DS_S1|Settings
 DS_S2|Files
 DS_S3|Inside your files
 DS_S4|Or ask
+DS_S5|People
+DS_S6|What you may mean
+DS_S7|Do it now
+IQ_VCF|/home/neo/Documents/Contacts.vcf
+IQ_VB|BEGIN
+IQ_VE|END
+IQ_VN|FN
+IQ_VT|TEL
+IQ_VM|EMAIL
+IQ_VO|ORG
+IQ_CFILE|Clock.txt
+IQ_CALF|Calendar.txt
+IQ_TLINE|timer|
+IQ_ALINE|alarm|
+IQ_RLINE||0|Reminders|
+IQ_ALARMW|Alarm
+IQ_TIMER|Set a timer for 
+IQ_ALARM|Set an alarm for 
+IQ_REMIND|Remind me: 
+IQ_EVENT|Add to Calendar: 
+IQ_OFF|Turn off: 
+IQ_ON|Turn on: 
+IQ_VOL|Set the volume to 
+IQ_BRIGHT|Set the brightness to 
+IQ_STOP|Stop the timer
+IQ_P0|Lock the screen
+IQ_P1|Restart
+IQ_P2|Shut down
+IQ_P3|Sleep
+IQ_P0D|Your windows stay open
+IQ_P1D|Unsaved work is asked about first
+IQ_P2D|Unsaved work is asked about first
+IQ_P3D|Your windows stay open
+IQ_HOUR|hour
+IQ_MIN|minute
+IQ_SEC|second
+IQ_TODAY|Today
+IQ_TOMORROW|Tomorrow
+IQ_NODAY|No day set
+IQ_ATW| at 
+IQ_R1|, every day
+IQ_R2|, every week
+IQ_R3|, every month
+IQ_R4|, every year
+IQ_R5|, on weekdays
+IQ_R6|, at weekends
+IQ_RINGS|Rings at 
+IQ_INSTEAD|, instead of the one that runs now
+IQ_NOWIS|It is now 
+IQ_COPY|Enter copies it
+IQ_JOBD|A job for the agents. They ask before they change anything
+IQ_T_CLOCK|It will not ring
+IQ_DONE|Done
+IQ_DTIMER|The timer runs
+IQ_DCOPY|Copied
+IQ_NOROOM|That could not be saved
+IQ_BACK|Taken back
+IQ_FULL|The Clock already has eight alarms
+IQ_UNDO|Undo
+IQ_CLOSE|Close
+IQ_DOIT|Do it
+IQ_COPYN|Copy number
+IQ_COPYM|Copy email
+IQ_NONUM|No number or email
 DS_FOUND| found on this computer
 DS_NOW|Change it right here
 DS_RUN|Open now
@@ -1621,3 +1817,146 @@ DS_KDO|do it
 DS_KTAB|Tab
 DS_KESC|Esc
 DS_KCLOSE|close
+TL_K1|Calendar
+TL_K2|Music
+TL_K3|Photos
+TL_K4|Hive
+TL_K5|Notes
+TL_K6|Clock
+TL_K7|System
+TL_K8|Storage
+TL_K9|Snapshot
+TL_K10|Battery
+TL_K11|Reminders
+TL_K12|Switches
+TL_S0|Small
+TL_S1|Medium
+TL_S2|Wide
+TL_S3|Large
+TL_TILES|Tiles
+TL_ALL|All apps
+TL_CHANGE|Change tiles
+TL_CARRY|Carry on with
+TL_BEST|Best match
+TL_FIND|Find a tile
+TL_DONEB|Done
+TL_HOW|Drag a tile to move it, or press it to change its size
+TL_ADD|Add a tile
+TL_ADD2|Press one and it finds a place
+TL_NOMORE|Every tile that fits this is there already
+TL_TODAY|today
+TL_TOMORROW|tomorrow
+TL_IN|in 
+TL_MIN| min
+TL_HOUR| h
+TL_THING| thing today
+TL_THINGS| things today
+TL_FREE|Free today
+TL_NONE|Nothing planned
+TL_NEXTAT|Next at 
+TL_SOMETHING|Something today
+TL_NAMES|Names after sign-in
+TL_SILENT|Nothing plays
+TL_SILENT2|Press to open Music
+TL_NOPICS|No pictures yet
+TL_ASLEEP|The agents are asleep
+TL_ASLEEP1|Asleep
+TL_WAITS1|One waits for you
+TL_ASKS| has a question
+TL_ANSWER|Answer
+TL_NONOTE|No notes yet
+TL_DONE|All done
+TL_WELL|Running well
+TL_BUSY|Working hard
+TL_FULLRAM|Memory is nearly full
+TL_OF| of 
+TL_GBUSE| GB
+TL_CPU|Processor, the last minute
+TL_MEM|Memory, the last minute
+TL_NOFACT|No readings
+TL_NODISK|No drive is open
+TL_GBFREE| GB free
+TL_MBFREE| MB free
+TL_SNAP|Snapshot kept
+TL_NOSNAP|No snapshot yet
+TL_NOSNAP2|One is taken each day
+TL_MAINS|Plugged in
+TL_PC| %
+TL_PCT| % charged
+TL_LEFT| left
+TL_TOFULL| until full
+TL_DESK|Change the tiles
+TL_HIDE|Hide the tiles
+TL_SHOW|Show the tiles
+LG_ANY|Press any key to sign in
+LG_KEYS|Enter to sign in, Esc to go back
+LG_SHOW|Show the password
+LG_HIDE|Hide the password
+LG_PWR|Restart or power off
+BW_ENTRY|Change this
+BW_N0|Change everything
+BW_N1|Change the wallpaper
+BW_N2|Change the top bar
+BW_N3|Change the dock
+BW_N4|Change windows and menus
+BW_A0|The colours, light, shapes and pace of the whole desktop.
+BW_A1|The picture behind your windows. Everything else stays as it is.
+BW_A2|The bar with the menus and the time. Everything else stays as it is.
+BW_A3|The bar with your apps and the search. Everything else stays as it is.
+BW_A4|All windows, menus and panels share one look, so they change together.
+BW_THIS|Only this
+BW_ALL|Everything
+BW_HINT|Say it in your own words, such as: a bit darker and more blue
+BW_C0|Calmer and blue
+BW_C1|Forest at night
+BW_C2|Warm paper
+BW_C3|Surprise me
+BW_C4|Calmer and green
+BW_C5|Violet
+BW_C6|Night sky
+BW_C7|Surprise me
+BW_C8|Dark blue
+BW_C9|Light
+BW_C10|Darker
+BW_C11|Green
+BW_C12|Bigger
+BW_C13|Smaller
+BW_C14|Dark blue
+BW_C15|Hide the search
+BW_C16|Warmer
+BW_C17|Rounder
+BW_C18|Dark
+BW_C19|Bigger text
+BW_LOCAL|This works on your PC with simple words. Nothing is sent.
+BW_NOWORD|I don't know those words yet. Try a colour, "darker", "calmer" or "bigger".
+BW_SAME|I know those words, but they change nothing here.
+BW_DIM|That would make text hard to read, so I left it as it was.
+BW_SOME|I left out the words I don't know.
+BW_SHARED|Light and dark are shared, so the rest follows.
+BW_KEPT|Kept. You can still undo it.
+BW_WENT|It is back as it was.
+BW_NOUNDO|There is nothing to undo.
+BW_PHOTO|Your own photo is the wallpaper. Take it away in Photos first.
+BW_KEEP|Keep it
+BW_BACKIN|This is a preview. It goes back in 
+BW_SEC| seconds.
+LT_ENTRY|Edit layout
+LT_HOW|Drag to move. Drag the edge to resize.
+LT_B0|Undo
+LT_B1|Put back
+LT_B2|Narrower
+LT_B3|Wider
+LT_B4|Less room
+LT_B5|More room
+LT_B6|Hide
+LT_B7|Done
+LT_NONE|Nothing was changed yet
+LT_PICK|Press an element first
+LT_BACK|Super+B shows hidden bars.
+LT_N0|Top bar
+LT_N1|Dock
+LT_S0|Floating
+LT_S1|Attached
+LT_P0|Always shown
+LT_P1|Auto-hide
+LT_P2|Hidden

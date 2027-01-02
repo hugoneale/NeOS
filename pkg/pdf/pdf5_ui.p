@@ -1065,9 +1065,9 @@ fn pdf_tools x:i64 y:i64 w:i64
   tx += 70
   btn(12, tx, y, 66, AT_PDF_NEXT)
   tx += 78
-  btn(13, tx, y, 40, AT_PDF_MINUS)
+  btnv(13, tx, y, 40, 58)
   tx += 44
-  btn(14, tx, y, 40, AT_PDF_PLUS)
+  btnv(14, tx, y, 40, 83)
   tx += 44
   pdf_tb(15, tx, y, 96, AT_PDF_FIT, pdf_g(PDF_FITW))
   tx += 108
@@ -1427,23 +1427,7 @@ endfn
 ; ---------------------------------------------------------------- the keys
 ; a key for a one-line field of at most max letters: text in b, its length in cell k
 fn pdf_field b:buf k:i64 c:i64 max:i64
-  n = pdf_g(k)
-  if c == 8
-    if n > 0
-      pdf_s(k, n - 1)
-    end
-    ret
-  end
-  if c >= 32
-    if c <= 255
-      if c != 127
-        if n < max
-          b[n] = c
-          pdf_s(k, n + 1)
-        end
-      end
-    end
-  end
+  pdf_s(k, ln_edit(b, pdf_g(k), max, c))
 endfn
 
 fn pdf_key_over mode:i64 c:i64
@@ -1483,13 +1467,7 @@ fn pdf_key_over mode:i64 c:i64
       ret
     end
     pdf_s(PDF_MSG, 0)
-    if c < 200
-      pdf_field(sn, PDF_SNN, c, 60)
-    else
-      if c > 208
-        pdf_field(sn, PDF_SNN, c, 60)
-      end
-    end
+    pdf_field(sn, PDF_SNN, c, 60)
   end
 endfn
 
@@ -1505,12 +1483,21 @@ fn pdf_key2 c:i64 mods:i64
   end
   mode = pdf_g(PDF_MODE)
   if mode != 0
-    if mods & 4 == 0
-      pdf_key_over(mode, c)
-    end
+    pdf_key_over(mode, c)
     ret
   end
   pdf_s(PDF_MSG, 0)
+  if pdf_g(PDF_FOCUS) == 1
+    if ln_takes(c) != 0
+      n = pdf_g(PDF_QN)
+      pdf_field(q, PDF_QN, c, 60)
+      if (pdf_g(PDF_QN) - n) | either(c, 8, 127) | (mods & 4 ^ 4) != 0
+        pdf_find_scan()
+        pdf_find_show()
+      end
+      ret
+    end
+  end
   if mods & 4 != 0
     if c < 128
       c = tt_low(c)
@@ -1536,22 +1523,6 @@ fn pdf_key2 c:i64 mods:i64
     if c == 9
       pdf_s(PDF_FOCUS, 0)
       ret
-    end
-    edit = 0
-    if c == 8
-      edit = 1
-    end
-    if c >= 32
-      if c < 200
-        if c != 127
-          edit = 1
-        end
-      end
-    end
-    if edit != 0
-      pdf_field(q, PDF_QN, c, 60)
-      pdf_find_scan()
-      pdf_find_show()
     end
     ret
   end

@@ -1,7 +1,8 @@
 ; Boot test for sound from programs (the kernel switches `sndtest pcm`; tests/test_pcm.py boots QEMU with a sound card, hands
 ; the kernel build/mod/sound.mod as a boot module and records what the card plays). Called by snd_tests (kernel/ktest10.p)
 ; once the sound module runs. Programs in ring 3 (user/sndplay.p) link to the sound service and play: one at the card's rate,
-; one at half of it on one channel, one that pauses, two at the same time, one that was not given the right to, and one with little delay.
+; one at half of it on one channel, one that pauses, two at the same time, one that was not given the right to, one with little delay,
+; and one with little delay that is late again and again.
 static M12 64
 
 ; start user/sndplay.p with the rate and what to do; may: 1 when it is given the right to link to the sound service
@@ -142,6 +143,12 @@ fn pcm_tests !hw
   r = call proc_wait p 1500
   call p12_say r 0
   call pr_T_P12_LOW
+  call knl
+  call sched_sleep 60
+  p = call p12_start 44100 26 1
+  r = call proc_wait p 1500
+  call p12_say r 0
+  call pr_T_P12_LATE
   call knl
   ; the service is still well, and nothing plays any more
   call sched_sleep 30

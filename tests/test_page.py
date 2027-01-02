@@ -83,13 +83,11 @@ try:
     check(b'hidden' not in net.jar and b'store-2' not in net.jar, 'a private tab leaves nothing there'); p.close()
     def again(jar):
         q = Program('browser', desk={'page_sites': lambda w, d, room: (len(jar[w[0]:w[0] + room]), jar[w[0]:w[0] + room])}); n = Net(q, serve); n.jar = jar; q.tick(4); return q, n
-    def link(t):
-        x, y = next((x, y) for x, y, s in p.texts() if s.startswith(t)); p.press(x + 4, y + 4); p.tick(4)
     p, net = again(jar); said.clear(); go('/keep.html')
     check(said.get('keep') == 'store-2' and said.get('keep lines', {}).get('cookie') == 'long=1; short=1', 'opened again, the Browser still has them (%s)' % said)
-    p.key(ord('h'), 4); p.tick(4); check('Sites that know you' in p.words() and 'shop.test' in p.words(), 'the page with the history lists the site')
-    link('Forget all'); p.tick(60); check(b'long=1' not in net.jar and b'store' not in net.jar, 'and lets go of all of them')
-    link('Forget them each'); go('/keep.html'); p.tick(250); check(len(net.jar) == 24, 'or keeps nothing from then on')
+    p.click(36, 1, 1); p.click(353, 1, 1); p.tick(4); check('Sites that know you' in p.words() and 'shop.test' in p.words(), 'the settings list the site')
+    p.click(544, 1, 1); p.tick(60); check(b'long=1' not in net.jar and b'store' not in net.jar, 'and lets go of all of them')
+    p.click(542, 1, 1); go('/keep.html'); p.tick(250); check(len(net.jar) == 24, 'or keeps nothing from then on')
     for bad in (jar[:len(jar) // 2], jar[:16] + b'\xff' * 400, jar[:40] + b'\xff' * 8 + jar[48:], b'x' * 5000):
         p.close(); p, net = again(bad); go('/two.html'); check('Another page' in p.words(), 'a damaged file of these does no harm')
     check(any('app.html' in u for u in packed) and any('app.css' in u for u in packed) and any('app.js' in u for u in packed) and any('lime' in u for u in packed), 'pages, styles, scripts and pictures came packed for the way (%s)' % sorted({u.rsplit('/', 1)[-1] for u in packed}))

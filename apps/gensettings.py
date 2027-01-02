@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """apps/settings.map -> build/setmap.p: the pages of Settings, packed, and a constant for every category, page and control.
-A line of the map becomes 8 bytes and three texts, each ending in 0 (setpages.p, "the map"). The whole is packed by replacing the
+A line of the map becomes 8 bytes and four texts (the last from tips/setrows.map: what a setting does, when the map does not say it), each ending in 0 (setpages.p, "the map"). The whole is packed by replacing the
 pair of bytes that is found most often with one unused byte, again and again (byte pair encoding), and undone once at start-up.
 usage: gensettings.py apps/settings.map build/setmap.p        gensettings.py apps/settings.map --count"""
 import re, sys
 from collections import Counter
 
 EXTRA = '•·↑↓—…▶✓○●→»×÷−←'            # the letters above 127, as in apps/gentexts.py
-ICONS = dict(acc=26, apps=22, bat=20, bell=15, bin=31, bolt=96, brain=97, bt=13, cam=98, check=99, chip=45, clip=30, clock=24, cloud=100,
-    code=101, con=102, copy=29, desk=27, dock=104, down=55, drive=50, ear=105, eye=106, film=107, flag=32, flow=108, folder=1, game=109,
-    globe=2, grid=111, hand=112, hex=35, history=113, home=33, info=25, kbd=114, key=115, laptop=116, link=118, lock=21, mail=119,
-    mic=120, mouse=121, music=122, pad=123, palette=47, panel=76, pen=28, phone=124, pic=8, pin=125, plane=16, play=126, plug=127,
+ICONS = dict(acc=26, apps=22, bat=20, bell=15, bin=31, bolt=96, brain=97, bt=13, cam=98, check=99, chip=45, clip=30, clock=24, cloud=144,
+    code=145, con=146, copy=29, desk=27, dock=148, down=55, drive=50, ear=149, eye=150, film=151, flag=32, flow=152, folder=1, game=153,
+    globe=2, grid=155, hand=156, hex=35, history=157, home=33, info=25, kbd=158, key=159, laptop=160, link=162, lock=21, mail=163,
+    mic=164, mouse=165, music=166, pad=167, palette=47, panel=76, pen=28, phone=168, pic=8, pin=169, plane=16, play=126, plug=127,
     print=128, pulse=44, restart=51, robot=43, search=19, share=130, shield=131, snap=132, snaps=133, spark=6, store=134, sun=12,
     sync=135, terminal=3, text=136, usb=138, user=23, users=139, vol=11, wave=141, wifi=10, windows=142, wrench=143)
 COLOURS = dict(violet=0, blue=1, green=2, amber=3, rose=4, slate=5)
@@ -59,10 +59,30 @@ def read(path):
         group['rows'].append(r)
     return waits, cats
 
+def said(cats, path='tips/setrows.map'):
+    """every setting says what it does: on its row, or here, for whoever rests on it (docs/TIPS.md)"""
+    tips, page, used = {}, '', set()
+    for n, l in enumerate(open(path, encoding='utf-8').read().splitlines(), 1):
+        if not l.strip() or l[0] == ';': continue
+        if l.startswith('## '): page = l[3:]; continue
+        k, _, t = l.partition('|')
+        if not t or (page, k) in tips: sys.exit('%s:%d: no words, or said twice: %s' % (path, n, l))
+        tips[page, k] = t
+    for c in cats:
+        for p in c['pages']:
+            for r in rows(p):
+                k = p['name'], r['name']; r['tip'] = ''
+                if r['desc']: continue
+                if k not in tips: sys.exit('%s: under "## %s", say in a line what this setting does: %s|...' % (path, *k))
+                r['tip'] = tips[k]; used.add(k)
+    left = sorted(set(tips) - used)
+    if left: sys.exit('%s: no such setting, or its row says it already: %s' % (path, left))
+
 def rows(p): return [r for g in p['groups'] for r in g['rows']]
 
 def main(path, out):
     waits, cats = read(path)
+    said(cats)
     every = [r for c in cats for p in c['pages'] for r in rows(p)]
     n = Counter(r['state'] for r in every)
     if out == '--count':
@@ -81,8 +101,8 @@ def main(path, out):
         odd = [c for c in s if c not in EXTRA and not (32 <= ord(c) < 127 or c == '\1')]
         if odd: sys.exit('%s: no font has %s: %s' % (path, odd, s))
         return bytes(128 + EXTRA.index(c) if c in EXTRA else ord(c) for c in s)
-    def node(t, a=0, b=0, c=0, d=0, e=0, f=0, g=0, name='', desc='', extra=''):
-        nodes.append(bytes([t, a, b, c, d, e, f, g]) + b''.join(text(s) + b'\0' for s in (name, desc, extra)))
+    def node(t, a=0, b=0, c=0, d=0, e=0, f=0, g=0, name='', desc='', extra='', tip=''):
+        nodes.append(bytes([t, a, b, c, d, e, f, g]) + b''.join(text(s) + b'\0' for s in (name, desc, extra, tip)))
     def tops(p):
         for h in p['top']:
             if h[0] == 'hero':
@@ -126,7 +146,7 @@ def main(path, out):
                     else: arg = wl.index(r['wait']) + 1
                     # e: 1 when the reason stands above already, 2 when settings hang under this one
                     e = (1 if (whole or one) else 0) | (2 if i + 1 < len(g['rows']) and g['rows'][i + 1]['sub'] and not r['sub'] else 0)
-                    node(SUB if r['sub'] else ROW, a=r['state'], b=CTL[kind], c=arg, d=v, e=e, name=r['name'], desc=r['desc'], extra=val)
+                    node(SUB if r['sub'] else ROW, a=r['state'], b=CTL[kind], c=arg, d=v, e=e, name=r['name'], desc=r['desc'], extra=val, tip=r['tip'])
     for w in wl: node(WAIT, name=waits[w])
     for p in pl: node(PLACE, name=p)
     raw = b''.join(nodes)

@@ -125,118 +125,24 @@ fn evd_has a:buf n:i64 q:buf m:i64 -> i64
 endfn
 
 ; ---------------------------------------------------------------- a line of text with a caret
-; one key for the text in b: nc = length << 16 | caret. Letters go in at the caret, Backspace and Delete take out, the arrows
-; move (with Ctrl a word at a time), Ctrl+V pastes what fits of the first line of the clipboard. Returns the new length << 16 | caret
+; one key for the text in b: nc = length << 16 | caret (apps/line.p). A bar parts the fields of these apps' files, so none is pasted.
+; Returns the new length << 16 | caret
 fn evd_edit b:buf nc:i64 cap:i64 c:i64 mods:i64 -> i64
   n = nc >> 16
-  cur = imin(nc & 65535, n)
+  ln_join(b, n, imin(nc & 65535, n))
+  n = ln_edit(b, n, cap, c)
   if mods & 4 != 0
-    if c == 118
-      cb = static CLIP
-      m = clip_len()
-      for i 0 m
-        ch = cb[i]
-        if ch == 10
-          break
-        end
-        if ch >= 32
-          if ch <= 126
-            if n < cap
-              n = evd_shift(b, n, cur, 1)
-              b[cur] = ch
-              cur += 1
-            end
-          end
-        end
-      end
-    end
-    if c == 200
-      while cur > 0
-        if b[cur - 1] != 32
-          break
-        end
-        cur -= 1
-      end
-      while cur > 0
-        if b[cur - 1] == 32
-          break
-        end
-        cur -= 1
-      end
-    end
-    if c == 201
-      while cur < n
-        if b[cur] == 32
-          break
-        end
-        cur += 1
-      end
-      while cur < n
-        if b[cur] != 32
-          break
-        end
-        cur += 1
-      end
-    end
-    ret n << 16 | cur
+    n = ln_without(b, n, 124)
   end
-  if c >= 32
-    if c <= 126
-      if n < cap
-        n = evd_shift(b, n, cur, 1)
-        b[cur] = c
-        cur += 1
-      end
-    end
-  end
-  if c == 8
-    if cur > 0
-      n = evd_shift(b, n, cur, 0 - 1)
-      cur -= 1
-    end
-  end
-  if c == 127
-    if cur < n
-      n = evd_shift(b, n, cur + 1, 0 - 1)
-    end
-  end
-  if c == 200
-    cur = imax(cur - 1, 0)
-  end
-  if c == 201
-    cur = imin(cur + 1, n)
-  end
-  ret n << 16 | cur
+  ret n << 16 | ln(1)
 endfn
 
 ; a text field that shows the caret where it is: s is the text, cf = caret << 1 | has the keys
 fn evd_field x:i64 y:i64 w:i64 s:buf cf:i64
-  focus = cf & 1
-  field_box(x, y, w, focus)
-  n = len(s)
-  cur = imin(cf >> 1, n)
-  ; when the text is wider than the field, show the part that ends at the caret
-  from = 0
-  wide = w - 26
-  loop
-    m = cur - from
-    t = slice s from m
-    if dtw(F_BODY, t) <= wide
-      break
-    end
-    from += 1
+  if cf & 1 != 0
+    ln_note(13, (cf >> 1) + 1)
   end
-  m = n - from
-  t = slice s from m
-  tw = dtf(F_BODY, x + 12, y + 8, t, fit(wide, th_ink()))
-  if focus != 0
-    m = cur - from
-    t = slice s from m
-    cx = dtw(F_BODY, t)
-    if (gget(G_TICK) / 18) % 2 == 0
-      rrect(x + 12 + cx, y + 8, 2, 20, pk(1, th_ink(), 256))
-    end
-  end
+  tfield(x, y, w, s, cf & 1)
 endfn
 
 ; ---------------------------------------------------------------- text broken into lines
@@ -251,7 +157,9 @@ fn evd_wrap s:buf n:i64 f:i64 wide:i64 -> i64
     l.u64[ln] = p
     ln += 1
     e = evd_eol(s, n, p)
-    e = imin(e, p + 240)
+    if e > p + 240
+      e = u8_whole(s, n, p, p + 240)
+    end
     m = e - p
     t = slice s p m
     if dtw(f, t) > wide
@@ -266,7 +174,7 @@ fn evd_wrap s:buf n:i64 f:i64 wide:i64 -> i64
           hi = mid - 1
         end
       end
-      e = p + lo
+      e = u8_whole(s, n, p, p + lo)
       k = e
       while k > p
         if s[k - 1] == 32
@@ -334,12 +242,13 @@ fn evd_near s:buf n:i64 i:i64 f:i64 px:i64 -> i64
     m = k - p
     t = slice s p m
     a = dtw(f, t)
-    m += 1
+    q = u8_on(s, e, k)
+    m = q - p
     t = slice s p m
     if (a + dtw(f, t)) / 2 >= px
       break
     end
-    k += 1
+    k = q
   end
   ret k
 endfn

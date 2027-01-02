@@ -3,7 +3,7 @@
 id 36
 name Dictionary
 size 880 600
-icon 70 teal
+icon 110 teal
 prefix dct
 rights fr,fw
 folder /home/neo/Documents

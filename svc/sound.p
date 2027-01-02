@@ -253,11 +253,12 @@ fn st_write l:i64 n:i64
   ch = call st_get l ST_CH
   fr = sub n 8
   fr = shr fr ch
+  ; the mixer may have passed the end of the stream since it was looked at last: what is written there now would never be heard
+  call st_tend l
   dry = call st_get l ST_DRY
   if ne dry 0
     ; silence was playing: these frames go where the mixer is now, after the frame it may be part of the way through,
     ; and the mixer stands still until enough of them have come
-    call st_tend l
     r = call st_get l ST_R
     r = add r 2
     x = call st_get l ST_W

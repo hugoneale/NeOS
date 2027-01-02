@@ -106,7 +106,7 @@ fn scr_disk -> i64 !hw
     end
     call cnl
     call is_T_PICK
-    ln = static LN
+    ln = static INLN
     r = call cline ln 8 0
     if lt r 0
       ret 1
@@ -188,7 +188,7 @@ fn scr_where -> i64 !hw
     call gp_show_opts
     call cnl
     call is_T_WHP
-    ln = static LN
+    ln = static INLN
     r = call cline ln 4 0
     if lt r 0
       ret 1
@@ -237,7 +237,7 @@ fn typed n:i64 len:i64 w:i64 -> i64 !hw
   if ne n len
     ret 0
   end
-  ln = static LN
+  ln = static INLN
   x = ld64 ln 0
   sh = shl len 3
   m = shl 1 sh
@@ -264,7 +264,7 @@ fn confirm_ask -> i64 !hw
   st64 rp 0 0
   md = call gp_get GP_MODE
   call ip_set IP_MODE md
-  ln = static LN
+  ln = static INLN
   if eq md 1
     ; beside what is there: the word is INSTALL
     call ip_set IP_KEEP 0
@@ -471,7 +471,7 @@ fn scr_policy -> i64 !hw
   call cnl
   call cnl
   call is_T_POLP
-  ln = static LN
+  ln = static INLN
   r = call cline ln 4 0
   if lt r 0
     ret 1
@@ -518,13 +518,19 @@ endfn
 fn layout !hw
   dv = call is_get 0
   s = call is_get 1
+  ; the start partition: as large as this NeOS makes it, or as large as it is when the NeOS on the disk is put back
+  ps = P1SIZE
+  rp = call rep_get
+  if ne rp 0
+    ps = call gp_get GP_NEP1N
+  end
   md = call gp_get GP_MODE
   if ne md 0
     ; beside another system: the free space that was chosen, or the NeOS that is there. From here to the end of the work the kernel
     ; refuses every write to this disk outside that space and the two copies of the partition table (kernel/blk.p)
     a = call gp_get GP_NEP1
     n = call gp_get GP_NEP2N
-    n = add n P1SIZE
+    n = add n ps
     if eq md 1
       pk = call gp_get GP_PICK
       a = call gp_free_at pk
@@ -533,10 +539,10 @@ fn layout !hw
     e = add a n
     call blk_fence dv a e
     call is_set 2 a
-    call is_set 3 P1SIZE
-    a = add a P1SIZE
+    call is_set 3 ps
+    a = add a ps
     call is_set 4 a
-    n = sub n P1SIZE
+    n = sub n ps
     if ugt n 0xffffffff
       n = 0xffffffff
     end
@@ -545,10 +551,11 @@ fn layout !hw
   end
   call blk_fence -1 0 0
   call is_set 2 P1START
-  call is_set 3 P1SIZE
-  call is_set 4 P2START
+  call is_set 3 ps
+  p2 = add P1START ps
+  call is_set 4 p2
   ; the second GPT has the last 33 sectors
-  p2s = sub s P2START
+  p2s = sub s p2
   p2s = sub p2s 34
   if ugt p2s 0xffffffff
     p2s = 0xffffffff
@@ -698,8 +705,17 @@ fn inst_run !hw
       end
     end
     call pix_screen 9
-    call is_T_FAIL1
-    call cnl
+    old = 0
+    if ne rp 0
+      old = call too_old
+    end
+    if ne old 0
+      ; refused before anything was written: the drive is as it was, and still starts
+      call pix_note T_IP_NOLD
+    else
+      call is_T_FAIL1
+      call cnl
+    end
     call is_T_INSFAIL
     call cnl
     call is_T_FAIL2

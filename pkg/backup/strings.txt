@@ -85,3 +85,4 @@ BKU_M15|Not now: the drive is busy.
 BKU_M16|The question was not answered in time, or the drive was away in between. Nothing was erased.
 BKU_M17|Stopped.
 BKU_M18|Nothing changed since the last backup.
+BKU_M19|Too little memory is free for this. Close something and try again.

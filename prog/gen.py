@@ -48,6 +48,7 @@ if sys.argv[1:] == ['tab']:
 else:
     # the program files, one after the other and packed: as plain numbers in the code they would take three times their size
     bins = [open(os.path.join(root, 'build', 'prog', p[0] + '.bin'), 'rb').read() for p in progs]
+    assert all(len(b) <= 4194304 for b in bins), 'a program file is larger than the kernel loads (UIMG, kernel/proc.p)'
     offs = [sum(len(b) for b in bins[:i]) for i in range(len(bins))]
     z = pack(b''.join(bins)); assert unpack(z) == b''.join(bins)
     assert all(len(b) <= 4194304 for b in bins), 'a program file is larger than the kernel loads (UIMG, kernel/proc.p)'

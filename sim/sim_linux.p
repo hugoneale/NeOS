@@ -7,8 +7,11 @@
 ;   W inode byte              append a byte to a file of the app file system; 256 empties the file
 ;   P key value               a Settings value
 ;   Y i value                 a measurement (sys_set), as the kernel would have made it; i 99: one reading of the curves
-;   C hhmm                    the time of day (the simulator has no clock without it)
-;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"
+;   C hhmm day                the time of day (the simulator has no clock without it), and the day in days since 1970 when it is given
+;   f 0                       makes an empty Documents/Contacts.vcf and says its inode as "A value"
+;   d c                       a letter of a path; d 0: that file is made, with the folders on the way, and its inode said as "A value"
+;   a v n                     n bytes (1 to 7) of v, the lowest first, behind what that file holds
+;   X inode                   the file's bytes to stderr, between a line "X <inode> <size>" and a line "X end"; 0: the file of the last d 0
 ;   Z ms n                    n frames that took ms each, as the governor of shell/scene.p would have seen them; Z 0 level+1 sets the level by hand
 ;   J k value                 file jobs (apps/fileop.p): k below 64 sets a cell of the job (14 bytes a slice, 23 removals a slice);
 ;                             J 99 0: the job is cancelled; J 100 n: a made-up drive that writes about n bytes a tick, J 101 1: one that cannot be written
@@ -16,10 +19,16 @@
 ;   G strength                how strongly the colours follow the sound, 0..100; the sound level itself is measurement 41 (Y 41 n)
 ;   o place                   Settings opens at this category or page (SC_ and SP_ in build/setmap.p)
 ;   N cell                    a cell of the per-window app state to stderr as "A value" (window * 128 + k)
+;   u                         every line of words of the last picture (TEXTLOG=1)
+;   q                         what the search in Start has found, a line each to stderr
+;   j                         every control that has no tooltip to stderr, as "J number", and "TIP" when one is on the screen
 ;   A                         the colours in use to stderr as "A n": accent, writing, muted writing, card, and how far the sound has them (0..256)
+;   w n                       the wheel turns, up counts up
+;   i window slot             that tab gets a picture of its own and plays sound
 ;   O mods                    the keys held with the clicks that follow: 4 Ctrl, 8 Shift
 ;   E what id value           check: 34 the online AI service; 1 mode 2 x 3 y 4 w 5 h 6 used 7 min 8 focus(id ignored) 9 stage 30 power asked 31 film playing
 ;                             33 a byte is as wide as "?" (the fonts hold no letter for it)
+;   p state n                 what the controllers hold (kernel/pad.p) and how many there are
 ;   B                         start-up begins, as the host begins it (shell/flow.p)
 ; R renders a frame without output (click regions are registered while apps draw).
 ; A failed check prints "FAIL <line>" on stderr and the exit status is 1.
@@ -175,6 +184,206 @@ fn sim_dev a:i64 v:i64
     st64 p 0 v
   end
 endfn
+
+; the tabs of every window (shell/tabs.p), on stderr: "W window x y w h shown count", then for each tab in its order "t slot group flags x w name",
+; and for each group "g number colour folded x w name"
+fn emit_tnum o:buf at:i64 v:i64 -> i64
+  if lt v 0
+    st8 o at 45
+    at = add at 1
+    v = sub 0 v
+  end
+  at = call uw_utoa o at v
+  st8 o at 32
+  at = add at 1
+  ret at
+endfn
+static SIMP 1024
+; files for a test, by their whole path: 0 letters so far, 1 the file made last, and the letters from byte 16 on
+static SIMPA 264
+fn sim_path c:i64 !os
+  p = static SIMPA
+  n = ld64 p 0
+  if ne c 0
+    if lt n 240
+      o = add n 16
+      st8 p o c
+      n = add n 1
+      st64 p 0 n
+    end
+    ret
+  end
+  d = 1
+  a = 16
+  e = add n 16
+  z = add e 1
+  for i 16 z
+    cut = 0
+    kind = VKIND_DIR
+    if eq i e
+      cut = 1
+      kind = VKIND_FILE
+    else
+      x = ld8 p i
+      if eq x 47
+        cut = 1
+      end
+    end
+    if eq cut 1
+      m = sub i a
+      if gt m 0
+        s = slice p a m
+        f = call vfs_find d s
+        if eq f 0
+          f = call vfs_make d s kind
+        end
+        d = f
+      end
+      a = add i 1
+    end
+  end
+  st64 p 0 0
+  st64 p 1 d
+  call emit_num d
+endfn
+fn sim_bytes v:i64 n:i64
+  p = static SIMPA
+  f = ld64 p 1
+  o = static OUTB
+  n = call clamp n 0 7
+  for k 0 n
+    w = mul k 8
+    x = shr v w
+    x = and x 255
+    st8 o k x
+  end
+  s = slice o 0 n
+  q = call afs_size f
+  w = call afs_write f q s n
+endfn
+
+fn sim_site w:i64 s:i64
+  o = static SIMP
+  for i 0 256
+    x = and i 15
+    y = shr i 4
+    c = 0xff2f7de1
+    d = add x y
+    if lt d 15
+      c = 0xffffb020
+    end
+    if eq x 0
+      c = 0
+    end
+    st32 o i c
+  end
+  call ts_site w s o
+  v = call tt w s TT_FLAG
+  v = or v TF_SND
+  call tt_set w s TT_FLAG v
+endfn
+fn emit_tabs !os
+  o = static XOUT
+  t = static TST
+  gt_ = static TSG
+  st8 o 0 61
+  st8 o 1 32
+  st8 o 2 10
+  s = slice o 0 3
+  r = syscall 1 2 s
+  for w 1 WMAXW
+    on = call ts_has w
+    m = call wget w W_MIN
+    if ne m 0
+      on = 0
+    end
+    if ne on 0
+      st8 o 0 87
+      st8 o 1 32
+      at = call emit_tnum o 2 w
+      for k W_X W_MODE
+        v = call wget w k
+        at = call emit_tnum o at v
+      end
+      v = call tw w TW_ACT
+      at = call emit_tnum o at v
+      n = call tw w TW_CNT
+      at = call emit_tnum o at n
+      st8 o at 10
+      at = add at 1
+      s = slice o 0 at
+      r = syscall 1 2 s
+      for p 0 n
+        q = call to w p
+        st8 o 0 116
+        st8 o 1 32
+        at = call emit_tnum o 2 q
+        v = call tt w q TT_GRP
+        at = call emit_tnum o at v
+        v = call tt w q TT_FLAG
+        at = call emit_tnum o at v
+        v = call tt w q TT_X
+        v = shr v 8
+        at = call emit_tnum o at v
+        v = call tt w q TT_W
+        v = shr v 8
+        at = call emit_tnum o at v
+        v = call tt w q TT_NLEN
+        a = mul w 32
+        a = add a q
+        a = mul a 32
+        a = add a TT_NAME
+        a = shl a 3
+        for k 0 v
+          b = add a k
+          c = ld8 t b
+          st8 o at c
+          at = add at 1
+        end
+        st8 o at 10
+        at = add at 1
+        s = slice o 0 at
+        r = syscall 1 2 s
+      end
+      for g 1 TSG_E
+        u = call tgr w g 0
+        if ne u 0
+          st8 o 0 103
+          st8 o 1 32
+          at = call emit_tnum o 2 g
+          v = call tgr w g 1
+          at = call emit_tnum o at v
+          v = call tgr w g 2
+          at = call emit_tnum o at v
+          v = call tgr w g 8
+          v = shr v 8
+          at = call emit_tnum o at v
+          v = call tgr w g 9
+          v = shr v 8
+          at = call emit_tnum o at v
+          v = call tgr w g 3
+          a = mul w TSG_N
+          a = add a g
+          a = sub a 1
+          a = mul a 16
+          a = add a 4
+          a = shl a 3
+          for k 0 v
+            b = add a k
+            c = ld8 gt_ b
+            st8 o at c
+            at = add at 1
+          end
+          st8 o at 10
+          at = add at 1
+          s = slice o 0 at
+          r = syscall 1 2 s
+        end
+      end
+    end
+  end
+endfn
+
 
 fn sim_clock
   call sim_link
@@ -340,6 +549,67 @@ endfn
 
 static HOUT 64
 ; L: every control on screen, one "kind x y w h" line each, to stderr
+; every control without a tooltip (shell/tip.p), as "J number" on stderr
+fn emit_bare !os
+  v = call tip_on
+  if ne v 0
+    o = static HOUT
+    st8 o 0 84
+    st8 o 1 73
+    st8 o 2 80
+    st8 o 3 10
+    s = slice o 0 4
+    r = syscall 1 2 s
+  end
+  t = static UXT
+  cnt = ld64 t 0
+  o = static HOUT
+  for i 0 cnt
+    b = mul i 5
+    b = add b 1
+    v = ld64 t b
+    n = call tip_said v
+    if eq n 0
+      q = udiv v 10000
+      q = urem q 10
+      q = add q 48
+      st8 o 0 74
+      st8 o 1 32
+      st8 o 2 q
+      call dec4 o 3 v
+      st8 o 7 10
+      s = slice o 0 8
+      r = syscall 1 2 s
+    end
+  end
+endfn
+
+; u: every line of words of the last picture, for the contrast map (tests/test_ground.py): "w x y width font colour", y the line they stand on.
+; Only the simulator built with TEXTLOG=1 writes them down (sim/textlog.p)
+static TLG 131072
+fn emit_words !os
+  t = static TLG
+  o = static HOUT
+  n = ld64 t 1
+  for i 0 n
+    b = mul i 5
+    b = add b 2
+    st8 o 0 119
+    p = 1
+    for f 0 5
+      j = add b f
+      v = ld64 t j
+      st8 o p 32
+      p = add p 1
+      p = call uw_utoa o p v
+    end
+    st8 o p 10
+    p = add p 1
+    s = slice o 0 p
+    r = syscall 1 2 s
+  end
+endfn
+
 fn emit_hits !os
   t = static UXT
   cnt = ld64 t 0
@@ -368,6 +638,43 @@ fn emit_hits !os
     st8 o p 10
     p = add p 1
     s = slice o 0 p
+    r = syscall 1 2 s
+  end
+endfn
+
+; q: what the search has found, best first, a line each to stderr: "kind which first line | second line" (DS_ in shell/find.p)
+fn emit_found !os
+  o = static HOUT
+  n = call ds_rows
+  for i 0 n
+    v = call ds_at i
+    k = and v 255
+    a = shr v 8
+    a = and a 0xffffff
+    p = call uw_utoa o 0 k
+    st8 o p 32
+    p = add p 1
+    p = call uw_utoa o p a
+    st8 o p 32
+    p = add p 1
+    s = slice o 0 p
+    r = syscall 1 2 s
+    if ge k 10
+      x = static IQS
+      m = call ds_line2 k a 0
+      s = slice x 0 m
+      r = syscall 1 2 s
+      st8 o 0 32
+      st8 o 1 124
+      st8 o 2 32
+      s = slice o 0 3
+      r = syscall 1 2 s
+      m = call ds_line2 k a 1
+      s = slice x 0 m
+      r = syscall 1 2 s
+    end
+    st8 o 0 10
+    s = slice o 0 1
     r = syscall 1 2 s
   end
 endfn
@@ -529,6 +836,22 @@ fn main -> i64 !os
         call shell_event 5 a bb
       end
     end
+    if eq op 109
+      ; m x y: the middle button
+      call shell_event 8 a bb
+    end
+    if eq op 119
+      ; w n: the wheel turns, up counts up
+      call shell_event 7 a 0
+    end
+    if eq op 105
+      ; i window slot: that tab plays sound and has a picture of its own (shell/tabside.p)
+      call sim_site a bb
+    end
+    if eq op 116
+      ; t: the tabs of every window
+      call emit_tabs
+    end
     if eq op 84
       call sim_clock
       call shell_tick
@@ -547,8 +870,13 @@ fn main -> i64 !os
     end
     if eq op 88
       if eq bb 0
-        ; X inode: what a file holds, for tests that read text (the Engram memory, a chat)
+        ; X inode: what a file holds, for tests that read text (the Engram memory, a chat); X 0: the file of the last d 0
         xo = static XOUT
+        if eq a 0
+          xo = static SIMPA
+          a = ld64 xo 1
+          xo = static XOUT
+        end
         xn = call afs_size a
         st8 xo 0 88
         st8 xo 1 32
@@ -594,8 +922,17 @@ fn main -> i64 !os
     if eq op 76
       call emit_hits
     end
+    if eq op 117
+      call emit_words
+    end
+    if eq op 106
+      call emit_bare
+    end
     if eq op 81
       call emit_look
+    end
+    if eq op 113
+      call emit_found
     end
     if eq op 111
       ; o place: Settings, at a category or page (SC_ and SP_ in build/setmap.p)
@@ -616,6 +953,11 @@ fn main -> i64 !os
     if eq op 71
       call lc_put LK_PULSE a
     end
+    ; p state n: what the controllers hold, as kernel/pad.p lays it out, and how many there are
+    if eq op 112
+      v = call mgh_cross a
+      call mds_pads v bb
+    end
     if eq op 65
       call emit_alive
     end
@@ -626,6 +968,26 @@ fn main -> i64 !os
       ; C hhmm: the wall clock, as the kernel would give it
       a = add a 1
       call gset G_HM a
+      if ne bb 0
+        bb = add bb 1
+        call gset G_DAY bb
+      end
+    end
+    if eq op 102
+      ; f 0: an empty Documents/Contacts.vcf, its inode as "A value" on stderr (W fills it)
+      b0 = static ATB
+      d0 = call files_path AT_P_DOCS
+      m0 = call atext AT_IQ_VCF
+      m0 = sub m0 20
+      s0 = slice b0 20 m0
+      v0 = call vfs_make d0 s0 VKIND_FILE
+      call emit_num v0
+    end
+    if eq op 100
+      call sim_path a
+    end
+    if eq op 97
+      call sim_bytes a bb
     end
     if eq op 66
       ; B: start-up, as the host begins it when it hands the screen to the shell
@@ -707,6 +1069,24 @@ fn main -> i64 !os
       if eq a 31
         v = call fl_kind
       end
+      ; E 40 0 value: how much is on the clipboard; E 41 i value: its byte i (apps/line.p, tests/test_line.py)
+      if eq a 40
+        v = call clip_len
+      end
+      if eq a 41
+        t = static CLIP
+        v = ld8 t bb
+      end
+      ; E 42 0 value: how many texts the clipboard history has; E 43 i and E 44 i: how long entry i is, and whether it is pinned
+      if eq a 42
+        v = call cls 0
+      end
+      if eq a 43
+        v = call cl_len bb
+      end
+      if eq a 44
+        v = call cl_pinned bb
+      end
       if eq a 12
         ; E 12 inode value: size of a file in the app file system
         v = call afs_size bb
@@ -749,6 +1129,20 @@ fn main -> i64 !os
           v = call scr_count
         end
       end
+      if eq a 36
+        ; E 36 word value: the sign-in screen (LGW in shell/welcome.p): 0 open, 2 the power menu, 3 the password is shown
+        v = call lgw bb
+      end
+      if eq a 37
+        ; E 37 tile * 8 + k value: a tile (TLTAB in shell/tiles.p): k 0 where, 1 what, 2 size, 3 column, 4 row; E 37 999: how many
+        if eq bb 999
+          v = call tln 0
+        else
+          k = and bb 7
+          v = shr bb 3
+          v = call tl v k
+        end
+      end
       if eq a 24
         ; E 24 cell value: a number of the scene (shell/scene.p): 1 level, 12 pictures of the lamp made, 13 laid back, 14 lamp in plain sight
         v = call sc_get bb
@@ -756,6 +1150,10 @@ fn main -> i64 !os
       if eq a 26
         ; E 26 cell value: a cell of the file job (FO_ in apps/fileop.p)
         v = call fo_get bb
+      end
+      if eq a 38
+        ; E 38 cell value: the panel of "Change this" (CHGS in shell/change.p)
+        v = call chg bb
       end
       if eq a 35
         ; E 35 0 value: how many messages are kept behind the bell, E 35 1: not seen yet, E 35 2: how many things need an answer now
@@ -765,6 +1163,57 @@ fn main -> i64 !os
         end
         if eq bb 2
           v = call note_count
+        end
+      end
+      if eq a 39
+        ; E 39 what value: the modes (shell/mode.p). 0 to 4: the state of that mode, 4 the Tablet, 2 in front, 1 kept ready, 0 not loaded. 10: the mode
+        ; in front, 11: is the list open, 12: how many shells are loaded, 13: the row whose name shows and one more, 14: the app
+        ; of the game inside Games, 15: is its menu open, 21 to 23: the
+        ; first cell of that mode's shell, and of NeoMedia the page it shows
+        v = 0
+        if lt bb 5
+          v = call mds_state bb
+        end
+        if eq bb 10
+          v = call mds_cur
+        end
+        if eq bb 11
+          v = call mds_open
+        end
+        if eq bb 12
+          v = call mds_loaded
+        end
+        if eq bb 13
+          v = call mds_tipped
+        end
+        if eq bb 14
+          v = call mgh_on
+          if ne v 0
+            v = call wget v W_APP
+          end
+        end
+        if eq bb 15
+          v = call mgh_open
+        end
+        if gt bb 23
+          ; 24 and on: the Tablet (tab_say in shell/tablet.p): is it on, the app at the left, at the right, is the home page in front,
+          ; is a side being chosen, is the keyboard up, the left one's part of the width, the page of the apps
+          mm = sub bb 24
+          v = call tab_say mm
+          bb = 0
+        end
+        if gt bb 20
+          v = 0
+          mm = sub bb 20
+          mw = call mds_win mm
+          if ne mw 0
+            mm = 0
+            if eq bb 22
+              ; MDM_PAGE, by its number: the installer's simulator has no programs
+              mm = 50
+            end
+            v = call as_get mw mm
+          end
         end
       end
       if eq a 27
@@ -811,8 +1260,12 @@ fn main -> i64 !os
       end
       if eq a 33
         ; E 33 byte 1: this byte, past the letters of a font, is as wide as "?"
-        v = call glyph_adv F_TINY bb
-        q33 = call glyph_adv F_TINY 63
+        t = static CLPB
+        st8 t 0 bb
+        s1 = slice t 0 1
+        v = call tbuf_w F_TINY s1
+        st8 t 0 63
+        q33 = call tbuf_w F_TINY s1
         if eq v q33
           v = 1
         end

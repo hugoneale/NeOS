@@ -8,7 +8,13 @@ static WBF 8388608
 ; at the window, 5 length of the file's name, 6 something new to draw, 7 bytes written in all, 8 the sample program runs
 static BXO 32768
 const BXO_N 32768
-static BXS 72
+; 9 letters in the line being typed, 10 letters waiting for the program, 11 the input was ended, 12 the program waits for a line,
+; 13 letters in its arguments, 14 it asks for keys, not lines: each goes in as it is pressed (12 is 2 while it waits for one)
+static BXS 128
+; what is typed and not sent yet, what was sent and not read yet, and the arguments the program was started with
+static BXL 256
+static BXI 4096
+static BXA 256
 static BXNM 256
 static BXB 128
 static BXEV 32
@@ -33,7 +39,127 @@ endfn
 fn app_init win:i64
 endfn
 
+; typing. The line is changed here and goes to the program with Enter; Ctrl+Z on a line of its own says that no more will come
 fn app_key win:i64 c:i64 mods:i64
+  if bx(1) != BXS_RUN
+    ret
+  end
+  if bx(11) != 0
+    ret
+  end
+  l = static BXL
+  q = static BXI
+  n = bx(9)
+  bx_set(6, 1)
+  if bx(14) != 0
+    ; one key: an arrow is two letters, as Windows has it
+    k = bx(10)
+    if k > 4000
+      ret
+    end
+    if c - 200 u< 4
+      q[k] = 224
+      q[k + 1] = (0x50484d4b >> ((c - 200) * 8)) & 255
+      bx_set(10, k + 2)
+      bx_set(12, 0)
+      ret
+    end
+    if mods & 4 != 0
+      c = c & 31
+    end
+    if c u< 128
+      q[k] = c
+      bx_set(10, k + 1)
+      bx_set(12, 0)
+    end
+    ret
+  end
+  if mods & 4 != 0
+    if (c | 32) == 122
+      if n == 0
+        l[0] = 94
+        l[1] = 90
+        l[2] = 10
+        bx_put(l, 3)
+        bx_set(11, 1)
+        bx_set(12, 0)
+      end
+      ret
+    end
+  end
+  if c == 13
+    k = bx(10)
+    if k + n + 2 > 4096
+      ret
+    end
+    for i 0 n
+      q[k + i] = l[i]
+    end
+    q[k + n] = 13
+    q[k + n + 1] = 10
+    bx_set(10, k + n + 2)
+    l[n] = 10
+    bx_put(l, n + 1)
+    bx_set(9, 0)
+    bx_set(12, 0)
+    ret
+  end
+  bx_set(9, ln_edit(l, n, 250, c))
+endfn
+
+; what the program reads of it (box/win_in.p)
+fn wh_inn -> i64
+  ret bx(10)
+endfn
+
+fn wh_in i:i64 -> i64
+  q = static BXI
+  ret q[i]
+endfn
+
+fn wh_indrop n:i64
+  q = static BXI
+  k = bx(10) - n
+  for i 0 k
+    q[i] = q[i + n]
+  end
+  bx_set(10, k)
+endfn
+
+fn wh_inend -> i64
+  ret bx(11)
+endfn
+
+fn wh_inkey w:i64
+  bx_set(14, 1)
+  if w != 0
+    if bx(12) == 0
+      bx_set(12, 2)
+      bx_set(6, 1)
+    end
+  end
+endfn
+
+fn wh_cls
+  bx_set(0, 0)
+  bx_set(6, 1)
+endfn
+
+fn wh_inask
+  bx_set(14, 0)
+  if bx(12) == 0
+    bx_set(12, 1)
+    bx_set(6, 1)
+  end
+endfn
+
+fn wh_argn -> i64
+  ret bx(13)
+endfn
+
+fn wh_arg i:i64 -> i64
+  a = static BXA
+  ret a[i]
 endfn
 
 fn app_click win:i64 hit:i64 x:i64 y:i64
@@ -55,6 +181,10 @@ fn wb_out a:i64 n:i64 !hw
     ret
   end
   w = phys a n
+  bx_put(w, n)
+endfn
+
+fn bx_put w:buf n:i64
   t = static BXO
   k = bx(0)
   if k + n > BXO_N
@@ -95,11 +225,13 @@ fn wb_idle -> i64
   bx_set(4, t)
   win = cw()
   ev = static BXEV
-  draw = bx(6)
   loop
     r = syscall 10 ev 0
     if r != 1 break
     k = ev.u64[0]
+    if k == 2
+      app_key(win, ev.u64[1], ev.u64[2])
+    end
     if k == 3
       app_click(win, ev.u64[1], ev.u64[2], ev.u64[3])
     end
@@ -111,11 +243,10 @@ fn wb_idle -> i64
       r = syscall 0 0
     end
     if k == 1
-      draw = 1
+      bx_set(6, 1)
     end
   end
-  if draw != 0
-    bx_set(6, 0)
+  if bx(6) != 0
     bx_show(win)
   end
   ret bx(3)
@@ -149,6 +280,7 @@ fn bx_run win:i64 sz:i64
   bx_set(1, BXS_RUN)
   bx_show(win)
   wf_reset()
+  wy_reset()
   wn_reset()
   bx_set(2, wb_run())
   ; what a program had written and not yet closed is kept, however it ended
@@ -165,6 +297,8 @@ fn app_open win:i64 ino:i64
   f = static WBF
   nm = static BXNM
   bx_set(5, imin(d_box_name(nm), 200))
+  an = static BXA
+  bx_set(13, imin(d_box_args(an), 240))
   bx_set(1, BXS_READ)
   bx_show(win)
   sz = d_box_size()
@@ -225,7 +359,16 @@ fn bx_line x:i64 y:i64
   b = static BXB
   st = bx(1)
   if st != BXS_DONE
-    a = dk(F_SMALL, x, y, AT_BX_S0 + st, mut)
+    k = AT_BX_S0 + st
+    if st == BXS_RUN
+      if bx(12) != 0
+        k = AT_BX_TYPE
+      end
+      if bx(12) == 2
+        k = AT_BX_KEY
+      end
+    end
+    a = dk(F_SMALL, x, y, k, mut)
     ret
   end
   why = wb_get(WB_WHY)
@@ -384,6 +527,20 @@ fn app_draw win:i64 w:i64 h:i64
     end
   end
   edged(bx0, top, w - 48, ch, 10)
+  tip_area(1, bx0, top, w - 48, ch)
+  ; the line being typed stands behind what the program wrote, with a mark where the next letter goes
+  k0 = bx(0)
+  k7 = bx(7)
+  tl = bx(9)
+  if st == BXS_RUN
+    if tl + bx(12) != 0
+      li = static BXL
+      li[tl] = 95
+      if k0 + tl + 1 <= BXO_N
+        bx_put(li, tl + 1)
+      end
+    end
+  end
   if bx(7) == 0
     if st == BXS_DONE
       a = dk(F_BODY, bx0 + 16, top + 14, AT_BX_QUIET, mut)
@@ -391,6 +548,9 @@ fn app_draw win:i64 w:i64 h:i64
   else
     bx_text(bx0, top, w - 48, ch)
   end
+  bx_set(0, k0)
+  bx_set(7, k7)
+  bx_set(6, 0)
   k = AT_BX_SEALED
   if wf_asked(1) != 0
     k = AT_BX_ASKED

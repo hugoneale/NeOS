@@ -362,7 +362,7 @@ endfn
 ; a picture, what is so, what to do
 fn bku_empty x:i64 y:i64 w:i64 h:i64 k:i64
   cy = y + h / 2 - 90
-  icon(66, x + w / 2 - 28, cy, 56, PU_TEAL)
+  app_tile(A_BACKUP, x + w / 2 - 36, cy - 16, 72)
   dkc(F_H2, x, w, cy + 72, AT_BKU_E0 + k * 2, th_ink())
   dkc(F_SMALL, x, w, cy + 116, AT_BKU_E0 + k * 2 + 1, th_muted())
 endfn
@@ -407,7 +407,7 @@ fn bku_draw_job win:i64 x:i64 y:i64 w:i64 h:i64
   if pct > 100
     pct = 100
   end
-  bar(cx, cy + 80, cw2, pct, th_acc())
+  bar(cx, cy + 80, cw2, pct, th_far())
   ft = bkd_get(9)
   if ft > 0
     q = cx + dnum(F_SMALL, cx, cy + 98, bkd_get(8), mut)
@@ -433,7 +433,7 @@ endfn
 fn bku_draw_offer win:i64 x:i64 y:i64 w:i64 h:i64
   cy = y + h / 2 - 150
   mut = th_muted()
-  icon(66, x + w / 2 - 28, cy, 56, PU_TEAL)
+  app_tile(A_BACKUP, x + w / 2 - 36, cy - 16, 72)
   dkc(F_H2, x, w, cy + 72, AT_BKU_OFFER, th_ink())
   bku_dname_c(win, F_BODY, x, w, cy + 112)
   dkc(F_SMALL, x, w, cy + 156, AT_BKU_OFFER1, mut)
@@ -496,7 +496,7 @@ endfn
 fn bku_draw_ask win:i64 x:i64 y:i64 w:i64 h:i64
   cy = y + h / 2 - 140
   mut = th_muted()
-  icon(66, x + w / 2 - 28, cy, 56, PU_ROSE)
+  app_tile(A_BACKUP, x + w / 2 - 36, cy - 16, 72)
   dkc(F_H2, x, w, cy + 72, AT_BKU_ASK, th_ink())
   bku_dname_c(win, F_BODY, x, w, cy + 116)
   dkc(F_SMALL, x, w, cy + 160, AT_BKU_ASK1, mut)
@@ -519,7 +519,7 @@ fn bku_draw_lock win:i64 x:i64 y:i64 w:i64 h:i64
   fw = 360
   fx = x + (w - fw) / 2
   cy = y + h / 2 - 150
-  icon(21, x + w / 2 - 28, cy, 56, PU_TEAL)
+  tile(21, x + w / 2 - 36, cy - 16, 72, PU_TEAL)
   dkc(F_H2, x, w, cy + 72, AT_BKU_LOCK, th_ink())
   bku_dname_c(win, F_SMALL, x, w, cy + 112)
   dkc(F_SMALL, x, w, cy + 140, AT_BKU_LOCK1, th_muted())
@@ -550,7 +550,7 @@ fn bku_draw_main win:i64 x:i64 y:i64 w:i64 h:i64
   if size > 0
     pct = (size - free) * 100 / size
   end
-  bar(mx + mw - 220, top + 16, 220, pct, th_acc())
+  bar(mx + mw - 220, top + 16, 220, pct, th_far())
   ry = top + 68
   hot_set(1)
   btn(4, mx, ry, 150, AT_BKU_NOW)
@@ -692,7 +692,7 @@ endfn
 fn bku_draw_q win:i64 x:i64 y:i64 w:i64 h:i64
   cy = y + h / 2 - 120
   mut = th_muted()
-  icon(66, x + w / 2 - 28, cy, 56, PU_AMBER)
+  app_tile(A_BACKUP, x + w / 2 - 36, cy - 16, 72)
   dkc(F_H2, x, w, cy + 72, AT_BKU_Q, th_ink())
   tw = dnum(F_SMALL, x, 0 - 200, bkd_get(18), mut) + dkw(F_SMALL, AT_BKU_Q1) + 6
   q = x + (w - tw) / 2
@@ -720,7 +720,7 @@ fn bku_draw_res win:i64 x:i64 y:i64 w:i64 h:i64
   cy = y + h / 2 - 130
   ink = th_ink()
   lx = x + w / 2 - 150
-  icon(66, x + w / 2 - 28, cy, 56, PU_GREEN)
+  app_tile(A_BACKUP, x + w / 2 - 36, cy - 16, 72)
   dkc(F_H2, x, w, cy + 72, AT_BKU_RES, ink)
   ly = cy + 120
   for k 0 4
@@ -1118,9 +1118,9 @@ fn bku_key win:i64 c:i64 mods:i64
       end
       as_set(win, BKU_BAD, 0)
       if f == 1
-        as_set(win, BKU_L1, uw_edit(a, as_get(win, BKU_L1), 63, c))
+        as_set(win, BKU_L1, ln_secret(a, as_get(win, BKU_L1), 63, c))
       else
-        as_set(win, BKU_L2, uw_edit(b, as_get(win, BKU_L2), 63, c))
+        as_set(win, BKU_L2, ln_secret(b, as_get(win, BKU_L2), 63, c))
       end
       ret
     end
@@ -1159,7 +1159,7 @@ fn bku_key win:i64 c:i64 mods:i64
       bku_unlock(win)
       ret
     end
-    as_set(win, BKU_L1, uw_edit(a, as_get(win, BKU_L1), 63, c))
+    as_set(win, BKU_L1, ln_secret(a, as_get(win, BKU_L1), 63, c))
     ret
   end
   if kind != 3

@@ -76,6 +76,7 @@ endfn
 ; time from where it lies). 1 when the pack is the one this image was built with and came out whole
 ; where the pack's bytes lie: 0 the address of the first, 1 how many there are
 static UPW 16
+const SLOT_BYTES 12288000       ; the size of a system slot (install/inst.p SLOT_CL clusters of 4 KiB; tools/addprogs.py keeps to it too)
 fn uw_pack_byte i:i64 -> i64 !hw
   w = static UPW
   a = ld64 w 0
@@ -91,8 +92,8 @@ fn uw_unpack -> i64 !hw
   ; the room: from the image's start to its statics (kernel/vm.p kimg_data), and never more than a system slot holds
   top = call kimg_data
   top = sub top 0x100000
-  if ugt top 6291456
-    top = 6291456
+  if ugt top SLOT_BYTES
+    top = SLOT_BYTES
   end
   km = phys 0x100000 top
   ; the pack starts at the first page after the code (tools/addprogs.py). What comes behind it differs: nothing on an installed drive,
@@ -123,6 +124,10 @@ fn uw_unpack -> i64 !hw
   rest = sub top found
   x = add n 24
   if ugt x rest
+    ret 0
+  end
+  x = call late_try LATE_UPK LATE_UPK_BYTES
+  if eq x 0
     ret 0
   end
   w = static UPW
@@ -156,6 +161,7 @@ fn uw_install !hw
   ok = call uw_unpack
   if eq ok 0
     ; a system file without its programs (built without tools/addprogs.py): the apps inside the desktop are used
+    call late_give LATE_UPK LATE_UPK_BYTES
     call ua_enable 0
     outb 0xe9 112
     outb 0xe9 48
@@ -202,6 +208,8 @@ fn uw_install !hw
       end
     end
   end
+  ; what they were unpacked into is not needed again until the next start
+  call late_give LATE_UPK LATE_UPK_BYTES
   s = call vfs_sync
   call ua_enable ok
   ; debug console: 'p' and whether the programs are in place
@@ -253,16 +261,31 @@ endfn
 ; start the program of window w; 1 when it runs
 fn uw_start w:i64 -> i64 !hw
   i = call ua_get w UA_PROG
+  ; UA_CODE says why it did not start: E_NOMEM, or 0 for a file that is missing or no program
+  call ua_set w UA_CODE 0
   n = call uw_load i
   if lt n 40
     ret 0
   end
-  ; room for it, with what can be done without given up first (shell/reclaim.p). UA_CODE says why it did not start
-  call ua_set w UA_CODE 0
+  ok = call uimg_ok n
+  if eq ok 0
+    ret 0
+  end
+  ; room for it, with what can be done without given up first (shell/reclaim.p). Log line: "app nor N", the pages it wanted
   z = call uimg_pages
   ok = call bud_make_room BUD_PROG z
   if eq ok 0
     call ua_set w UA_CODE E_NOMEM
+    call putc 97
+    call putc 112
+    call putc 112
+    call putc 32
+    call putc 110
+    call putc 111
+    call putc 114
+    call putc 32
+    call kdec z
+    call putc 10
     ret 0
   end
   ; the lock is held until the new process has its rights: it may start on another CPU at once
@@ -307,7 +330,11 @@ fn uw_start w:i64 -> i64 !hw
   d = static UWD
   st64 d pid 0
   call ua_set w UA_VER 0
-  call ua_set w UA_LEN 0
+  ; a window made of a tab shows what the tab showed until its program has it (shell/tabhand.p)
+  wt = call ts_waits w
+  if eq wt 0
+    call ua_set w UA_LEN 0
+  end
   call ua_set w UA_W 0
   ; what was typed, or asked of it by the desktop (ua_show), since its window opened is waiting for it: the list of those is
   ; emptied when a window opens (ua_open) and when a program that stopped is opened again (ua_again), not here
@@ -386,6 +413,8 @@ fn uw_window w:i64 !hw
   end
   ; the size it is to draw for
   ww = call wget w W_W
+  sd = call ts_side w
+  ww = sub ww sd
   wh = call wget w W_H
   ow = call ua_get w UA_W
   oh = call ua_get w UA_H
@@ -514,6 +543,10 @@ fn uw_list w:i64 !hw
     ret
   end
   pid = call ua_get w UA_PID
+  wt = call ts_waits w
+  if ne wt 0
+    ret
+  end
   v = call uv_get pid UV_LVER
   s = call ua_get w UA_VER
   if ne v s
@@ -523,6 +556,7 @@ fn uw_list w:i64 !hw
     n = call usrv_list pid d
     call ua_set w UA_LEN n
     call ua_set w UA_VER v
+    call rs_news
   end
 endfn
 
@@ -578,7 +612,11 @@ fn uw_tick !hw
   for w 1 WMAXW
     u = call wget w W_USED
     if ne u 0
-      call uw_window w
+      ; the shell of a mode that is kept ready hears of nothing until it is in front again (shell/mode.p)
+      u = call mds_hush w
+      if eq u 0
+        call uw_window w
+      end
     end
   end
   ; what the programs ask. One that draws asks many things in a row: while requests keep coming they are answered at once, for at

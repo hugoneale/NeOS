@@ -10,6 +10,8 @@ static GLS 8294400
 static GLB 2457600
 static GLT 2457600
 static GLL 4096
+; GLA: how dark a shadow is in each column beside the corner's middle, for the row at hand
+static GLA 4096
 static GLV 128
 ; blurred backdrops kept between frames: 8 slots of 8 cells (x, y, w, h, frame made) and their small images.
 ; While the water moves, a backdrop is blurred again every third frame, or at once when the panel moves or changes
@@ -293,6 +295,11 @@ fn glass_gpu x:i64 y:i64 w:i64 h:i64 B:i64
   if ss_get(S_CONTRAST) != 0
     al = 250
   end
+  if w > gget(G_W)
+    ; the whole screen out of focus (the sign-in screen): no panel of the look, as it was asked for
+    tint = fxget(FX_TINT)
+    al = fxget(FX_ALPHA)
+  end
   gq_glass(tint, al, B)
 endfn
 
@@ -355,6 +362,11 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
   if ss_get(S_CONTRAST) != 0
     al = 250
   end
+  if w > W
+    ; the whole screen out of focus (the sign-in screen): no panel of the look, as it was asked for
+    tint = fxget(FX_TINT)
+    al = fxget(FX_ALPHA)
+  end
   b = static GLB
   ln = static GLL
   sw = gv(2)
@@ -397,14 +409,66 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
     end
     lo = clamp(lo, x0, x1)
     hi = clamp(hi, lo, x1)
-    for px x0 lo
+    ; between the corners the rim is B pixels high: below it the body shows as it is
+    in0 = x1
+    in1 = x1
+    if full == 1
+      if py > y + B
+        if py < y + h - B - 1
+          in0 = clamp(x + r, x0, x1)
+          in1 = clamp(x + w - r, in0, x1)
+        end
+      end
+      for px in0 in1
+        u = px - ox
+        fb.u32[row + px] = mix(ln.u32[u / 4], ln.u32[u / 4 + 1], (u & 3) * 64)
+      end
+    end
+    e = imin(lo, in0)
+    for px x0 e
       u = px - ox
       c = mix(ln.u32[u / 4], ln.u32[u / 4 + 1], (u & 3) * 64)
       d = sdf(px, py)
       gl_rim(fb, px, py, d, c)
     end
-    ; the body: a straight copy, two-tap between small pixels
-    for px lo hi
+    if in1 < lo
+      for px in1 lo
+        u = px - ox
+        c = mix(ln.u32[u / 4], ln.u32[u / 4 + 1], (u & 3) * 64)
+        d = sdf(px, py)
+        gl_rim(fb, px, py, d, c)
+      end
+    end
+    ; the body: a straight copy, two-tap between small pixels. Four pixels lie between two small ones
+    b4 = lo + ((ox - lo) & 3)
+    e4 = b4
+    if b4 < hi
+      e4 = b4 + (hi - b4) / 4 * 4
+      i = (b4 - ox) >> 2
+      a = ln.u32[i]
+      q = row + b4
+      n4 = (e4 - b4) / 4
+      for k 0 n4
+        i += 1
+        c = ln.u32[i]
+        m = ((a & 0xfefefe) >> 1) + ((c & 0xfefefe) >> 1)
+        t = (m & 0xfefefe) >> 1
+        fb.u32[q] = a
+        fb.u32[q + 1] = t + ((a & 0xfefefe) >> 1)
+        fb.u32[q + 2] = m
+        fb.u32[q + 3] = t + ((c & 0xfefefe) >> 1)
+        a = c
+        q += 4
+      end
+    end
+    px = lo
+    while px < hi
+      if px == b4
+        px = e4
+        if px >= hi
+          break
+        end
+      end
       u = px - ox
       i = u >> 2
       a = ln.u32[i]
@@ -421,6 +485,7 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
         m = ((m & 0xfefefe) >> 1) + ((c & 0xfefefe) >> 1)
       end
       fb.u32[row + px] = m
+      px += 1
     end
     for px hi x1
       u = px - ox
@@ -428,6 +493,70 @@ fn glass fb:buf x:i64 y:i64 w:i64 h:i64
       d = sdf(px, py)
       gl_rim(fb, px, py, d, c)
     end
+  end
+endfn
+
+; how dark (0..256) a shadow of spread s and darkness a is, d sixteenths of a pixel outside the panel
+fn sh_dark d:i64 s:i64 a:i64 -> i64
+  s16 = s * 16
+  if d >= s16
+    ret 0
+  end
+  k = imin(s16 - d, s16) * 256 / s16
+  ret (k * k >> 8) * a >> 8
+endfn
+; a pixel k parts of 256 darker
+fn sh_on c:i64 k:i64 -> i64
+  k = 256 - k
+  ret ((c & 0xff00ff) * k >> 8 & 0xff00ff) | ((c & 0xff00) * k >> 8 & 0xff00)
+endfn
+; n pixels from pixel p on, k parts of 256 darker
+fn gl_dim fb:buf p:i64 n:i64 k:i64
+  if k == 0
+    ret
+  end
+  e = p + n
+  if (p & 1) != 0
+    if n > 0
+      fb.u32[p] = sh_on(fb.u32[p], k)
+      p += 1
+    end
+  end
+  k2 = 256 - k
+  while p + 1 < e
+    c = fb.u64[p >> 1]
+    fb.u64[p >> 1] = ((c & 0x00ff00ff00ff00ff) * k2 >> 8 & 0x00ff00ff00ff00ff) | ((c >> 8 & 0x000000ff000000ff) * k2 & 0x0000ff000000ff00)
+    p += 2
+  end
+  if p < e
+    fb.u32[p] = sh_on(fb.u32[p], k)
+  end
+endfn
+
+; n pixels from pixel p on, each mixed with colour col at opacity a (0..256), two at a time and to the bit as mix does it
+fn gl_tint fb:buf p:i64 n:i64 col:i64 a:i64
+  if n <= 0
+    ret
+  end
+  e = p + n
+  if (p & 1) != 0
+    fb.u32[p] = mix(fb.u32[p], col, a)
+    p += 1
+  end
+  na = 256 - a
+  rb = col & 0xff00ff
+  rb = (rb | rb << 32) * a
+  g = col >> 8 & 255
+  g = (g | g << 32) * a
+  while p + 1 < e
+    c = fb.u64[p >> 1]
+    q = ((c & 0x00ff00ff00ff00ff) * na + rb) >> 8
+    c = (c >> 8 & 0x000000ff000000ff) * na + g
+    fb.u64[p >> 1] = (q & 0x00ff00ff00ff00ff) | (c & 0x0000ff000000ff00)
+    p += 2
+  end
+  if p < e
+    fb.u32[p] = mix(fb.u32[p], col, a)
   end
 endfn
 
@@ -453,10 +582,27 @@ fn glass_shadow fb:buf dy:i64 s:i64 a:i64
   x1 = clamp(rx + rw + s, 0, W)
   y0 = clamp(ry - s + dy, 0, H)
   y1 = clamp(ry + rh + s + dy, 0, H)
-  s16 = s * 16
+  ; a row that lies n pixels beyond the middle of the corners (or beside the straight sides, n below 0) is as dark m pixels beyond it
+  ; on the left as on the right, and the same all the way between: worked out once for all rows with the same n
+  t = static GLA
+  was = 0 - 9
+  flat = 0
+  cl = rx + rr - 1
+  cr = rx + rw - rr
+  zl = clamp(cl + 1, x0, x1)
+  zr = clamp(cr, zl, x1)
   for py y0 y1
     row = py * W
     sy = py - dy
+    n = imax(imax(ry + rr - 1 - sy, sy - ry - rh + rr), 0 - 1)
+    if n != was
+      was = n
+      e = rr + s
+      for m 0 e
+        t.u16[m] = sh_dark(sdf(cl - m, sy), s, a)
+      end
+      flat = sh_dark(sdf(cl + 1, sy), s, a)
+    end
     lo = x1
     hi = x1
     if py >= ry + rr
@@ -465,6 +611,7 @@ fn glass_shadow fb:buf dy:i64 s:i64 a:i64
         hi = clamp(rx + rw - 1, lo, x1)
       end
     end
+    ; what shows of the row is x0..lo and hi..x1: each in up to three parts, left corner, between, right corner
     for seg 0 2
       a0 = x0
       a1 = lo
@@ -472,18 +619,20 @@ fn glass_shadow fb:buf dy:i64 s:i64 a:i64
         a0 = hi
         a1 = x1
       end
-      for px a0 a1
-        d = sdf(px, sy)
-        if d < s16
-          k = s16 - d
-          if k > s16
-            k = s16
-          end
-          k = k * 256 / s16
-          k = (k * k >> 8) * a >> 8
-          p = row + px
-          fb.u32[p] = mix(fb.u32[p], 0, k)
-        end
+      px = a0
+      e = imin(a1, zl)
+      while px < e
+        fb.u32[row + px] = sh_on(fb.u32[row + px], t.u16[cl - px])
+        px += 1
+      end
+      e = imin(a1, zr)
+      if px < e
+        gl_dim(fb, row + px, e - px, flat)
+        px = e
+      end
+      while px < a1
+        fb.u32[row + px] = sh_on(fb.u32[row + px], t.u16[px - cr])
+        px += 1
       end
     end
   end

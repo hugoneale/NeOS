@@ -63,8 +63,8 @@ def until(what, limit):
     return False
 def view(a):
     """what the window shows: a stick's list (the bar with the five folders is there), the picture that asks for a stick, or a copy"""
-    if abs(a[684, 729:732].mean() - 221) < 4: return 'list'
-    return 'none' if a[395:425, 565:590].mean() < 190 else 'copy'
+    if a[684, 740:744].mean() - a[684, 729:732].mean() > 10: return 'list'       # the bar's right end, darker than the window beside it
+    return 'none' if a[395:425, 565:590].min() < 150 else 'copy'
 def shows(q, what, name, limit=60):
     """a picture of the window once it shows that (the emulator's desktop makes about one round a second)"""
     t = time.time()
@@ -103,9 +103,13 @@ try:
     q.key('spc'); time.sleep(2); q.key('4'); time.sleep(2); q.key('ctrl', 'c'); check(until(lambda: q.count('U3') > n3 + 1, 90), 'its film is being copied')
     shot(q, 'stick-film')
     pull(q, 'two'); t0 = time.time(); time.sleep(2)
+    # a save of the desktop does not wait for the stick that is gone (uc_flush in kernel/usbcli.p): it stood still for 74 seconds
+    n = q.count('.'); check(until(lambda: q.count('.') > n + 10, 30), 'the desktop goes on drawing when the stick is pulled out')
     # the desktop goes on at once: the Terminal behind it takes a command
     q.terminal(); q.typ('echo alive > alive.txt'); q.press('ret')
     time.sleep(30); shot(q, 'stick-after'); saved(q, quiet=12, limit=30)
+    # the read of a stick that is gone gives up after about 74 seconds here, and only then the app takes the half film away again
+    n = q.count('S0'); until(lambda: q.count('S0') > n, max(0, 120 - (time.time() - t0))); saved(q, quiet=12, limit=12)
     s = open('build/stick-serial-1.log', errors='replace').read()
     check(q.alive() and 'NEOS-PANIC' not in s and 'user process fault' not in s, 'a stick pulled out in the middle of a copy stops nothing else')
 finally:

@@ -1,0 +1,132 @@
+; The panels at the side
+app A_VEGA
+about|Your assistant. Ask a question, or say how you want NeOS to look.
+1|Type what you want to know or have done, then press Enter.
+2|Sends what you typed to VEGA. It is answered on this PC.
+3|Older chat|Shows the conversation before this one.
+4|Newer chat|Shows the next conversation.
+12|Starts an empty conversation. The old one is kept.
+40-42|Asks VEGA to do exactly this, so you can see how it works.
+
+app A_HIVE
+about|Your agents: what each is doing, what it did, and what waits for your yes.
+4|Lets the agents work, or stops all of them at once.
+5|Lets the agent do this one thing, now.
+6|Tells the agent no. Nothing is changed.
+7|Shows the whole list of what the agents did.
+8|Back|Goes back to all agents.
+9|Lets this agent work, or stops only this one.
+1|Type what you need, then press Enter. The agent works and tells you how it went.
+2|Sends what you typed to this agent.
+40-42|Asks VEGA to do exactly this, so you can see how it works.
+60|Starts the usual job of this agent. It asks you before it changes anything.
+~1|What the agents did, newest first. Nobody can change this list unseen.
+~2|What this agent does by itself, what it asks you first, and what it never does.
+== 1 all agents
+40-49|Opens a talk with this agent, and shows what it may do.
+== 2 a conversation
+3|Older chat|Shows the conversation before this one.
+4|Newer chat|Shows the next conversation.
+12|Starts an empty conversation. The old one is kept.
+
+app A_RES
+about|How busy this PC is right now: processor, memory, network, drive and warmth.
+1|Type a name to find a task.
+2|Opens the Task Manager, with more about each app.
+3|Back up|Shows the tasks before these.
+4|Further down|Shows the tasks after these.
+5|Closes every open app. It asks once more first. What is not saved is lost.
+10|Everything at a glance.
+11|How busy each part of the processor is.
+12|How much memory is in use, and how much is free.
+13|How much is sent and received.
+14|How much the drive reads and writes.
+20|Shows all tasks.
+21|Shows only the apps you opened.
+22|Shows only what NeOS itself runs.
+100-199|Chooses this task and shows more about it.
+200-299|Ends this task at once. What is not saved in it is lost.
+~1|The last minute. The newest moment is at the right.
+~2|Processor|How busy the processor is. Near 100% everything gets slower.
+~3|Memory|How much memory your apps use. When it is full, close an app you do not need.
+~4|Network|How much comes in and goes out each second.
+~5|Drive|How full your drive is, and how much it reads and writes.
+~6|How this PC is doing, in a word.
+~@AT_PN_NOW|How busy the processor is at this moment.
+~@AT_PN_CPUS|How many things this PC can work on at the very same time.
+~@AT_PN_CLOCK|How many steps each processor takes in a second.
+~@AT_PN_USED|The memory your apps and NeOS use now.
+~@AT_PN_FREE|What is still free.
+~@AT_PN_ALL|All the memory in this PC.
+~@AT_PN_RECV|How much comes in from the network each second.
+~@AT_PN_SENT|How much goes out to the network each second.
+~@AT_PN_CABLE|Whether this PC is on a network.
+~@AT_PN_READ|How much is read from the drive each second.
+~@AT_PN_WRITE|How much is written to the drive each second.
+
+app A_JEPA
+about|What the small model in the kernel sees and expects, and how the kernel is doing. It only shows.
+~1|What the model thinks you are doing, and how sure it is.
+~2|How wrong its last forecast was. Lower is better.
+~@AT_PN_SLICE|How long each program may work before the next one has its turn.
+~@AT_PN_AHEAD|How much of a file is read before a program asks for it.
+~@AT_PN_SPEED|How fast the processor should run: slower saves power, faster gets work done.
+~@AT_PN_CPUS|How many things this PC can work on at the very same time.
+~@AT_PN_KDESK|How much of the processor the desktop uses.
+~@AT_PN_KNET|How much of the processor the network uses.
+~@AT_PN_KUSB|How much of the processor the USB devices use.
+~@AT_AG_LEDGER|How many things the agents did that are written down.
+~@AT_PN_CHAIN|Whether the list of what the agents did is untouched. Any change to it would show here.
+
+app A_DEV
+about|Your other NeOS devices: pair one, share files and settings, or send it a line of text.
+1|Lets another device of yours find this PC for two minutes. Press again to stop.
+2|Opens the network page of Settings.
+3|Looks for a device that was made visible.
+4|Stops this, or puts the message away.
+5|Yes, both screens show the same six digits. The two devices then trust each other.
+6|The digits differ, so somebody may be in between. Nothing is paired.
+7|Shows the look the other device sent. It goes back by itself unless you keep it.
+8|Leaves everything as it is.
+10-19|Starts pairing with this device. Both screens then show six digits.
+20-29|Opens this device: share with it, or write to it.
+30|Back|Goes back to all devices.
+31|Type a line for the other device, then press Enter.
+32|Sends the line to the other device, sealed on the way.
+33|Sends your colours and shapes to that device. Someone there says yes or no.
+34|Lets people at that device give work to the agents on this PC.
+35|Ends the pairing with this device. It asks once more first.
+36|Keeps the Shared folder and your settings the same on both devices.
+37|For a device that is lost or stolen: all your devices stop trusting it at once.
+~1|This PC as your other devices see it: its name, its load and its network.
+
+app A_PERS
+about|The look of the desktop: theme, light or dark, colour, corners and panels.
+10-13|Changes the background and the colours of the whole desktop.
+20|Dark windows with pale writing.
+21|Pale windows with dark writing.
+22|Light by day and dark by night, by the clock.
+24|Opens the panels at the right of the screen.
+25|Opens the panels at the left of the screen.
+30-35|Accent colour|Uses this colour for buttons and everything that is chosen.
+40|How round the corners of windows and buttons are.
+41|How much of the background shows through cards and windows.
+42|How wide the panels at the side are.
+50-59|Changes the whole look to this one. Undo brings the old one back.
+60|Goes back to the look you had before.
+61|Opens Settings, with everything about the look.
+
+app A_CTL
+about|The switches you use most, close at hand.
+20|How bright the screen is. Drag it, or use the arrow keys.
+21|How loud this PC is. Drag it, or use the arrow keys.
+10|Makes the colours warmer, which is easier on the eyes in the evening.
+11|Stops things from sliding and fading.
+12|Makes writing and edges stand out more.
+13|Dark windows with pale writing, or the other way round.
+30|Shows whether you are online. Opens the network page of Settings.
+31|Shows whether agents are at work. Opens the Hive.
+33|Opens Settings.
+34|How busy this PC is. Opens the System Monitor.
+35|Locks the screen. Your password opens it again. (Super+L)
+36|Lets you sleep, restart or turn off this PC.

@@ -24,14 +24,10 @@ static LVX 8640
 static LVF 131072
 static LVT 9728
 static LVC 256
-; LVM: the finished picture before it moves, and a row to spare. LVE: how far each column of the screen moves, and how free it is.
-; LVG: first and last place in each row that the moving glass can reach. LVU: shares of two pixels for each 1/256 between them
+; LVM: the finished picture
 static LVM 8302080
 ; LVD: the same in the colours of the moment (apps/alive.p), for a card: LVM stays as it was lit
 static LVD 8294400
-static LVE 30720
-static LVG 8640
-static LVU 512
 ; LVK: two ways through the lava of two pictures each (960 x 540). LVS: backdrop and glass without lava, ready made; top byte:
 ; how much of the pixel is glass (3 bits) and the share of its light that comes from in front of the lava (5 bits).
 ; LVR: the lava as last lit, 960 x 540, top byte: how much green and blue it takes. LVL: the same, mixed with its neighbours where a way breaks off.
@@ -632,46 +628,17 @@ fn lv_over s:i64 v:i64 -> i64
   ret lv_add(lv_dim(s, v >> 24, k * n >> 8), mix(0, v & 0xffffff, n))
 endfn
 
-; what the moving picture needs: a first copy without lava, and how far the glass reaches in each row. No place moves more than 32 pixels
+; a first copy of the picture, without lava
 fn lv_reach
   dry = static LVN
   s = static LVS
   m = static LVM
-  g = static LVG
-  w = static LVU
-  for i 0 256
-    w.u16[i] = (i * i * (768 - i * 2) / 65536 + i) / 2
-  end
-  for y 0 1080
-    g.u64[y] = 1920 << 32
-  end
-  for y 0 1080
-    a = 1920
-    b = 0
-    o = y * 1920
-    for x 0 1920
-      v = s.u32[o + x]
-      m.u32[o + x] = v & 0xffffff
-      if v >> 29 != 0
-        m.u32[o + x] = dry.u32[o + x] & 0xffffff
-      end
-      if v >> 24 != 0
-        a = imin(a, x)
-        b = x
-      end
+  for i 0 2073600
+    v = s.u32[i]
+    if v >> 29 != 0
+      v = dry.u32[i]
     end
-    if a <= b
-      a = imax(a - 32, 0)
-      b = imin(b + 33, 1920)
-      y0 = imax(y - 32, 0)
-      y1 = imin(y + 33, 1080)
-      for k y0 y1
-        g.u64[k] = imin(g.u64[k] >> 32, a) << 32 | imax(g.u64[k] & 0xffff, b)
-      end
-    end
-  end
-  for x 0 1920
-    m.u32[2073600 + x] = m.u32[2071680 + x]
+    m.u32[i] = v & 0xffffff
   end
 endfn
 
@@ -737,7 +704,7 @@ endfn
 ; the lava as it stands, over the picture of backdrop and glass
 fn lv_paint fb:buf ms:i64
   lv_work(ms)
-  lv_sway(fb, ms)
+  lv_show(fb)
 endfn
 ; the lava in row y of the kept picture; the rest of the row stays as it is
 fn lv_row y:i64
@@ -758,106 +725,32 @@ fn lv_row y:i64
   lv_span(y * 1920, x0 | (x1 << 16) | (f << 32), q * LV_W)
 endfn
 
-; ---------------------------------------------------------------- the glass floats
-; Glass and lava hang in a thick liquid: long waves run through them and the whole turns a little, each at its own pace, so that no
-; moment comes back. gpu/logo.py (sway) has the same field for a card: SWAY and SWAY_EDGE there are the numbers here.
-; the angle of wave k at time ms, 65536 is once round
-fn lv_phase k:i64 ms:i64 -> i64
-  t = 11300
-  if k == 1
-    t = 8300
-  end
-  if k == 2
-    t = 13700
-  end
-  ret (ms * 65536 / t + k * 9000) & 65535
-endfn
-; and the turn, 1/65536 of a radian
-fn lv_turn ms:i64 -> i64
-  ret (lv_sin(ms * 65536 / 17900) * 3 + lv_sin(ms * 65536 / 41300) * 2) * 917 / 20480
-endfn
-; how far a point d pixels from the edge of the screen may move, of 256
-fn lv_hold d:i64 -> i64
-  d = clamp(d, 0, 240)
-  ret d * d * (720 - d * 2) / 54000
-endfn
-; the picture as it has moved, onto the screen
-fn lv_sway fb:buf ms:i64
+; ---------------------------------------------------------------- onto the screen
+; the finished picture, two pixels at a time. The glass stands still and only the soda moves, so each pixel lies where it is shown
+fn lv_show fb:buf
   m = static LVM
-  e = static LVE
-  g = static LVG
   W = gget(G_W)
   H = gget(G_H)
-  ox = (1920 - W) / 2
-  oy = (1080 - H) / 2
-  p1 = lv_phase(1, ms)
-  p2 = lv_phase(2, ms)
-  t = lv_turn(ms)
-  for x 0 W
-    ; how far this column goes down, in 1/256 of a pixel, and how free it is
-    k = x + ox - 960
-    h = lv_hold(imin(x, W - 1 - x))
-    a = lv_sin(p1 + k * 65536 / 1250) * 13 / 16 + lv_sin(p2 + k * 65536 / 700) * 6 / 16 + t * k / 256
-    ; the glass stands still: only the soda moves
-    a = 0
-    e.u64[x] = a * h
-    e.u64[1920 + x] = h
-  end
-  p1 = lv_phase(0, ms)
-  for y 0 H
-    k = y + oy - 540
-    h = lv_hold(imin(y, H - 1 - y))
-    a = (lv_sin(p1 + k * 65536 / 1400) * 9 / 16 - t * k / 256) * h / 256
-    a = 0
-    o = (y + oy) * 1920 + ox
-    d = y * W
-    k = g.u64[y + oy]
-    x0 = clamp((k >> 32) - ox, 0, W)
-    x1 = clamp((k & 0xffff) - ox, x0, W)
-    for x 0 x0
-      fb.u32[d + x] = m.u32[o + x]
+  o = (1080 - H) / 2 * 1920 + (1920 - W) / 2
+  d = 0
+  if ((o | W) & 1) == 0
+    o = o / 2
+    n = W / 2
+    for y 0 H
+      for x 0 n
+        fb.u64[d + x] = m.u64[o + x]
+      end
+      d = d + n
+      o = o + 960
     end
-    for x x1 W
-      fb.u32[d + x] = m.u32[o + x]
+  else
+    for y 0 H
+      for x 0 W
+        fb.u32[d + x] = m.u32[o + x]
+      end
+      d = d + W
+      o = o + 1920
     end
-    lv_float(fb, d, o * 256, x0 | (x1 << 16) | (h << 32), a)
-  end
-endfn
-; pixels x0..x1 of a row: each a mix of the four that lie around the place it shows, a little sharper than a straight one
-fn lv_float fb:buf d:i64 o:i64 span:i64 a:i64
-  m = static LVM
-  e = static LVE
-  w = static LVU
-  x0 = span & 0xffff
-  x1 = span >> 16 & 0xffff
-  h = span >> 32
-  o = o >> 8
-  last = 0 - 9
-  q = 0
-  s = 0
-  for x x0 x1
-    u = x * 256 + sar(a * e.u64[1920 + x], 8)
-    v = sar(e.u64[x] * h, 16)
-    k = o + sar(v, 8) * 1920 + (u >> 8)
-    v = w.u16[v & 255]
-    u = w.u16[u & 255]
-    ; red, green and blue apart, with room to add. The right pair is mostly the left pair of the next pixel
-    p = q
-    r = s
-    if k != last + 1
-      p = m.u32[k]
-      p = (p & 0xff00ff) | (p & 0xff00) << 24
-      r = m.u32[k + 1920]
-      r = (r & 0xff00ff) | (r & 0xff00) << 24
-    end
-    q = m.u32[k + 1]
-    q = (q & 0xff00ff) | (q & 0xff00) << 24
-    s = m.u32[k + 1921]
-    s = (s & 0xff00ff) | (s & 0xff00) << 24
-    last = k
-    z = u * v >> 8
-    p = p * (256 - u - v + z) + q * (u - z) + r * (v - z) + s * z + 0x8000800080
-    fb.u32[d + x] = (p >> 8 & 0xff00ff) | (p >> 32 & 0xff00)
   end
 endfn
 fn lv_span o:i64 span:i64 q:i64

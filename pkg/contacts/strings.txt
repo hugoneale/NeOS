@@ -25,6 +25,7 @@ CTC_F7|Note
 CTC_ALL|All
 CTC_FAVS|Favourites
 CTC_NEW|New contact
+CTC_EMPTY|Nobody here yet
 CTC_SEARCH|Search
 CTC_FAV|Favourite
 CTC_COPY|Copy

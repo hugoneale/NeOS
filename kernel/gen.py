@@ -3,7 +3,7 @@
 and one interrupt stub per vector (the stubs call vec_dispatch with the vector and the saved-frame address)."""
 import sys
 STRINGS = """
-BANNER|NeOS 0.14.0 (P-Type) kernel
+BANNER|NeOS 0.17.0 (P-Type) kernel
 BOOTMODE|boot: long mode, serial up
 MEMMAP|memory map
 PANIC|NEOS-PANIC 1
@@ -191,6 +191,20 @@ T_S8_NODEV|a program without a device grant is refused every device call
 T_S8_BUSY|a second driver cannot take a claimed device, and a port it was not given ends it
 T_S8_STILL|service still answering
 S8_BACK|  back after ticks: 
+T_S13_START|smart: the network driver starts with a new record and its written setting
+T_S13_LEARN|smart: it tried other settings by itself while frames came in
+T_S13_LIMIT|smart: the setting in use is inside its limits
+T_S13_NOLEVEL|smart: a level or a knob that does not exist is not taken
+T_S13_UNDONE|smart: a setting that stops the adapter is undone
+T_S13_AGAIN|smart: the undone setting is refused from then on
+T_S13_DIED|smart: the driver ended in a trial, and the next start undid and refused it
+T_S13_KEPT|smart: what was learned is still there after the restart
+T_S13_NET|smart: the network works
+S13_GO|smarttest: send frames
+S13_OFFER|smarttest: cut the link for level 
+S13_KILL|smarttest: ending the driver in the trial of level 
+S13_TRIALS|smarttest: trials 
+S13_LEVEL|  level in use 
 S8_COUNT|  counted meanwhile: 
 M9_ADD|module package 
 M9_SCAN|modules started for this machine: 
@@ -226,6 +240,7 @@ T_P12_PAUSE|sound from a program: paused, then on at half the volume
 T_P12_TWO|sound from two programs at once
 T_P12_DENY|sound from a program that was not given the right is refused
 T_P12_LOW|sound from a program with little delay: never more than 62 ms ahead, never dry
+T_P12_LATE|sound from a program that is late again and again: what comes late is heard late
 T_P12_AFTER|sound from programs: the service is well and silent afterwards
 P12_HEARD|a program that records heard on two channels: 
 P12_HEARD1|a program that records heard on one channel: 

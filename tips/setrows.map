@@ -1,0 +1,536 @@
+; What a setting does, for the rows of apps/settings.map that say nothing themselves (its second field is empty). Not on the page:
+; shown when the pointer has rested on the row for two seconds (sr_tip in apps/setpages.p). apps/gensettings.py stops at a row without one.
+;   ## the page's name
+;   the setting's name|what it does
+## Display
+Show the dock on every screen|Puts the dock at the bottom of each screen, not only the main one.
+## Sound
+Left and right balance|Makes one side louder than the other. The middle is even.
+Surround sound for headphones|Makes films and games sound as if they come from all around you.
+Input level|How loud the microphone picks you up.
+Mute everything|Silences every sound of this PC at once.
+## Notifications
+Show notices on the lock screen|Lets anyone who sees the screen read your notices while the PC is locked.
+Play a sound|Makes a short sound when a notice arrives.
+How long a notice stays|How long a notice stands on the screen before it goes to the list.
+Keep earlier notices for|How long you can look a notice up again after it has gone.
+Calendar and Reminders|Lets these apps tell you what is coming up.
+Messages and Mail|Lets these apps tell you that somebody wrote.
+Alarms and timers|Rings even while a focus time holds everything else back.
+## Focus
+Length|How long a focus time lasts when you start one.
+Hold notices back|Collects notices quietly and shows them when you are done.
+Hide marks on the dock|Takes the small marks off the dock so nothing calls for you.
+Show the timer on the desktop|Shows how much of the focus time is left.
+Play quiet music|Music that starts and stops with the focus time.
+At set hours|Starts a focus time by itself at the hours you choose.
+When I play full screen|Starts a focus time while a game or film fills the screen.
+When I show my screen to others|Keeps your notices private while others can see your screen.
+## Power and battery
+Turn the screen off after|Turns the screen off when nobody has touched the PC for this long. Everything keeps running.
+Sleep after|Puts the PC to sleep when nobody has touched it for this long. Your work stays open.
+Closing the lid|What happens when you close the lid of a laptop.
+The power button|What happens when you press the button on the PC itself.
+## Storage
+Check every file can be read|Reads every file on the drive once and tells you if one is damaged.
+Empty the Recycle bin after|Erases deleted files for good when they have been in the bin for this long.
+Remove old downloads after|Deletes files in Downloads that nobody has opened for this long.
+Find large and unused files|Lists the files that take the most room, so you can decide what goes.
+Pictures, music and films|The drive on which new pictures, music and films are saved.
+Apps and games|The drive on which new apps and games are installed.
+## Windows and desktops
+Files|Puts the tabs of Files along the top of its window, or in a column at its left.
+Text Editor|Puts the tabs of the Text Editor along the top of its window, or in a column at its left.
+Settings|Puts the tabs of Settings along the top of its window, or in a column at its left.
+Suggest what goes beside it|After you snap a window to one half, offers your other windows for the other half.
+Show layouts on the maximise button|Rest on the maximise button to choose where the window goes.
+Keep a gap between windows|How much of the desktop shows between snapped windows.
+Alt and Tab shows|What you step through while you hold Alt and press Tab.
+Shake a window to hide the others|Drag a window quickly from side to side and all the others make way.
+Peek at the desktop from the corner|Rest in the corner of the screen to see the desktop behind your windows.
+The dock shows windows from|Whether the dock marks windows on this desktop only, or on all of them.
+A picture for each desktop|Gives every virtual desktop its own background, so you know where you are.
+Bring back my windows after a restart|Opens the same windows in the same places the next time you sign in.
+## Clipboard
+Forget it after|When the things you copied are forgotten.
+Never keep passwords|Leaves out whatever you copy from a password field.
+Clear it now|Forgets everything you have copied so far.
+## Remote control
+Ask me each time|Nobody can see or use this PC until you say yes, every time.
+Help a person|Lets you see and use someone else's PC after they allow it.
+## For developers
+Show file name endings|Shows the letters after the dot, such as .txt, in Files.
+Terminal look|The colours and the size of writing in the Terminal.
+## About
+Version|The version of NeOS that is running now.
+Kernel|The core of NeOS, which shares out memory, time and devices between programs.
+Built with|The programming language NeOS is written in.
+Drive|How your drive is sealed, so nobody can read it without your password.
+Architecture|The kind of processor this version of NeOS is made for.
+## Bluetooth
+Add a device|Looks for headphones, mice, keyboards and more nearby, and connects one.
+Let others see this computer|When other devices can find this PC to connect to it.
+Show battery of each device|Shows how full the battery of each connected device is.
+Pause when I take headphones off|Stops the music when you take your headphones off, and goes on when you put them back.
+## Printers and scanners
+Default printer|The printer that is used unless you choose another.
+Print on both sides|Uses both sides of the paper when the printer can.
+Paper|The size of paper used unless you choose another.
+What is printing now|Shows what is waiting to be printed, and lets you stop it.
+## Mouse
+Pointer speed|How far the pointer moves when you move the mouse.
+Speed up with fast movements|Moves the pointer further when you move the mouse quickly.
+Main button|The button you choose and open things with. Choose Right if you hold the mouse in your left hand.
+Double-click speed|How quickly two presses must follow each other to count as one double click.
+Scroll speed|How far a page moves with each turn of the wheel.
+Direction|Usual moves the view with the wheel. Natural moves the page with your fingers.
+Scroll the window under the pointer|Scrolls whatever the pointer is on, even when another window is in front.
+Middle button|What pressing the wheel does.
+Side buttons|What the buttons at the side of the mouse do.
+## Touchpad
+Touchpad|Turns the touchpad on or off.
+Turn off when a mouse is connected|Ignores the touchpad while you use a mouse.
+Sensitivity|How lightly you can touch it. Choose lower if your palm moves the pointer.
+Tap to click|A light tap counts as a press.
+Two fingers|What moving two fingers does.
+Three fingers|What moving three fingers does.
+Four fingers|What moving four fingers does.
+## Keyboard and shortcuts
+Wait before a key repeats|How long you hold a key before its letter repeats.
+How fast it repeats|How quickly a letter repeats while you hold its key.
+Keyboard light|When the light under the keys is on.
+The Super key opens|What a press of the Super key alone opens.
+Caps Lock|What the Caps Lock key does. It can be another key you use more.
+The assistant key|What the key for an assistant opens, on keyboards that have one.
+## Touch and pen
+Touch screen|Lets you use the screen with your fingers.
+The pen's button|What the button on the side of the pen does.
+Ignore my hand while I write|Lets your hand rest on the screen while the pen writes.
+Turn handwriting into text|Makes typed words of what you write with the pen.
+Pressure|How hard you press for a thick line.
+## Cameras
+Camera|The camera that apps use.
+Brightness and contrast|Changes how the picture of the camera looks, in every app.
+Blur what is behind me|Makes the room behind you hard to see in calls.
+Keep me in the middle|Follows you when you move, so you stay in the picture.
+## USB and drives
+Do this with a drive|What happens when you plug in a drive or a stick.
+Do this with a camera or phone|What happens when you plug in a camera or a phone.
+Read drives from Windows and Mac|Opens drives that were made on another kind of computer.
+## Game controllers
+Controllers found|The controllers that are connected now.
+Try the buttons|Shows which button you press, to see if they all work.
+Change what buttons do|Gives the buttons another job, for all games or one.
+Rumble|How strongly the controller shakes in games.
+Centre of the sticks|How far a stick must move before it counts. Raise it if things drift by themselves.
+Use a controller on the desktop|Moves the pointer with the stick and presses with a button.
+## Lights
+Match the colour of NeOS|Gives the lights of your devices the accent colour of the desktop.
+Brightness|How bright the lights are.
+Effect|Whether the lights stay still, breathe or move.
+Flash when an agent needs me|Blinks the lights when an agent waits for your answer.
+## Wi-Fi
+Wi-Fi|Turns Wi-Fi on or off.
+Networks near you|Shows the networks around you, to join one.
+Join a hidden network|Joins a network that does not show itself. You need its name.
+Connect by itself|Joins this network again whenever it is near.
+This network is|Public hides this PC from the others on the network. Home lets your own devices find it.
+Go easy on data|Puts off large downloads while you are on this network.
+## Network cable
+Address|The number of this PC on the network. Automatic is right nearly everywhere.
+Name servers (DNS)|Who turns names of websites into addresses. Automatic uses your router's choice.
+Keep name look-ups private|Hides from others on the network which websites you look up.
+Go easy on data|Puts off large downloads while you are on this connection.
+## VPN
+Add a VPN|Sets up a sealed connection through another place, such as your work.
+Connect by itself on public Wi-Fi|Turns the VPN on whenever you join a network that is not your own.
+Block the network if the VPN drops|Sends nothing at all until the VPN is back, so nothing leaks.
+Apps that go around it|Apps that use the normal connection while the VPN is on.
+## Share this connection
+Share my connection|Lets other devices go online through this PC.
+Name and password|What others look for, and what they type to join.
+Turn off when nobody uses it|Stops sharing by itself when the last device has left.
+## Airplane mode
+Airplane mode|Turns off everything that sends by radio, all at once.
+Wi-Fi|Keeps Wi-Fi on or off while airplane mode is on.
+Bluetooth|Keeps Bluetooth on or off while airplane mode is on.
+## Firewall
+Apps that may use the network|Shows every app that may go online, and lets you stop one.
+Tell me when an app asks|Asks you the first time an app wants to go online.
+Block everything coming in|Refuses every connection that starts somewhere else.
+## Data use
+Sending and receiving now|How much this PC sends and receives at this moment.
+Used by each app|Which app has used how much this month.
+Limit for the month|Warns you before you use more than this.
+## Proxy and details
+Use a proxy|Sends everything through another computer first. Some workplaces need this.
+Exceptions|Addresses that are reached directly, without the proxy.
+Everything about each adapter|Shows the addresses, speed and driver of each network device.
+## Colours and glass
+Light or dark|Pale windows, dark windows, or pale by day and dark at night. It changes every app at once.
+Corners|How round the corners of windows and buttons are.
+How clear the glass is|How much of the background shows through bars and windows.
+Spacing|How much room there is between things on the screen.
+Ready-made looks|Whole looks to choose from: colours, corners and background together.
+Save this look|Keeps the look you have now, so you can come back to it.
+## Background
+Change the picture|How often the background changes by itself.
+How fast the liquid moves|How lively the glass in the background flows.
+Stop it on battery|Keeps the background still on battery, which saves power.
+Screen saver after|Starts moving pictures when nobody has touched the PC for this long.
+## Dock and top bar
+Hide until I need it|Hides the dock until the pointer reaches the edge of the screen.
+Size|How large the icons in the dock are.
+Where it stands|The edge of the screen the dock is on.
+Group windows of an app|Shows one icon for an app, however many windows it has open.
+Marks for waiting messages|Puts a small mark on an app that has something new for you.
+Show the date|Shows the day beside the clock.
+Show battery percentage|Shows how full the battery is as a number.
+## App drawer and search
+Show most used apps|Puts the apps you open most at the top.
+Show recent files|Lists the files you worked on last.
+Show new apps first|Puts apps you just installed in front.
+Words inside files|Also finds files by what is written in them, not only by name.
+Folders left out|Folders that search never looks into.
+## Panels and widgets
+Panels open on the|The side of the screen on which VEGA, Quick settings and the others open.
+Panel width|How wide the panels at the side are.
+Widgets on the desktop|Shows small live cards on the desktop, such as the weather or the calendar.
+## Lock screen
+Background|The picture behind the lock screen.
+Show the weather|Shows the weather before you sign in.
+Show the next event|Shows what is next in your calendar. Anyone near the screen can read it.
+Show music that is playing|Lets you pause or skip music without signing in.
+Show the crew|Shows what your agents are doing while the PC is locked.
+Clock style|How the clock on the lock screen looks.
+## Motion
+Speed|How quickly windows and panels move.
+Icons that move|Lets some icons move when something happens, such as the bin filling.
+Start-up animation|Plays the short film when the PC starts.
+## Fonts
+Font of the interface|The letters used in menus, buttons and windows.
+Font of the Terminal|The letters used in the Terminal and for code. They are all equally wide.
+## Sounds
+NeOS sounds|How loud the system's own small sounds are.
+Sound set|Which set of small sounds NeOS uses.
+Start-up chime|Plays a sound when the PC starts.
+Clicks while typing|Makes a soft click with every key.
+## VEGA
+Name it answers to|The word that wakes VEGA when you speak.
+How it talks|How long and how formal VEGA's answers are.
+Suggest things by itself|Lets VEGA offer help without being asked.
+Delete all chats|Erases every conversation you had with VEGA.
+Talk to VEGA|Lets you speak to VEGA as well as type.
+Voice|The voice VEGA speaks with.
+Read answers aloud|Speaks each answer as well as showing it.
+## Agents
+At most this many at once|How many agents may work at the same time. More of them make the PC slower.
+Work while I am away|Lets agents go on with their work while the PC is locked.
+## What agents may do
+Change files, apps or settings|An agent shows you what it wants to change and waits for your yes.
+Touch passwords, consent or recovery|No agent can do this, whatever it is told.
+Rights in force now|What you have allowed an agent to do without asking, and until when.
+Longest time for a right|After this long a right ends by itself.
+Take a right back after one undo|If you undo what an agent did, it has to ask again.
+## Circuits
+Delete this record|Erases the list of what your agents did.
+Make my own|Lets you put agents together for a job of your own.
+Run one on a schedule|Starts a circuit by itself at the times you choose.
+Show the swarm full screen|Shows all agents at work across the whole screen.
+## Models on this computer
+Get another model|Shows other AI models that can run on this PC.
+Run it on|Whether the processor or the graphics card does the thinking.
+Most memory it may use|How much of the PC's memory a model may take.
+Let it go when idle|Gives the memory back when nobody has asked anything for this long.
+Keep the longest answers under|Stops an answer that takes longer than this.
+Pictures made by AI|Lets a model on this PC make pictures.
+## Online AI
+Spend at most each month|Stops asking the online service when this much has been spent.
+Never send these|Kinds of things that never leave this PC, even when you say yes to a message.
+## Memory (Engram)
+Use my memories in answers|Lets VEGA use what it remembers about you.
+Learn from documents I choose|Folders VEGA may read to know more about your work.
+Forget everything|Erases all that VEGA remembers about you.
+Take my memory to another device|Saves VEGA's memory in a sealed file you can move.
+## Edit Anywhere
+SpotPrompt key|The keys that open a small field for VEGA, right where you are working.
+Show what is under the hood|Shows how a window is built, so you can change its parts.
+## Reflex Engine
+What it forecasts now|Shows what the small model in the kernel expects this PC to do next.
+What it may touch|What the Reflex Engine may change by itself. Now it only watches.
+## Brain signals (P/Neuro)
+Headset|The headset that signals come from.
+Practise with made-up signals|Lets you try it all without a headset.
+Use it for|What signals may do. Nothing, until you choose.
+Stop when the headset slips|Stops listening as soon as the signals are not clear.
+Keep raw signals|Saves the signals themselves on this PC. They are never sent anywhere.
+## My devices
+Paired devices|Your other devices that belong to this hive, and how to remove one.
+Find a lost device|Shows where a device of yours was last seen.
+Lock it from here|Locks another device of yours at once.
+## Shared files
+Share files and settings|Keeps one folder and your settings the same on all your devices.
+Share more folders|Chooses other folders to keep the same everywhere.
+Files larger than 2 MB|Shares large files too. It takes longer.
+Pause on battery or slow networks|Waits with sharing until you are plugged in or on a fast network.
+## Shared settings
+Look, contrast and motion|Uses the same colours and movement on all your devices.
+Notices, lock time and 24-hour clock|Uses the same choices for these on all your devices.
+Passwords and passkeys|Lets your other devices fill in your passwords too.
+Memories|Lets VEGA remember the same things on every device.
+Apps I installed|Installs the same apps on your other devices.
+Brightness, sound and screen size|These belong to each device, so they always stay here.
+## Send to a device
+Send a line of text|Sends words or a link to another device of yours.
+Receive files|Who may send files to this PC.
+Save them in|The folder where files you receive are put.
+Show them to VEGA|Lets VEGA read a file you received, so you can ask about it.
+## Work together
+Other devices may ask the agents here|Lets your other devices give work to the agents on this PC.
+This computer's role|Whether this PC gives work out, takes it on, or both.
+Lend my processor and graphics card|Lets your other devices use the power of this PC when it is idle.
+Only while plugged in|Lends nothing while this PC runs on battery.
+Use the strongest device for answers|Lets your fastest device do the thinking for VEGA.
+## Phone
+Connect a phone|Pairs your phone with this PC.
+Show its notices|Shows the notices of your phone here too.
+Photos and files|Opens the pictures and files of your phone in Files.
+Calls and messages|Lets you answer calls and messages from this PC.
+Use its connection when there is no Wi-Fi|Goes online through your phone when nothing else works.
+## Installed apps
+Apps that came with NeOS|Shows every app that is part of NeOS.
+Remove an app|Takes an app you installed off this PC.
+Move an app to another drive|Makes room here by moving an app.
+Clear what an app has saved|Starts an app afresh, as if it was just installed.
+## Getting apps
+Allow apps from|Whose apps may be installed on this PC.
+Install from a file|Installs an app you have as a file.
+Update apps by themselves|Keeps your apps up to date without asking.
+Only when the network is free of charge|Waits with updates while you pay for data.
+## Default apps
+Web pages|The app that opens web pages and links.
+Mail|The app that opens when you press a mail address.
+Pictures|The app that opens pictures.
+Music|The app that opens songs.
+Films|The app that opens films.
+PDF|The app that opens PDF files.
+Text|The app that opens text files.
+Every other kind|Chooses the app for any other kind of file.
+## Start-up apps
+Open again what was open|Opens the apps you had open when you last signed out.
+Apps that start by themselves|Shows what starts when you sign in, and lets you stop it.
+Tell me when an app adds itself|Warns you when an app wants to start at sign-in.
+## Browser
+Start page|The page you see when the browser opens.
+Search with|The search service used when you type words in the address bar.
+Block trackers|Stops websites from following you to other websites.
+Delete history when I close it|Forgets which pages you saw as soon as you close the browser.
+Save downloads in|The folder where files from the web are put.
+Sites that may use camera and microphone|Websites you allowed to see or hear you.
+## Windows programs
+Let them use the network|Lets Windows programs go online. Without it they are sealed off.
+Restart into Windows|Restarts this PC in Windows, if it is on another drive.
+## Linux programs
+Linux|Lets you run Linux programs in a sealed box.
+Memory it may use|How much of the PC's memory Linux may take.
+Its drive|How much room Linux gets for its own files.
+Let it use the network|Lets Linux programs go online. Without it they are sealed off.
+Open Linux windows on the desktop|Shows Linux programs in windows beside your other apps.
+## My library
+Films and shows|The folder where your films and shows are.
+Music|The folder where your songs are.
+Look for new files|When the library looks for films and songs you added.
+Get them from|The service that posters and descriptions come from.
+Language of details|The language of titles and descriptions.
+Fix a wrong match|Corrects a film that was taken for another one.
+## Connected services
+Ratings|The services whose ratings are shown with a film.
+Keep track of what I watch|A service that remembers what you have seen, if you want one.
+Sign in with a code|Connects a service with a code you type on your phone.
+## Watching
+Opens in|Whether a film starts in a window or fills the screen.
+Play the next episode|Goes on with the next episode by itself.
+Skip intros|Jumps over the opening of each episode.
+Remember where I stopped|Goes on where you left off, days later too.
+Subtitles|Shows what is said as text under the film.
+Language|The language of the subtitles.
+Size and look|How large the subtitles are and how they stand out.
+## Listening
+Play without gaps|Lets one song run into the next, as on the album.
+Same loudness for every song|Evens songs out, so none is suddenly loud.
+Equaliser|Makes low or high sounds stronger, to suit your speakers.
+Quiet screen after|Dims the screen to just the cover when you only listen.
+Show lyrics|Shows the words of the song as it plays.
+## Watch history
+Keep a history|Remembers what you watched and played, on this PC only.
+Bring in an old history|Reads the list of what you saw from another service.
+Use it for suggestions|Suggests films and songs like those you enjoyed.
+Delete it|Erases the list of everything you watched and played.
+## NeoGames
+Open it with the controller's middle button|Opens the full-screen games page from anywhere.
+Sounds and music in the menus|Plays sounds while you choose a game.
+Folders with games|Where NeoGames looks for games.
+## Speed
+Agents pause|Lets agents wait while you play, so the game gets all the power.
+Hold notices back|Shows no notices until you stop playing.
+Most pictures each second|Keeps the game from drawing more than this, which saves power and heat.
+Draw smaller, show sharper|Draws the game smaller and sharpens it, which makes it faster.
+## Captures
+Record the last 30 seconds|Always keeps the last half minute, so you can save it after something good.
+Quality|How sharp and smooth recordings are. Better ones take more room.
+Record my voice|Records your microphone together with the game.
+Save in|The folder where recordings are put.
+## Quick menu
+Show pictures each second|Shows in the corner how smoothly a game runs.
+Show temperature|Shows how warm the PC gets while you play.
+Music controls|Lets you pause or skip music without leaving the game.
+Ask VEGA for a hint|Asks VEGA for help when you are stuck in a game.
+## Windows games
+Run Windows games|Lets you play games made for Windows.
+Card used|The graphics card that games run on.
+Settings for one game|Changes these for a single game.
+## Saves
+Share saves with my devices|Lets you go on with a game on another device.
+Keep earlier saves|How many older saves you can go back to.
+## You
+Name|The name you sign in with and that others see.
+Picture|The picture on the sign-in screen and in the top bar.
+Things VEGA should call you|The name VEGA uses when it talks to you.
+## Signing in
+Ask for it after sleep|When your password is needed after the PC wakes up.
+PIN|A short number that works on this PC only.
+Fingerprint|Signs you in with a finger.
+Face|Signs you in when you look at the camera.
+Security key|Signs you in with a small key you plug in.
+Lock when my phone is away|Locks the PC when you walk away with your phone.
+## Other people
+Add a person|Gives someone else their own files and settings on this PC.
+Time each day|How long a child may use this PC each day.
+Apps and sites|Chooses what a child may open.
+Ask me before installing|A child needs your yes for each new app.
+## Passwords and passkeys
+Save and fill in passwords|Remembers your passwords, sealed on this PC, and types them for you.
+Use passkeys|Signs in to websites without a password.
+Bring in passwords|Reads your saved passwords from another browser or app.
+## Mail and online accounts
+Add an account|Signs in to a mail or calendar account.
+Show its calendar|Shows the events of this account in Calendar.
+Show its contacts|Shows the people of this account in Contacts.
+Work or school|Connects the account you have from work or school.
+## Date and time
+Set the date and time|Changes the clock of this PC.
+Time zone|The part of the world whose time is shown.
+Show seconds|Shows the seconds in the clock of the top bar.
+## Language
+Language of NeOS|The language of menus, buttons and messages.
+Add a language|Adds another language for NeOS and its apps.
+Language of each app|Lets one app use another language than the rest.
+Translate web pages|Offers to translate pages in a language you do not read.
+## Region
+Country|Sets dates, numbers and money the way your country writes them.
+First day of the week|The day on which a week starts in the calendar.
+Date|How dates are written.
+Numbers|How large numbers and decimals are written.
+Measures|Metres and Celsius, or feet and Fahrenheit.
+Money|The money that amounts are shown in.
+## Typing
+Layout|Which letter each key gives.
+Add a layout|Adds the keys of another language or country.
+Switch layouts with|The keys that go to your next layout.
+Check spelling|Marks words that are spelled wrong.
+Suggest words|Offers words while you type, so you type less.
+Emoji and symbols|The keys that open the list of emoji and symbols.
+Clipboard history|The keys that open what you copied lately, to paste it again. Passwords are never in it.
+Keyboard on the screen|Shows a keyboard you can press with the mouse or a finger.
+## Speech
+Type by speaking|Writes down what you say, in any app.
+Language|The language you speak.
+## Text and size
+Text size|How large writing is in every app.
+Bold text|Makes writing thicker and easier to read.
+Pointer size|How large the pointer is.
+Pointer colour|The colour of the pointer, so you find it easily.
+Thicker text cursor|Makes the line that shows where you type easier to see.
+## Contrast and colour
+Less see-through glass|Makes bars and windows solid, so writing is easier to read.
+Turn all colours around|Shows light as dark and dark as light.
+## Magnifier
+Magnifier|Makes part of the screen larger, following the pointer.
+How large|How many times larger things look under the magnifier.
+Shows|Whether the whole screen, a round glass or a strip is made larger.
+Follow|What the magnifier moves along with.
+## Screen reader
+Screen reader|Reads aloud what is on the screen.
+Voice|The voice that reads.
+Speed|How quickly it reads.
+How much it says|Whether it reads only the words or also explains each control.
+Braille display|Connects a device that shows the words in Braille.
+Start it before sign-in|Reads the sign-in screen aloud too.
+## Hearing
+Captions for any sound|Shows what is said as text, whichever app it comes from.
+Look of captions|How large captions are and how they stand out.
+Same sound in both ears|Plays everything in both ears, so nothing is missed with one.
+Flash the screen for notices|Blinks the screen when a notice arrives.
+Hearing aids|Connects hearing aids, so sound goes straight to them.
+## Keyboard and mouse help
+Ignore short presses|A key counts only when it is held a moment. Helps when hands shake.
+Sound for Caps Lock|Makes a sound when Caps Lock goes on or off.
+Move the pointer with the number keys|Moves the pointer without a mouse.
+Click by waiting|Presses for you when the pointer rests on something.
+Control by voice|Lets you open, press and write things by speaking.
+Control with the eyes|Moves the pointer to where you look.
+Use a switch|Lets you use everything with a single button.
+## Calm and focus
+Line guide for reading|Marks the line you are reading and dims the rest.
+Warn before flashing films|Tells you before a film with quick flashes starts.
+## Protection
+Signed updates only|NeOS installs an update only when it is proven to be the real one. This cannot be turned off.
+Check a program before it runs|Looks at a program from outside before it may start.
+Look for harmful programs|How often NeOS looks through your files for harmful programs.
+Files held back|Files that looked harmful and were put aside.
+## Wrong passwords and erasing
+Attempts before erasing|How many wrong passwords in a row erase the drive, if you turned that on.
+## What apps may use
+Location|Apps that may know where you are.
+Camera|Apps that may use the camera.
+Microphone|Apps that may listen through the microphone.
+Screen pictures|Apps that may take pictures of the screen.
+Documents, pictures and downloads|Apps that may open your own files.
+Contacts and calendar|Apps that may read who you know and what you plan.
+Network|Apps that may go online.
+Notices|Apps that may send you notices.
+Running in the background|Apps that may keep working when their window is closed.
+Used in the last week|Shows which app used what, and when.
+## What leaves this computer
+Location of this computer|Tells apps and websites you allow where this PC is.
+## What NeOS keeps
+Recent files and searches|Remembers what you opened and looked for, on this PC only.
+Memories|What VEGA remembers about you. You can read and delete it.
+Delete all of it|Erases everything NeOS remembers about how you use this PC.
+## Find this computer
+Find this computer|Lets you find this PC when it is lost.
+Say where it is to|Who may see where this PC is.
+A message on the lock screen|Words for whoever finds this PC, such as a phone number.
+## NeOS updates
+Install an update from a drive|Installs a new version of NeOS from a file on a stick.
+Check over the internet|Looks for a newer version of NeOS.
+Install by themselves|Whether updates are installed without asking you.
+Do not restart between|The hours when NeOS never restarts for an update.
+Pause updates|Installs nothing new for a while.
+Get updates from my other devices|Copies an update from another device of yours, which saves data.
+Which versions|Finished is the safest. Early and Test bring new things sooner, with more faults.
+Drivers and models too|Also updates drivers and AI models.
+## Update history
+Versions installed|Which versions of NeOS this PC has had, and when.
+Go back to the version before|Brings back the last version if the new one gives trouble.
+What is new|What the latest version changed.
+## Backup
+How often|How often a backup is made by itself.
+Move in from an old computer|Brings your files and settings over from another PC.
+## Snapshots
+Put it back|Brings the system back to the way it was at the snapshot.
+Take one before each update|Keeps a way back if an update goes wrong.
+Keep|How many snapshots are kept before the oldest goes.
+Settings as well|Puts your settings in the snapshot too.
+## Repair
+Repair from the disc, keep my files|Puts NeOS itself back in order and leaves your files alone.

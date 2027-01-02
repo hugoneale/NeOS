@@ -9,6 +9,8 @@ trace.p
 tss.p
 idt.p
 pic.p
+boot/clock.p
+pmt.p
 apic.p
 build/smpgen.p
 smp.p
@@ -103,6 +105,7 @@ tlstest.p
 nettest.p
 netcli.p
 ktest8.p
+ktest13.p
 mod.p
 ktest9.p
 sndcli.p

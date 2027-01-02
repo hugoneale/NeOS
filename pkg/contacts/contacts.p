@@ -116,7 +116,7 @@ fn ctc_take i:i64 k:i64 p:i64 e:i64
       end
       if n < cap
         if c >= 32
-          if c <= 126
+          if c != 127
             d[at + n] = c
             n += 1
           end
@@ -922,7 +922,7 @@ fn ctc_side win:i64 x:i64 y:i64 h:i64
   if n == 0
     k = AT_CTC_NOMATCH
     if ctc_g(0) == 0
-      k = AT_CTC_NEW
+      k = AT_CTC_EMPTY
     end
     dk(F_SMALL, x + 20, ly + 10, k, mut)
   end

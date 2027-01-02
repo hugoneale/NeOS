@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The names and tables the page engine is built with: apps/webgen.p from the lists below, apps/web.css (how a page looks before it
-says anything itself), apps/webstart.html (the browser's first page), Python's list of HTML's named characters and Unicode's own tables. P-Type has no text in its sources, so a name
+says anything itself), Python's list of HTML's named characters and Unicode's own tables. P-Type has no text in its sources, so a name
 is known by a number worked out from its letters (FNV-1a, 64 bits, capitals as small letters), here and in apps/webdom.p alike.
 usage: tools/genweb.py > apps/webgen.p     (tests/test_web.py refuses a file that no longer fits this script)"""
 import html.entities, os, re, sys, unicodedata
@@ -151,10 +151,6 @@ css = re.sub(r'/\*.*?\*/', '', open(os.path.join(ROOT, 'apps/web.css')).read(), 
 css = re.sub(r'\s+', ' ', css).strip().encode()
 css += b' ' * (-len(css) % 8)
 fills.append(('WUA', 'u64', [int.from_bytes(css[i:i + 8], 'little') for i in range(0, len(css), 8)]))
-start = open(os.path.join(ROOT, 'apps/webstart.html'), 'rb').read()
-out.append('const WSTART_N %d' % len(start))
-start += b' ' * (-len(start) % 8)
-fills.append(('WSTART', 'u64', [int.from_bytes(start[i:i + 8], 'little') for i in range(0, len(start), 8)]))
 # what stands on a field the page gave no words
 words = b'SubmitResetChoose fileNo file chosen'
 words += b' ' * (-len(words) % 8)
@@ -164,21 +160,6 @@ find = b'https://html.duckduckgo.com/html/?q='
 out.append('const WFIND_N %d' % len(find))
 find += b' ' * (-len(find) % 8)
 fills.append(('WFIND', 'u64', [int.from_bytes(find[i:i + 8], 'little') for i in range(0, len(find), 8)]))
-# the pieces of the page with the bookmarks and the history (apps/webshelf.p puts the lines between them)
-OWN = [('HEAD', '<!doctype html><title>Bookmarks and history</title><style>body{margin:24px 28px}h1{font-size:26px;margin:0 0 6px}h2{font-size:20px;margin:26px 0 6px}p{margin:8px 0}'
-                '.a{color:#5b6472}a.x{color:#8a8f98}</style><h1>Bookmarks</h1>'),
-       ('A', '<p><a href="'), ('B', '">'), ('C', '</a> <span class=a>'), ('D', '</span> <a class=x href="x:'), ('COLON', ':'), ('E', '">remove</a></p>'),
-       ('NONE', '<p class=a>Nothing here yet.</p>'), ('HIST', '<h2>History</h2><p><a class=x href="x:1:c">Clear the history</a></p>'), ('END', '</body></html>'),
-       ('SITES', '<h2>Sites that know you</h2>'), ('SITE', '<p><span>'),
-       ('SON', '<p class=a>These sites left something here to know you again, most of them so that you stay signed in. It is kept on the sealed drive when the Browser is closed.</p><p><a class=x href="x:2:0">Forget all of them</a> &nbsp; <a class=x href="x:3:0">Forget them each time the Browser is closed</a></p>'),
-       ('SOFF', '<p class=a>These sites left something here to know you again. It is forgotten when the Browser is closed.</p><p><a class=x href="x:2:0">Forget all of them</a> &nbsp; <a class=x href="x:3:0">Keep it, so that you stay signed in</a></p>'),
-       ('MARKS', '<h2>Bookmarks</h2>'), ('AMP', '&amp;'), ('LT', '&lt;'), ('GT', '&gt;'), ('QUOT', '&quot;')]
-own, at = b'', [0]
-for i, (n, t) in enumerate(OWN):
-    out.append('const OW_%s %d' % (n, i)); own += t.encode(); at.append(len(own))
-own += b' ' * (-len(own) % 8)
-fills.append(('WOWN', 'u64', [int.from_bytes(own[i:i + 8], 'little') for i in range(0, len(own), 8)]))
-fills.append(('WOWX', 'u64', at))
 out.append('const WENT_N %d' % len(ents))
 out.append('const WCMS_N %d' % len(sparse))
 out.append('const WCOL_N %d' % len(cols))

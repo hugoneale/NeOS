@@ -91,7 +91,10 @@ fn due_add kind:i64 b:buf p:i64 e:i64
   end
   n = g.u64[0]
   at = n * DUE_SLOT
-  m = imin(imax(e - p, 0), 80)
+  m = imax(e - p, 0)
+  if m > 80
+    m = u8_whole(b, e, p, p + 80) - p
+  end
   q[at] = kind
   q[at + 1] = m
   q[at + 2] = 0
@@ -100,11 +103,11 @@ fn due_add kind:i64 b:buf p:i64 e:i64
   end
   for i 0 m
     c = b[p + i]
-    ; nothing but plain letters reaches the bell
+    ; nothing but letters reaches the bell
     if c < 32
       c = 32
     end
-    if c > 126
+    if c == 127
       c = 63
     end
     q[at + 8 + i] = c
@@ -465,7 +468,8 @@ fn due_tick
   if g.u64[5] != 0
     if g.u64[7] == 0
       done = 0
-      if t >= g.u64[5]
+      ; the real clock, as the Clock itself counts: the desktop's rounds are fewer on a slow machine and more on a fast one
+      if tick_real() >= g.u64[5]
         done = 1
       end
       if today * 1440 + now > g.u64[6]

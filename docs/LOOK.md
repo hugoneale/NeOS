@@ -24,7 +24,7 @@ round the whole circle of hues; a press on the strip is the token `accent`, the 
 Each colour of the Soda palette is turned in OKLCH by as much as the accent stands from the theme's own (`lc_tint`), so it keeps its
 lightness; writing is then moved until it has 4.5 to 1 on its card again (`lc_ink`), and an accent from the strip is made dark enough
 for white writing. The wallpaper is turned as it stands in the frame, by one matrix around grey (`lc_grade`). Under the theme's own
-accent nothing is turned and every colour is exactly what it was. Purpose colours (green for done, amber for a warning) and the
+accent nothing is turned and every colour is exactly what it was; in the dark the same matrix takes most of the colour out of the wallpaper. Purpose colours (green for done, amber for a warning) and the
 colours of app tiles do not turn: they mean something.
 
 **Light and dark.** Soda Fluid has both now: in dark mode the same room stands in the dark and the soda glows in the glass, on the
@@ -105,6 +105,27 @@ yet, so the words are typed.
 A look that was not grown (the default, or one by name) is first read back into numbers from its accent and card, so "calmer" has
 somewhere to start. A sentence is taken as a wish for a look when it has a word such as "make", "theme" or "look" and at least one
 word of the list, or when it has nothing but words of the list ("darker please"). A question without such a word is left alone.
+
+## One part at a time: "Change this"
+
+Every menu of the right button ends with **Change this** (`shell/change.p`). It opens a panel that names the part that was pointed at, puts
+a line round it and takes a wish in words. The change is on the real desktop at once, for 20 seconds, and goes back by itself; **Keep it**
+or **Undo** ends the trial. While it runs the desktop can be used, to see how the change feels, and typing starts the 20 seconds again. The
+panel can be switched from "Only this" to "Everything". It uses the words of `apps/lookwords.txt`: no language model, and nothing is sent.
+
+| Pointed at | What changes | Its own numbers |
+|---|---|---|
+| The desktop | the picture behind the windows | `scene`, `scene_a` to `scene_c`, `glow`, `seed`, `energy` |
+| The top bar | its colour | `bar_top` |
+| The dock | its colour, the size of its icons, whether the search line shows | `bar_dock`, `dock_size`, `dock_search` |
+| A window, a menu, Start | cards, text, buttons, corners, glass, bigger text. All windows share one look | the card's numbers, `accent`, `text_big` |
+
+`bw_go` (`apps/bywords.p`) reads the part's numbers back from what is on the screen, so "darker" and "bluer" start there, moves them by the
+words, grows the colours, and puts every number that is not the part's own back. The writing on a bar is pale or dark, whichever has 4.5 to 1
+on it. `own` says which parts were changed by themselves, and `room` holds the colour the background and the bars go on following when windows
+get an accent of their own. Light and dark are one switch for the whole desktop, so a window made dark takes the rest along, and the panel
+says so. A wish for the whole look takes the place of all of it. Words can name the part too: `look make the dock green` in a terminal
+changes only the dock. A dock of another height leaves another room to the windows (`taskband`). Test: `tests/test_change.py`.
 
 To teach it a word, add a line to `apps/lookwords.txt`: `word | token=value token+value token-value`.
 

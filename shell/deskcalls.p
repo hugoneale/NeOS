@@ -144,6 +144,57 @@ fn ud_box_name pid:i64 o:buf -> i64
   ret vfs_name(i, o)
 endfn
 
+; a stranger's program started with arguments (the Terminal's run): they are kept for the one window that opens for it, and only that
+; window's process is told them. 0: the window, the file + 1, how many letters; the letters from byte 64
+static UBA 320
+fn box_start i:i64 s:buf -> i64
+  n = len(s)
+  if n > 240
+    ret 0
+  end
+  t = static UBA
+  t.u64[0] = 0
+  app_open_file(A_BOX, i)
+  w = gget(G_FOCUS)
+  if wget(w, W_APP) != A_BOX
+    ret 0
+  end
+  for k 0 n
+    t[64 + k] = s[k]
+  end
+  t.u64[1] = i + 1
+  t.u64[2] = n
+  t.u64[0] = w
+  ret 1
+endfn
+
+fn ud_box_args pid:i64 o:buf -> i64
+  t = static UBA
+  i = ud_box_file(pid)
+  if i == 0
+    ret 0
+  end
+  w = uw_of(pid)
+  if w == 0
+    ret 0
+  end
+  if t.u64[0] != w
+    ret 0
+  end
+  if t.u64[1] != i + 1
+    ret 0
+  end
+  t.u64[0] = 0
+  n = t.u64[2]
+  if len(o) < n
+    ret 0
+  end
+  for k 0 n
+    o[k] = t[64 + k]
+  end
+  ret n
+endfn
+
 ; a program in a box has ended: X, how (WBW_, a digit) and its exit status on the debug console, for the tests
 fn ud_box_done why:i64 st:i64 !hw
   outb 0xe9 88
@@ -226,18 +277,22 @@ fn ud_env pid:i64 b:buf -> i64
   end
   b.u64[0] = w
   if w != 0
-    b.u64[1] = wget(w, W_W)
+    ; tabs at the side: its window begins right of them (shell/tabside.p)
+    side = ts_side(w)
+    b.u64[1] = wget(w, W_W) - side
     b.u64[2] = wget(w, W_H)
     if gget(G_FOCUS) == w
       b.u64[3] = 1
     end
-    b.u64[9] = wget(w, W_X)
+    b.u64[9] = wget(w, W_X) + side
     b.u64[10] = wget(w, W_Y)
     b.u64[145] = wm_docked(w)
     b.u64[146] = wget(w, W_APP)
     ; where the pointer is in its window, + 1, while nothing lies over it
     if wm_hit(gget(G_MX), gget(G_MY)) >> 8 == w
-      b.u64[147] = ((gget(G_MX) - wget(w, W_X)) << 32) + gget(G_MY) - wget(w, W_Y) + 1
+      if gget(G_MX) - wget(w, W_X) >= side
+        b.u64[147] = ((gget(G_MX) - wget(w, W_X) - side) << 32) + gget(G_MY) - wget(w, W_Y) + 1
+      end
     end
     f = ua_get(w, UA_FILE)
     if f != 0
@@ -322,7 +377,6 @@ fn ud_vn_part pid:i64 from:i64 o:buf -> i64
 endfn
 
 ; ---------------------------------------------------------------- the clipboard every text field shares (apps/sdk.p)
-static UDCC 8
 fn ud_clip_set off:i64 s:buf -> i64
   n = len(s)
   if off < 0
@@ -965,6 +1019,16 @@ endfn
 ; every round of the desktop (shell/usrwin.p): what games have finished is shown, and the one in front gets the controllers. The
 ; middle button of any of them brings the desktop back
 fn ud_games !hw
+  ; the controllers move about in a mode as the arrow keys do (shell/modegame.p)
+  st = 0
+  np = 0
+  for i 0 4
+    if pad_get(i, 0) != 0
+      np += 1
+      st = st | mgh_cross(pad_get(i, 1))
+    end
+  end
+  mds_pads(st, np)
   fw = gf_win()
   if fw != 0
     for i 0 4
@@ -1196,6 +1260,49 @@ endfn
 ; page a form stands on, which makes the request a POST, 3 more of that form's fields, 4 the method a script of the page wants, 5 one
 ; line "name: value" of the script's, 6 more of what it sends. Every byte of 1 to 5 is visible ASCII (in a line of cookies and of a
 ; script also a space), so nothing in it can start a line of its own in the request; 6 is behind the lines, and its length is one of them
+; a program has taken what is in a tab. What it drew up to now was without that: only its next picture is shown
+fn ud_ts_took w:i64 t:i64
+  if ts_waits(w) != 0
+    ua_set(w, UA_VER, uv_get(ua_get(w, UA_PID), UV_LVER))
+  end
+  ts_took(w, t)
+endfn
+
+; another window of the program in window w, when the person is at that one: nothing in the background opens windows
+fn ud_win_more w:i64
+  if gget(G_FOCUS) == w
+    k = wm_open(wget(w, W_APP))
+  end
+endfn
+
+; two windows of the Browser are two programs, and there is one way out. 1 while another one still has to fetch its answer, or is just now
+; putting its request together: then this one asks again in a moment. A third of a second is enough for the first, a tenth for the second
+static WQH 16
+fn ud_web_held pid:i64 -> i64
+  q = static WPQ
+  x = static WPX
+  h = static WQH
+  now = tick_real()
+  if x.u64[0] != pid
+    if h.u64[1] != 0
+      if now - h.u64[1] < 3
+        ret 1
+      end
+    end
+  end
+  if q.u64[0] >= 10
+    if q.u64[1] != pid
+      if h.u64[0] == 0
+        h.u64[0] = now | 1
+      end
+      if now - h.u64[0] < 10
+        ret 1
+      end
+    end
+  end
+  ret 0
+endfn
+
 fn ud_web_add pid:i64 k:i64 s:buf -> i64
   q = static WPQ
   u = q.u64[0]
@@ -1207,6 +1314,11 @@ fn ud_web_add pid:i64 k:i64 s:buf -> i64
   end
   x = static WPX
   if k == 0
+    if ud_web_held(pid) != 0
+      ret 0
+    end
+    h = static WQH
+    h.u64[1] = tick_real() | 1
     x.u64[0] = pid
     for i 1 7
       x.u64[i] = 0
@@ -1475,6 +1587,9 @@ fn ud_web_ask pid:i64 s:buf -> i64
     end
     q[512 + i] = c
   end
+  h = static WQH
+  h.u64[0] = 0
+  h.u64[1] = 0
   q.u64[1] = pid
   q.u64[2] = n
   q.u64[3] = 0
@@ -1498,6 +1613,10 @@ fn ud_web_size pid:i64 -> i64
     ret 0
   end
   if q.u64[0] < 10
+    ; still on its way: how much has come so far
+    if q.u64[0] == 2
+      ret https_info(3)
+    end
     ret 0
   end
   ret q.u64[4]
@@ -1973,6 +2092,20 @@ fn ud_fop_batch pid:i64 win:i64 kind:i64 n:i64 dir:i64 -> i64
     end
   end
   ret fop_batch(win, kind, n, dir)
+endfn
+
+; the same for a job that sorts them into folders
+fn ud_fop_sort pid:i64 win:i64 n:i64 ng:i64 dir:i64 -> i64
+  q = static FOQ
+  if ud_ino(pid, dir) == 0
+    ret 0
+  end
+  for i 0 n
+    if ud_ino(pid, q.u16[i] & 8191) == 0
+      ret 0
+    end
+  end
+  ret fop_sort(win, n, ng, dir)
 endfn
 
 ; the list of the program in window w for the menu of the right button. Its entries may only be keys and controls of its own window, or a

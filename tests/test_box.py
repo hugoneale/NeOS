@@ -12,7 +12,7 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 OS = 'build/box-os.bin'
 if '--built' not in sys.argv:
     full = '+Programs/fill_%s:%d:190' % (hashlib.sha256(open('tests/win/fill.exe', 'rb').read()).hexdigest()[:8], 7680 << 10)
-    env = dict(os.environ, NEOS_SEED=' '.join(['tests/win/%s.exe' % n for n in ('text', 'wild', 'spin', 'files', 'fill', 'net', 'threads')] + [full]))
+    env = dict(os.environ, NEOS_SEED=' '.join(['tests/win/%s.exe' % n for n in ('text', 'wild', 'spin', 'files', 'fill', 'net', 'threads', 'typed', 'asks')] + [full]))
     subprocess.run(['tools/build-os.sh'], check=True, stdout=subprocess.DEVNULL, env=env)
     os.replace('build/neos-os.bin', OS)
 DISK = 'build/box-test.img'
@@ -97,6 +97,27 @@ try:
     app('threads.exe', 8); t = time.time(); click(*RUN)
     check(ended(0, 9, 150), 'threads: locks, events, sums with a point, sorting in three threads at once, a fine clock'); print('it took %d s' % (time.time() - t)); time.sleep(2); shot('box-14')
     click(*SHUT, 3)
+    app('asks.exe', 8); n = boxes(); click(*RUN, 1); t = time.time(); had = 0
+    while time.time() - t < 60 and (boxes() == n or wrote(shot('box-18')) > 40): time.sleep(1)      # its window is open, and its page empty
+    for k in ('q', 'up', 'ret'):                                   # each key once the program has asked for it: it calculates for a while first
+        t = time.time()
+        while time.time() - t < 90:
+            now = wrote(shot('box-18'))
+            if now > had + 40: break
+            time.sleep(1)
+        had = now; time.sleep(1); q.press(k, settle=1)
+    check(ended(0, 8), 'mathematics, the environment, one key at a time and "press any key" are as on Windows'); time.sleep(2); shot('box-19')
+    click(*SHUT, 3)
+    app('terminal', 6); q.typ('run typed.exe one "two words" a\\"b c:\\d\\'); q.press('ret', settle=12); a = shot('box-15')
+    check(q.count('X') == seen, 'started from the Terminal with arguments, a program that asks something waits for the person')
+    for line in ('6 7.4', 'Ada Lovelace', 'x', 'raw', 'wide'):
+        q.typ(line)
+        if line == '6 7.4': q.press('backspace'); q.typ('5')
+        time.sleep(1); shot('box-16') if line[0] == 'A' else None
+        q.press('ret', settle=1.5)
+    q.key('ctrl', 'z')
+    check(ended(0, 6), 'what is typed reaches it: numbers, a line, letters, and the end; and numbers with a point are read to the last bit'); time.sleep(2); shot('box-17')
+    click(SHUT[0] + 34, SHUT[1] + 34, 3); click(*SHUT, 3)      # it opened beside the Terminal, which closes after it
     app('sealed', 8); click(*SAMPLE)
     check(ended(0, 7), 'the sample program NeOS brings along runs'); time.sleep(2); shot('box-6')
 finally:

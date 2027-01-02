@@ -8,6 +8,14 @@ stops (stop 3). The budget (`kernel/budget.p`) is the one place that says no bef
 This page is for whoever writes something that holds a lot of memory or a lot of processor time: a model, a full-screen mode,
 a guest, a search index, memory regions in a language.
 
+## Where a model lives
+
+**A model is a file on the NeOS drive, never a part of the system slot.** A slot holds 12,288,000 bytes since 0.15.0, about 5.7 MB of it
+free, and it is there twice. It is for the system alone. Every model, however small, is a file on the
+sealed drive: it is read when it is wanted, takes its memory from the budget below, and is removed like any other file.
+Reading one while NeOS runs is not built yet (see "What is not done"): until then a disc made for trying a model carries its weights
+in its own image, and no release does.
+
 ## What went wrong before
 
 | What | Before | Now |
@@ -40,11 +48,18 @@ level        bud_level: 0 calm, 1 short (free < 2 x reserve), 2 tight (free < 1.
 | `bud_room cls` | how many frames the class could still be given now |
 | `bud_limit cls n` | set a class's ceiling in frames (0: none) |
 | `bud_level`, `bud_asked`, `bud_asked_clear` | how short memory is, and the largest request that was refused |
-| `bud_reclaim need` | called by the kernel when it has to refuse: whoever can do without memory gives it up. `ai/model.p` in the full image, nothing in the kernel alone (`kernel/bud_none.p`) |
+| `bud_reclaim need` | called by the kernel when it has to refuse: whoever can do without memory gives it up. `shell/reclaim.p` in the full image (the model in `ai/model.p`), nothing in the kernel alone (`kernel/bud_none.p`) |
 | `bud_card_set n` | a driver names its card's memory; `BUD_CARD` then takes and gives like any class, from that pool and not from RAM |
 
 Everything is frames (4 KiB) and plain numbers in one static. The calls that change a count belong under the kernel lock
 (`irq_save`), as the frame allocator's do.
+
+### An app that does not fit
+
+`uw_start` (`shell/usrwin.p`) asks for all of a program's pages before it takes one. If they are not there, `bud_make_room`
+(`shell/reclaim.p`) has whoever can do without memory give it up, the model's caches first and then its weights, and asks again.
+If that is not enough the window says "Not enough memory to open this app. Close another app, then open this one again.", and
+"Open again" tries once more. Nothing was started, so there is no report.
 
 ### Rules for a new user of memory
 
@@ -58,10 +73,14 @@ Everything is frames (4 KiB) and plain numbers in one static. The calls that cha
 4. **Never free what another thread may be reading.** The model's weights are read by the desktop's thread too, so they are
    freed only from that thread's own tick.
 
+On a PC with 512 MB the system and its buffers leave about 133 MB free (0.15.0: 109; since then the unpacked programs go back after the
+start and Backup's map is taken with the first backup drive), and a model's two caches are 64 MB of that. What is
+left is less than twice the reserve, so the caches go back after every answer and are taken again for the next. From 1 GB on they stay.
+
 ### For the threads that share this
 
 - **Smart search in Start** (a small model that is always ready): it is `BUD_AI` like any model. Keep its weights small enough
-  that `bud_hold` passes on a 512 MB PC (AI's ceiling there is 384 MB, and the image's own 196 MiB counts against the machine,
+  that `bud_hold` passes on a 512 MB PC (AI's ceiling there is 384 MB, and the image's own 186 MiB counts against the machine,
   not against the ceiling), take its working memory with `bud_take`, and give that back at level 1. It should not use
   `MODEL`'s slot: that one is VEGA's and is set aside when memory is tight.
 - **The mode switcher**: a full-screen mode is `BUD_MODE`. Set its ceiling with `bud_limit BUD_MODE n` when a mode starts and
@@ -111,11 +130,13 @@ the log has one line for each change (`mdl rdy`, `rst`, `wak`, `asd`, `nof`, `ba
 
 - **A model cannot be loaded again without a restart.** The weights travel inside the image, so once freed they are gone until
   the boot loader reads them again. Loading a model from a file on the drive is the step that makes "unload" something that
-  costs nothing; it needs room for files of a gigabyte (the larger system slot of the release after 0.14).
+  costs nothing; it needs files of a gigabyte on that drive.
 - **A real program running the machine out of memory is tested only in the kernel's own tests.** `tests/test_os_model.py` sets
   the reclaim off with a switch, at the place where `proc_page` would.
 - **The real model was not run here.** The tests use P-Type's 81 KB random model: same file format, same code, no meaning.
   The fit check for a 996 MB model on a small PC is arithmetic until someone starts that image.
+- **A program that asks for more while it runs** (`sys_room`, the Browser's scripts) and is refused still ends, and its window
+  then says that it stopped because of an error.
 - **Programs are held to the reserve, not counted as a class.** Their pages are counted per process (`P_PAGES`), and the
   ceiling of 240 MiB a process is unchanged.
 - **The Reflex Engine still controls nothing.** The budget's level is a rule, not a prediction (rule 8).

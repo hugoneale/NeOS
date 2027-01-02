@@ -1,0 +1,30 @@
+about|Makes a presentation, slide by slide, and shows it full size.
+5|The title of this slide. Press to write.
+6|The text of this slide. Press to write. Each line is a point.
+7|Notes only you see. They do not show in the presentation.
+10|Starts an empty presentation.
+11|Opens a presentation from your folders. (Ctrl+O)
+12|Saves this presentation. (Ctrl+S)
+13|Saves this presentation under another name.
+14|Takes back the last change. (Ctrl+Z)
+15|Brings back what you just took back. (Ctrl+Y)
+16|Starts the show at this slide. Esc ends it.
+20|Adds an empty slide after this one.
+21|Makes a copy of this slide.
+22|Deletes this slide.
+23|Moves this slide one place earlier.
+24|Moves this slide one place later.
+25|The colours and letters of all slides. Press for the next theme.
+30|A large title with a line under it. Good for the first slide.
+31|A title with points under it.
+32|Starts a new part of your talk.
+33|One sentence, large in the middle.
+50|Press for the next slide. The arrow keys go back and forth, Esc ends the show.
+60,63,66|Goes back. Nothing is changed.
+61|The name of the file.
+62|Saves the presentation under this name.
+64|Goes on without saving. Your changes are lost.
+65|Saves your changes, then goes on.
+99|Choose something here first, or press Esc to close it.
+200-299|Opens this presentation.
+300-399|Goes to this slide.

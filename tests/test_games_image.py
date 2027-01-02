@@ -97,7 +97,9 @@ try:
     check(until(lambda: light(shot()) is not None, 5), 'the game\'s own picture is what fills it')
     r2 = rate()
     print('     pictures a second on this emulated machine: %.1f in the window, %.1f filling the screen' % (r1, r2))
-    again(); ok, at = moved(lambda: hold('left', True), lambda: hold('left', False), -1)
+    # towards the side with room: on a fast machine the stick has brought the light to the cave's left wall by now
+    again(); p = seen(); key, way = ('right', 1) if p and p[0] < 960 else ('left', -1)
+    ok, at = moved(lambda: hold(key, True), lambda: hold(key, False), way)
     check(ok, 'the keys work there too (%s)' % (at,))
     q.key('meta_l')
     check(until(lambda: not full(shot()), 10), 'the Windows key brings the desktop back')

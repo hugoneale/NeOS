@@ -528,13 +528,19 @@ fn fl_bars
   end
   W = gget(G_W)
   H = gget(G_H)
-  fl_group(0, 0, W, TOPH + 16, a)
-  desk_topleft()
-  desk_topright()
-  fl_group_end()
-  fl_group(0, H - TASKBAND - 16, W, TASKBAND + 16, a)
-  desk_bottom()
-  fl_group_end()
+  bars_now()
+  if bar_gone(0) == 0
+    fl_group(0, 0, W, 82, a)
+    desk_topleft()
+    desk_topright()
+    fl_group_end()
+  end
+  if bar_gone(1) == 0
+    y = H - dock_full() - 16
+    fl_group(0, y, W, H - y, a)
+    desk_bottom()
+    fl_group_end()
+  end
 endfn
 
 ; first-time setup arrives after start-up as the sign-in panel does

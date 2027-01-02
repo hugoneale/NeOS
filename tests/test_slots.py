@@ -112,7 +112,7 @@ def watchdog(good, img, t, new):
     import struct
     shutil.copy(good, img); d = open(new, 'rb').read(); sg = open(new + '.sig', 'rb').read()
     with open(img, 'r+b') as f:
-        f.seek(14177 * 512); f.write(d + b'\0' * (-len(d) % 512)); f.seek(2165 * 512); f.write(sg.ljust(2048, b'\0'))
+        f.seek(26209 * 512); f.write(d + b'\0' * (-len(d) % 512)); f.seek(2185 * 512); f.write(sg.ljust(2048, b'\0'))
         f.seek(2145 * 512 + 6 * 32 + 28); f.write(struct.pack('<I', len(d))); f.seek(2145 * 512 + 9 * 32 + 28); f.write(struct.pack('<I', len(sg)))
     env(img, t, slot='b')
     a = start(img, 'bios'); b = start(img, 'bios'); st = state(img, t)

@@ -136,6 +136,7 @@ fn du_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   used = total - free
   tile(66, bx, yy, 44, PU_SLATE)
+  tip_area(1, bx, yy, bw, 48)
   dk(F_ROWT, bx + 58, yy, AT_FILES_DRIVE, ink)
   k = AT_DU_MEM
   if real != 0
@@ -149,6 +150,7 @@ fn du_draw win:i64 x:i64 y:i64 w:i64 h:i64
   du_size(F_BODY, bx + a, yy, total, mut)
   ; the bar: pictures, text, NeOS itself, and what is free
   yy += 30
+  tip_area(2, bx, yy - 30, bw, 100)
   pics = (du_kind_size(2) + 1023) / 1024
   txt = (du_kind_size(1) + 1023) / 1024
   sysk = imax(used - pics - txt, 0)
@@ -205,8 +207,10 @@ fn du_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   ; the line at the foot: the last check, or what the drive is doing
   fy = y + h - 36
-  sep(x + 1, fy - 9, w - 2)
   c = as_get(win, D_CHECKED)
+  if imax(c, real) > 0
+    sep(x + 1, fy - 9, w - 2)
+  end
   if c > 0
     bad = as_get(win, D_BAD)
     if bad == 0
@@ -219,6 +223,7 @@ fn du_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   if real != 0
     rx = bx + bw - 330
+    tip_area(3, rx, fy - 6, 330, 32)
     a = dk(F_SMALL, rx, fy, AT_DU_READ, mut) + 6
     a += dnum(F_SMALL, rx + a, fy, sys_get(SYS_RDB) / 1024, ink)
     dk(F_SMALL, rx + a, fy, AT_DU_SEC, mut)

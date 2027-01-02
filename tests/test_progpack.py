@@ -7,9 +7,12 @@ sys.path.insert(0, 'prog'); sys.argv = ['gen.py', 'tab']
 import contextlib, io
 with contextlib.redirect_stdout(io.StringIO()): import gen
 PL = os.environ.get('PTYPE', '../P-Language')
+rnd = random.Random(7)
+all_ = b''.join(open('build/prog/%s.bin' % p[0], 'rb').read() for p in gen.progs)
+# room for all programs, as the system takes it (prog/gen.py); noise does not get smaller, so the packing has as much
 main = '''
-static UPZ 8388608
-static UPK 8388608
+static UPZ ROOM
+static UPK ROOM
 fn uw_pack_byte i:i64 -> i64
   z = static UPZ
   c = ld8 z i
@@ -38,6 +41,9 @@ fn main -> i64 !os
   r = call rd z 0 n
   ok = call unlz n want
   o = static UPK
+  if ne ok 0
+    call lz_calls o want
+  end
   k = 0
   while ult k want
     m = sub want k
@@ -48,7 +54,7 @@ fn main -> i64 !os
   r = sub 1 ok
   ret r
 endfn
-'''
+'''.replace('ROOM', str((len(all_) + 65536) & -4096))
 low = subprocess.run([sys.executable, PL + '/bin/p', 'op', 'shell/unlz.p'], check=True, capture_output=True, text=True).stdout
 # in the image the pack is read from where it lies in memory, which takes the right to touch the hardware; here it is a buffer
 low = low.replace(' !hw\n', '\n')
@@ -60,8 +66,6 @@ bad = 0
 def check(ok, what):
     global bad
     print(('PASS ' if ok else 'FAIL ') + what); bad += not ok
-rnd = random.Random(7)
-all_ = b''.join(open('build/prog/%s.bin' % p[0], 'rb').read() for p in gen.progs)
 z = gen.pack(all_); r = run(z, len(all_))
 check(r.returncode == 0 and r.stdout == all_, 'all %d programs, %d bytes from %d' % (len(gen.progs), len(all_), len(z)))
 small = [b'a', b'ab' * 40000, bytes(70000), rnd.randbytes(50000), bytes(rnd.choice(b'abcd') for _ in range(60000)), all_[:300000][::-1]]

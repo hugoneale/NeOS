@@ -648,6 +648,19 @@ fn clk_tick win:i64
     if evd_ver(evd_path(AT_CLK_PATH)) != clk_g(9)
       clk_read()
       as_set(win, CLK_SEL, 0)
+      ; the search in Start writes a timer into the file, or takes it out (shell/smart.p): this one follows
+      te = clk_g(11)
+      if te != as_get(win, CLK_TW)
+        as_set(win, CLK_TW, te)
+        if te > gget(G_TICK)
+          as_set(win, CLK_TST, 1)
+          as_set(win, CLK_TEND, te)
+        else
+          if as_get(win, CLK_TST) == 1
+            as_set(win, CLK_TST, 0)
+          end
+        end
+      end
     end
   end
   if as_get(win, CLK_TST) == 1
@@ -1258,7 +1271,7 @@ fn clk_timer win:i64 x:i64 y:i64 w:i64 h:i64
   dsc(F_TITLE, x, y, s, fit(w, ink))
   full = imax(as_get(win, CLK_TSET) * 30, 1)
   if st != 0
-    bar(x + 40, y + 118, w - 80, clamp((full - left) * 100 / full, 0, 100), th_acc())
+    bar(x + 40, y + 118, w - 80, clamp((full - left) * 100 / full, 0, 100), th_far())
   end
   bx = x + (w - 550) / 2
   for i 0 8
@@ -1314,6 +1327,7 @@ fn clk_watch win:i64 x:i64 y:i64 w:i64 h:i64
 endfn
 
 fn clk_draw win:i64 x:i64 y:i64 w:i64 h:i64
+  tip_page(as_get(win, CLK_TAB) + 1)
   appcard(x, y, w, h)
   l = static CLK_L
   top = y + TITLEH + 12

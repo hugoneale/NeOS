@@ -20,6 +20,7 @@ what the builds need; `python3 tools/genapps.py new <name> <number> [prefix]` st
 pkg/clock/app.txt       what it is (below)
 pkg/clock/clock.p       its code, compact P-Type; several .p files are taken in the order of their names
 pkg/clock/strings.txt   its words: CLK_START|Start  (optional)
+pkg/clock/tips.txt      what each control does, shown after two seconds: 118|Starts the timer.  (TIPS.md)
 ```
 
 `app.txt`, one `key value` a line:
@@ -48,8 +49,8 @@ Its handlers are found by their names, `<prefix>_` and:
 ```
 init  win               the window has opened
 draw  win x y w h       draw; register click regions while drawing
-click win hit x y       a click landed on region `hit` (0 = background); click_mods() says which keys were held: 4 ctrl, 8 shift
-key   win c mods        the focused window got a key (ASCII, 8 backspace, 13 enter, 27 esc, 200-203 arrows; mods 1 super, 2 alt, 4 ctrl)
+click win hit x y       a click landed on region `hit` (0 = background, at most 998: in the NeOS image larger numbers all arrive as 998); click_mods() says which keys were held: 4 ctrl, 8 shift
+key   win c mods        the focused window got a key (ASCII, `LN_CHAR` + the Unicode number for any other letter, 8 backspace, 13 enter, 27 esc, arrows 200 left, 201 right, 202 up, 203 down; mods 1 super, 2 alt, 4 ctrl)
 tick  win               time has passed (optional)
 frame win               a game: time for the next picture (docs/GAMES.md; optional)
 open  win ino           show this file or folder (optional)
@@ -68,6 +69,10 @@ app can open another with `launch(A_CLOCK)`.
 it is started from `/apps/<name>` on the drive. In the simulator its code is inside the desktop, so the same test scripts drive it. So
 write it with the SDK alone: what the SDK cannot do in a program (the list is `prog/sdk.p` and `prog/desk.txt`) the app cannot do.
 
+**Its tile.** An app that has something going on tells its live tile with `tile_say(win, st, pos, all, s)`: 1 playing or 2 paused, the
+second it is at, how many there are, and up to 100 letters, the title and after a line feed who it is by. Music does. When the window
+closes it is forgotten. What the tile looks like is drawn in `shell/tiles.p`.
+
 **Numbers.** 0 to 20 are the desktop's own apps, 21 to 31 are kept for it. From 32 on, in blocks so that work side by side does not
 collide: 32-47 system tools and accessories, 48-71 the browser and the internet, 72-95 music, video and pictures, 96-119 office and
 writing, 120-143 messages, mail and people, 144-167 games, 168-191 developer tools, 192-215 settings and maintenance, 216-255 free.
@@ -79,7 +84,7 @@ through the drawer, `.key`, `.click` and `.check(11, window * 128 + cell, value)
 
 **How many.** The desktop holds 256 app numbers. The drawer shows the apps in pages (dots under the grid, or the left and right arrow
 keys while nothing is typed), Settings > Apps twenty to a page. What limits the count today is the system file: its code and the packed
-programs share the 5 MiB below the image's statics (with the next P-Type 6 MiB, the size of a slot on an installed drive).
+programs share the 5 MiB below the image's statics (with the present P-Type 11.7 MiB, the size of a slot on an installed drive).
 `tools/build-os.sh` prints the room left (`tools/addprogs.py`): 560 KB with the programs of today, 1.8 MB with the next P-Type. A hundred generated apps of a few lines each took 95 KB of it together,
 because what programs share packs away; an app's own code costs about a third of its size.
 
@@ -136,7 +141,7 @@ here. An app is four handlers in `apps/<name>.p` (compact P-Type, lowered by `p 
 ```
 <app>_draw  win x y w h     draw into the frame; register click regions while drawing
 <app>_click win hit x y     a click landed on region `hit` (0 = background); x y are screen coordinates
-<app>_key   win c mods      the focused window got a key (ASCII, 8 backspace, 13 enter, 27 esc, 200-203 arrows; mods 1 super, 2 alt, 4 ctrl)
+<app>_key   win c mods      the focused window got a key (ASCII, `LN_CHAR` + the Unicode number for any other letter, 8 backspace, 13 enter, 27 esc, arrows 200 left, 201 right, 202 up, 203 down; mods 1 super, 2 alt, 4 ctrl)
 <app>_tick  win             once per shell tick
 ```
 
@@ -147,6 +152,21 @@ State lives in 128 cells per window (`as_get win k` / `as_set win k v`) or in th
 **Widgets** (all in `apps/sdk.p`, all themed light or dark with the accent colour): `appcard`, `btn` / `btns`, `key_btn`, `toggle`, `slider`, `tfield`, `bar`, `sep`, `row_bg`, `file_icon`, text helpers `dk` (app string), `dt` (buffer), `dtf` (cut to width), `dsc`/`dkc` (centred), `dsr`/`dkr` (right aligned), `dnum`. Each widget registers its click region with `hit id x y w h`; the shell gives your `_click` the region id, so a click and a key press are the same event for most apps.
 
 **P-Type notes.** Calls take 6 argument slots, so widgets read the frame buffer from `static FB`, take the current window from `cw()`, and pack extras (`pk radius colour opacity`, `fit width colour`); `hot_set` and `kind_set` are one-shot flags for the next button.
+
+
+## Text and letters
+
+Text is UTF-8 everywhere: in files, on the clipboard, in every field. NeOS's own words also hold 16 signs in one byte each (128 to 143, `apps/gentexts.py`);
+no letter of UTF-8 begins with one of these, so `dt` and `dtw` (`tbuf` in `boot/gfx.p`) tell them apart. The fonts hold Latin letters with marks up to
+U+017F and the signs in `LETTERS` of `tools/mkassets.py`; 1,377 emoji stand between them as pictures of 20 or 28 pixels. Anything else is drawn as `?`.
+
+- A field keeps its bytes in a buffer and its length in a cell, and hands every key to `n = ln_edit(b, n, cap, c)` (`apps/line.p`), a password to `ln_secret`.
+  It is drawn with `tfield`, `sfield` or `field_text`. The caret, the selection, Ctrl+A, C, X and V, Shift and Ctrl with the arrows come with that.
+- Code that cuts text goes from letter to letter: `u8_on` and `u8_back` step over one, `u8_whole` moves a cut between two, `u8_fit` shortens to a size.
+- With letters of one width (`F_MONO`) an emoji takes two places: `mono_w` counts places, `mono_at` finds the byte at one.
+- The faces of documents (`type/tt.p`) are asked for UTF-8 with `TT_U8` in the use of the face. Writer keeps a byte a letter (Windows-1252), so it has
+  the pound, the euro and the marks of western Europe, and no emoji.
+- A password stays in the letters every keyboard has, because NeBoot asks for it too.
 
 ## File system
 
@@ -195,6 +215,25 @@ let go: `carry_area(id, x, y, w, h, what)`, what 1 for picking up, 2 for taking,
 
 The desktop moves nothing itself, and an app hears of files only when the user lets them go over it.
 `python3 tests/test_carry.py` checks where the files are afterwards, and `tests/test_os_files.py` does it once in the booted system.
+
+## Organise
+
+Several files chosen in Files, or a whole folder, are put into folders: from the right button, the File menu or the pane. First Files shows
+the folders as they would be. Nothing moves before **Move**, and one Undo brings every file back and takes the new folders away again.
+
+- `apps/organise.p` decides which files belong together: by subject (names that share a word, pictures without one together), by kind, or by the month
+  that a name says (NeOS keeps no date of a file yet). It opens no file and asks no language model, so the same names always give the same folders.
+  What it is not sure about stays. A folder is never moved.
+- `apps/sorting.p` is the preview. A file can be carried to another folder of it, or chosen and put there with a press on the folder. The
+  field takes a few plain sentences: `by kind`, `only pictures`, `leave letters`, `put trip in Holiday`. The words it knows are the lines `SO_Q...`
+  of `apps/strings.txt`; what it cannot make out it says, and changes nothing.
+- `fop_sort` in `apps/fileop.p` moves the files, in the desktop. It looks at every file again, makes the folders, and does all of it or nothing.
+  Its undo entry `FU_NEST` is a folder made for the files of the same change: Undo removes it when it is empty and leaves it when
+  something else has been put into it.
+
+Both files are only in Files (and in the simulator); every other program that brings `files.p` gets `apps/sorting_none.p`. Up to 2,048 files and 24 folders at a time.
+`python3 tests/test_organise.py` checks who belongs together, `python3 tests/test_sorting.py` every way through the preview by where the files
+are afterwards (`--many` with 1,000 files), and `tests/test_os_sorting.py` does it in the booted system and reads the drive.
 
 ## Search inside files
 
@@ -263,10 +302,10 @@ so the desktop keeps moving, and only one job runs at a time (`fop_busy`).
 
 | App | Done | Windows 11 parity notes |
 |---|---|---|
-| **Files** | Places sidebar, sorted listing, back/up, new folder/file, rename, copy/paste, cut and paste to move, delete, undo, several files at once (Ctrl or Shift with a click, Shift with an arrow, Ctrl+A), Zip, keyboard, open in Editor or Images, drive usage; a search through names and what is inside files; carrying files with the mouse; long copies, moves and deletes show their progress in a window (all below) | Missing: thumbnails of pictures, a second window |
-| **Settings** | Home and 14 places in the list at the left, 101 pages, 596 settings: everything NeOS is meant to have. What works today is live, what another app or panel does opens there, and the rest is greyed out and says what it waits for. Search from any letter; "Show what is still coming" on Home hides what waits. See below | Real effects: brightness, screen size, night light, theme, light or dark, colour, corners, sound glow, reduce motion, high contrast, clock format, auto-lock, erase rule, both passwords, recovery key, the online AI service |
-| **Text Editor** | Documents up to 256 KiB, line numbers, mouse and arrow caret, selection, clipboard, undo (up to 32 steps in 1 MiB), Ctrl+S, Ctrl+F find, Ctrl+H replace one or all, Ctrl+G go to a line, Wrap (long lines fold at a space; without it they slide sideways with the caret), Home, New, Save as | Missing: tabs for several documents, syntax colours, End and Page keys (the keyboard does not pass them on yet) |
-| **Terminal** | neosh with ls, cd, cat, echo > and >>, mkdir, touch, rm -r, cp, mv, tree, ps, kill, agent, open, edit, view, calc, history, lock, restart, poweroff; history, Tab completion, scrollback; tiles with Super+T | Missing: pipes, scripts, environment, real processes (needs the kernel's ring 3) |
+| **Files** | Places sidebar, sorted listing, back/up, new folder/file, rename, copy/paste, cut and paste to move, delete, undo, several files at once (Ctrl or Shift with a click, Shift with an arrow, Ctrl+A), Zip, keyboard, open in Editor or Images, drive usage; a search through names and what is inside files; carrying files with the mouse; long copies, moves and deletes show their progress in a window (all below) | Tabs and several windows (`docs/TABS.md`). Missing: thumbnails of pictures |
+| **Settings** | Home and 14 places in the list at the left, 101 pages, 600 settings: everything NeOS is meant to have. What works today is live, what another app or panel does opens there, and the rest is greyed out and says what it waits for. Search from any letter; "Show what is still coming" on Home hides what waits. See below | Real effects: brightness, screen size, night light, theme, light or dark, colour, corners, sound glow, reduce motion, high contrast, clock format, auto-lock, erase rule, both passwords, recovery key, the online AI service |
+| **Text Editor** | Documents up to 256 KiB, line numbers, mouse and arrow caret, selection, clipboard, undo (up to 32 steps in 1 MiB), Ctrl+S, Ctrl+F find, Ctrl+H replace one or all, Ctrl+G go to a line, Wrap (long lines fold at a space; without it they slide sideways with the caret), Home, New, Save as | Tabs for several documents (`docs/TABS.md`). Missing: syntax colours, End and Page keys (the keyboard does not pass them on yet) |
+| **Terminal** | neosh with ls, cd, cat, echo > and >>, mkdir, touch, rm -r, cp, mv, tree, ps, kill, agent, open, edit, view, calc, history, lock, restart, poweroff; history, Tab completion; the wheel, Page Up and Page Down go back through the last 120 lines; `help`, `help <command>` and `help all`; tiles with Super+T | Missing: pipes, scripts, environment, real processes (needs the kernel's ring 3) |
 | **Calculator** | Four modes (Ctrl+1 to Ctrl+4). Standard: fixed point with 4 decimals, checked overflow and divide by zero, percent, negate, history. Scientific: sin, cos, tan and their inverses in degrees or radians, ln, log, e^x, 10^x, powers, roots, factorial, remainder, brackets four deep. Programmer: whole 64-bit numbers in hex, decimal, octal and binary; and, or, xor, not, shifts. Converter: 70 units of length, mass, temperature, area, volume, speed, time, data, energy and pressure | Missing: graphs, currency (it needs rates from the network), more than 4 decimals outside the converter. No floating point is used: the series run in whole numbers scaled by 10^9 |
 | **Image Viewer** | PNG, JPEG (baseline and progressive, turned the way the camera says), 24-bit `.bmp` and `.nim`; larger pictures are averaged down to 640 x 480; fit and 25 to 800 % zoom, previous and next in the folder; quarter turns (Turn left, Turn right, keys L and R), Crop to a box pulled on the picture (C), a slideshow of the folder every three seconds (Space), and Save a copy (Ctrl+S), which writes what is shown as a PNG beside the file (`tests/test_viewer.py`) | Missing: full resolution when zoomed; a copy has the 640 x 480 the Viewer works at |
 | **P-Type Studio** | The five screens of P-Type's own Studio: a map of both compilers, the change on its way with its proof, functions from source to machine code, speed against C by version, every experiment. Arrows, Enter and presses | It shows the P-Type of `apps/studio.txt`; `python3 tools/genstudio.py refresh` asks the P-Type next door again. It changes nothing |

@@ -135,7 +135,10 @@ if os.path.exists(WAV):
     cs = [chime_corr(m, rate, a) for a, _ in reg]
     whole = [c for c in cs if c > 0.9]
     check(len(whole) == 3, 'the recording holds the three chimes that were asked for (%s)' % ', '.join('%.3f' % c for c in cs))
-    check(len(reg) - len(whole) in (1, 2), 'and before them the sounds of arriving: log in, or start-up and log in (%d)' % (len(reg) - len(whole)))
+    # a slow machine draws the first desktop while the start-up sound plays, and the sound can stop for a moment: still one sound
+    rest = [r for r, c in zip(reg, cs) if c <= 0.9]
+    n = sum(1 for i, r in enumerate(rest) if i == 0 or r[0] - rest[i - 1][1] > 0.5)
+    check(n in (1, 2), 'and before them the sounds of arriving: log in, or start-up and log in (%d)' % n)
 else:
     check(False, 'the card played into a recording')
 

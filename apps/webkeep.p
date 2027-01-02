@@ -1,9 +1,10 @@
 ; apps/webkeep.p: what stays when the Browser is closed: the cookies that a site gave an end in time (they keep the person signed in), and
 ; what sites store with localStorage. The desktop puts it away in a file of the system's on the sealed drive (page_sites, page_site; shell/
-; deskcalls.p, ud_web_sites), which no folder shows and no other program can ask for. Private tabs leave nothing here, and the page with the
-; bookmarks and the history lists the sites, lets go of one or of all, and turns the keeping off (webshelf.p).
+; deskcalls.p, ud_web_sites), which no folder shows and no other program can ask for. Private tabs leave nothing here, and the
+; settings list the sites, let go of one or of all, and turn the keeping off (webhome.p).
 ; The text, in whole words: the mark, then pieces: 1 | bytes << 8, five words of a cookie (its name's length, its host's, its path's, the
-; flags with the end, the length of the text) and those three; 2 | bytes << 8, the site's number, how many bytes, and those; then a 0.
+; flags with the end, the length of the text) and those three; 2 | bytes << 8, the site's number, how many bytes, and those; 3 | 4096 << 8, a site's
+; number and its picture; then a 0. The second word: 1 nothing is kept, 256 no bookmarks bar.
 const SK_MAX 983040
 const SK_MARK 0x3153455449536557
 static SK 983048
@@ -47,7 +48,7 @@ fn sk_make
   sks(6, 0)
   sks(7, ww_ticks())
   b.u64[0] = SK_MARK
-  b.u64[1] = sk(5)
+  b.u64[1] = sk(5) | (bb(2) << 8)
   p = 2
   if sk(5) == 0
     for i 0 CJ_N
@@ -131,6 +132,23 @@ fn sk_make
         all -= n * 8
       end
       i += n
+    end
+    ; the pictures of the sites among the bookmarks (webhome.p), as far as there is room
+    h = static BFH
+    v = static BFP
+    for i 0 BF_N
+      if h.u64[i * 4 + 1] == 1
+        if (p + 516) * 8 < SK_MAX
+          if sh_near(h.u64[i * 4]) != 0
+            b.u64[p] = 3 | (4096 << 8)
+            b.u64[p + 1] = h.u64[i * 4]
+            for j 0 512
+              b.u64[p + 2 + j] = v.u64[i * 512 + j]
+            end
+            p += 514
+          end
+        end
+      end
     end
   end
   b.u64[p] = 0
@@ -227,6 +245,7 @@ fn sk_load
     ret
   end
   sks(5, b.u64[1] & 1)
+  bbs(2, (b.u64[1] >> 8) & 1)
   e = e >> 3
   p = 2
   k = 0
@@ -326,7 +345,30 @@ fn sk_load
         wws(18, w * 8 + s.u64[w])
         p += 3 + z
       else
-        break
+        if (x & 255) == 3
+          oc_ = 0
+          if n != 4096
+            oc_ = 1
+          end
+          if oc_ == 0
+            if p + 2 + z > e
+              oc_ = 1
+            end
+          end
+          if oc_ != 0
+            ret
+          end
+          h = static BFH
+          v = static BFP
+          i = bi_new(b.u64[p + 1])
+          for j 0 512
+            v.u64[i * 512 + j] = b.u64[p + 2 + j]
+          end
+          h.u64[i * 4 + 1] = 1
+          p += 2 + z
+        else
+          break
+        end
       end
     end
   end
@@ -378,46 +420,6 @@ fn sk_twin i:i64 j:i64 -> i64
     end
   end
   ret 1
-endfn
-
-; a line for each site that has cookies here, from place p of the page on
-fn sk_list p:i64 -> i64
-  d = static WSRC
-  c = static CJ
-  k = 0
-  for i 0 CJ_N
-    if cj(i, 0) != 0
-      if cj(i, 6) == 0
-        if sk_first(i) != 0
-          p = so_own(p, OW_SITE)
-          n = cj(i, 2)
-          for j 0 n
-            x = c[i * CJ_W + CJ_HOST + j]
-            if w_alnum(x) == 0
-              if x != 46
-                if x != 45
-                  if x != 58
-                    x = 63
-                  end
-                end
-              end
-            end
-            d[p + j] = x
-          end
-          p = so_own(p + n, OW_D)
-          p = so_num(p, 4)
-          p = so_own(p, OW_COLON)
-          p = so_num(p, i)
-          p = so_own(p, OW_E)
-          k += 1
-        end
-      end
-    end
-  end
-  if k == 0
-    p = so_own(p, OW_NONE)
-  end
-  ret p
 endfn
 
 ; the site in place i is let go of: its cookies and its store
@@ -496,18 +498,4 @@ fn sk_forget
   end
   sk_unstore(0)
   sks(6, 1)
-endfn
-
-; the links under the list: k 2 let go of all, 3 keep nothing from now on, or keep again, 4 let go of the site in place v
-fn sk_link k:i64 v:i64
-  if k == 2
-    sk_forget()
-  end
-  if k == 3
-    sks(5, 1 - sk(5))
-    sks(6, 1)
-  end
-  if k == 4
-    sk_drop(v)
-  end
 endfn

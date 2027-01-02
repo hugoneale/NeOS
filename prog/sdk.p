@@ -165,6 +165,12 @@ fn rrect x:i64 y:i64 w:i64 h:i64 p:i64
   pl_put(2, x, y, (imin(w, 65535) << 16) | imin(h, 65535), (p & 0xffffff) | (((p >> 24) & 0xffff) << 32) | ((p >> 40) << 48))
 endfn
 
+; the next boxes are a part of a control that travels to its value: the desktop moves them (shell/live.p). The entry
+; stands at the place that names the part; that place is always inside the window where the control is
+fn glide x:i64 y:i64 v:i64 how:i64
+  pl_put(37 | ((how & 0x1ff) << 32), x, y, 0, v & 0xffff)
+endfn
+
 ; a rounded box from one colour at the left to another at the right: ra = radius << 16 | opacity, cc = right << 24 | left
 fn grad x:i64 y:i64 w:i64 h:i64 ra:i64 cc:i64
   if w <= 0
@@ -223,6 +229,35 @@ endfn
 ; a button that is only a picture: its word, shown when it is pointed at (why as for ux_off)
 fn ux_hint x:i64 y:i64 w:i64 h:i64 why:i64
   pl_put(13 | ((why | 1024) << 32), x, y, (w << 16) | h, 0)
+endfn
+
+; what a thing does (shell/tip.p), as apps/sdk.p has it for an app inside the desktop
+const TIP_AREA 3584
+fn tip_page p:i64
+  pl_put(48 | (p << 32), 1, TITLEH, 0, 0)
+endfn
+
+fn tips id:i64 s:buf
+  n = imin(len(s), 500)
+  t = slice s 0 n
+  pl_put(49 | (n << 16) | (id << 32), 1, TITLEH, 0, 0)
+  pl_str(t)
+endfn
+
+fn tip id:i64 k:i64
+  b = static ATB
+  n = atext(k)
+  s = slice b 0 n
+  tips(id, s)
+endfn
+
+fn tip_area n:i64 x:i64 y:i64 w:i64 h:i64
+  pl_put(50 | (n << 32), x, y, (imin(w, 65535) << 16) | imin(h, 65535), 0)
+endfn
+
+; the picture of a game that comes with NeOS, drawn by the desktop (shell/gameart.p): wh = width << 16 | height
+fn art g:i64 x:i64 y:i64 wh:i64 how:i64
+  pl_put(25 | (g << 32), x, y, wh, how)
 endfn
 
 ; the desktop's pictures: a line icon, a filled icon, a tile
@@ -569,7 +604,7 @@ fn pix_draw sl:i64 x:i64 y:i64 wh:i64 sxy:i64 z:i64
   if pix_ok(sl) == 0
     ret
   end
-  pl_put(28 | (pix_g(sl, 7) << 32) | (clamp(z, 0, 800) << 40), x, y, wh, sxy)
+  pl_put(28 | (pix_g(sl, 7) << 32) | (clamp(z & 1023, 0, 800) << 40) | (((z >> 10) & 255) << 50), x, y, wh, sxy)
 endfn
 
 ; the Image Viewer's own picture
@@ -1087,12 +1122,21 @@ fn fop_batch win:i64 kind:i64 n:i64 dir:i64 -> i64
   ret d_fop_batch(kind, n, dir)
 endfn
 
+fn fop_sort win:i64 n:i64 ng:i64 dir:i64 -> i64
+  ret d_fop_sort(n, ng, dir)
+endfn
+
 fn fop_zip win:i64 n:i64 -> i64
   ret d_fop_zip(n)
 endfn
 
 fn fop_delete win:i64 kind:i64 ino:i64 -> i64
   ret d_fop_delete(kind, ino)
+endfn
+
+; what the app's tile shows (shell/tiles.p). The desktop knows whose window it is
+fn tile_say win:i64 st:i64 pos:i64 all:i64 s:buf
+  tile_tell(st, pos, all, s)
 endfn
 
 ; the menu of the right button is shown by the desktop: hand over the list

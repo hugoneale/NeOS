@@ -149,6 +149,10 @@ fn bkp_keys_load -> i64
 endfn
 fn bkp_keys_save
 endfn
+; the map's memory: the simulator has it from the start
+fn bkp_map -> i64
+  ret 1
+endfn
 fn bkp_go
   v = static SBV
   v.u64[3] = v.u64[4] + 1

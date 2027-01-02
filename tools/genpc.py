@@ -3,7 +3,7 @@
   usage: genpc.py P-TYPE/selfhost/pc.p > build/prog/pc.all.p
 On the build machine pc reads its standard input and writes its standard output. A NeOS program has neither: it asks the desktop (system
 call 21, prog/desk.txt) for the next piece of the one source it was started for and hands it the pieces of the one result; it can
-name no file and reach no other (shell/pcrun.p). Messages go where they always went, to output 2,
+name no file and reach no other (shell/pcrun.p). Messages go to the one output a program has,
 which NeOS shows in the Terminal that started it. Everything else is the same source, so both make the same bytes."""
 import os, re, sys
 
@@ -96,7 +96,8 @@ src = fn(fn(src, 'readall', READALL), 'writeout', WRITEOUT)
 if re.search(r'^fn mapflush\b', src, re.M): src = fn(src, 'mapflush', MAPFLUSH)
 assert src.count('  syscall 60 1\n') == 1, 'pc.p ends somewhere else than expected'
 src = src.replace('  syscall 60 1\n', '  syscall 0 1\n')                 # exit(1) is call 0 in NeOS
-left = [l for l in re.findall(r'^\s*(?:\w+ = )?syscall .*$', src, re.M) if not re.search(r'syscall (1 2 w|0 1|21 PC_(READ|WRITE) rq)$', l)]
+src = src.replace('  syscall 1 2 w\n', '  syscall 1 1 w\n')               # and a program has one output
+left = [l for l in re.findall(r'^\s*(?:\w+ = )?syscall .*$', src, re.M) if not re.search(r'syscall (1 1 w|0 1|21 PC_(READ|WRITE) rq)$', l)]
 assert not left, 'pc.p asks the system for something this file does not know: %r' % left
 # the numbers of the two calls, as tools/gendesk.py counts the lines of prog/desk.txt
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

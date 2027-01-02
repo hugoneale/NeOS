@@ -26,6 +26,12 @@ class Machine(Q):
         s.name = 'gpu' if gpu else 'cpu'; disk = 'build/gpu-%s.img' % s.name
         subprocess.run([sys.executable, 'tools/mkdisk.py', disk], check=True, stdout=subprocess.DEVNULL)
         super().__init__(disk, kernel='build/neos-os.bin', gpu=gpu, sock='/tmp/neos-gpu-%s-%d.sock' % (s.name, os.getpid()), log='/tmp/neos-gpu-%s-%d.log' % (s.name, os.getpid()))
+    def pace(s, seconds):
+        """pictures a second while the pointer moves: a desktop nobody touches rests (shell/scene.p) and says nothing about speed"""
+        c, t, k = s.count('.'), time.time(), 1
+        while time.time() - t < seconds:
+            s.cmd('human-monitor-command', **{'command-line': 'mouse_move %d 0' % k}); k = -k; time.sleep(.25)
+        return (s.count('.') - c) / (time.time() - t)
     def frames(s, n, limit=60):
         c, t = s.count('.'), time.time()
         while s.count('.') < c + n and time.time() - t < limit: time.sleep(.05)
@@ -52,7 +58,7 @@ class Machine(Q):
                     else: s.key(*k)
                     s.frames(3)
                 got[name] = s.picture(name)
-                got['fps ' + name] = s.frames(1000, 6)
+                got['fps ' + name] = s.pace(6)
         except Exception as e: got['error'] = repr(e)
         finally: got['dbg'] = s.dbg()[-200:]; s.close()
 
@@ -74,10 +80,13 @@ for name, _ in SCENES:
         d = np.abs(g[name] - c[name]); d = d.reshape(1080 // 8, 8, 1920 // 8, 8, 3).mean((1, 3, 4))          # by blocks of 8: the lava may have moved a little
         check('%s: both pictures agree' % name, d.mean() < 4 and (d > 40).mean() < .02, 'mean difference %.1f of 255, %.1f%% of blocks far off' % (d.mean(), (d > 40).mean() * 100))
         if name == SCENES[0][0]: continue                      # the card is still finishing the glass of the lamp
-        check('%s: the card is quicker' % name, g['fps ' + name] > c['fps ' + name] * 2, '%.1f frames a second against %.1f' % (g['fps ' + name], c['fps ' + name]))
+        # The processor draws a desktop twice as fast since 0.16.0 (on GitHub's machines 10.9 pictures a second of the dark desktop where it
+        # drew 6.1, 4.5 to 5.3 with a window where it drew 2.2 to 2.7); the card draws as many as before, 21 and 11 to 13. Twice the
+        # processor's pace was the measure for the old one.
+        check('%s: the card is quicker' % name, g['fps ' + name] > c['fps ' + name] * 1.5, '%.1f frames a second against %.1f' % (g['fps ' + name], c['fps ' + name]))
 for who, r in (('the card', g), ('the processor', c)):
     if 'dark desktop' in r:                                       # the clock of the wallpaper stands still on a machine this slow: the change must arrive all the same
         d = r['dark desktop']; wall = d[100:200, 200:1700].mean(); lit = np.percentile(d[250:900].mean(2), 97)
         warm = (d[250:900, :, 2] - d[250:900, :, 0]).max()
-        check('dark desktop: %s turns the wallpaper to night with the soda alight' % who, wall < 60 and lit > 90 and warm > 60, 'wall %.0f, lit %.0f, colour %.0f' % (wall, lit, warm))
+        check('dark desktop: %s turns the wallpaper to smoked glass with a trace of the accent' % who, wall < 60 and lit > 60 and warm > 12, 'wall %.0f, lit %.0f, colour %.0f' % (wall, lit, warm))
 print('gpu: all passed' if not fails else 'gpu: %d failed' % fails); sys.exit(fails > 0)

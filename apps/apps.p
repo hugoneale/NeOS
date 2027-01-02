@@ -10,6 +10,9 @@ fn app_size a:i64 -> i64
   if a == A_FILES
     ret (1180 << 16) | 700
   end
+  if a == A_BROWSER
+    ret (1240 << 16) | 800
+  end
   if a == A_SET
     ret (1160 << 16) | 780
   end
@@ -68,14 +71,18 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
   end
   if a == A_FILES
     files_draw(win, x, y, w, h)
+    tabs_tell(win)
     ret 1
   end
   if a == A_SET
     set_draw(win, x, y, w, h)
+    tabs_tell(win)
     ret 1
   end
   if a == A_EDIT
+    tabs_own(win, a)
     edit_draw(win, x, y, w, h)
+    tabs_tell(win)
     ret 1
   end
   if a == A_TERM
@@ -134,6 +141,8 @@ fn apps_draw win:i64 x:i64 y:i64 w:i64 h:i64 a:i64 -> i64
 endfn
 
 fn apps_click win:i64 x:i64 y:i64
+  ln_mods(gget(G_CMODS))
+  ln_press(x, y)
   apps_hit(win, hit_at(win, x, y), x, y)
 endfn
 ; control hit of window win was pressed, by the pointer at x, y or from the menu of the right button
@@ -143,6 +152,7 @@ fn apps_hit win:i64 hit:i64 x:i64 y:i64
   if ua_click(win, hit, x, y) != 0
     ret
   end
+  tabs_own(win, a)
   if a == A_FILES
     files_click(win, hit, x, y)
   end
@@ -198,8 +208,13 @@ fn apps_drag win:i64 hit:i64 x:i64 y:i64
   if ua_click(win, hit, x, y) != 0
     ret
   end
+  tabs_own(win, wget(win, W_APP))
   if wget(win, W_APP) == A_IMG
     view_click(win, hit, x, y)
+    ret
+  end
+  if wget(win, W_APP) == A_TERM
+    term_click(win, hit, x, y)
     ret
   end
   r = pkg_click(win, hit, x, y, wget(win, W_APP))
@@ -238,6 +253,7 @@ fn apps_right win:i64 x:i64 y:i64
   if ua_right(win, hit) != 0
     ret
   end
+  tabs_own(win, a)
   if a == A_FILES
     files_right(win, hit)
     ret
@@ -293,9 +309,11 @@ endfn
 fn apps_key win:i64 c:i64 mods:i64
   a = wget(win, W_APP)
   cw_set(win)
+  ln_mods(mods)
   if ua_key(win, c, mods) != 0
     ret
   end
+  tabs_own(win, a)
   if a == A_FILES
     files_key(win, c, mods)
   end
@@ -352,6 +370,10 @@ fn apps_tick
       a = wget(win, W_APP)
       if ua_get(win, UA_ST) != US_NONE
         ; a program fills this window and hears of time by itself (shell/usrwin.p): the app inside the desktop keeps out of it
+        a = 0 - 1
+      end
+      if mds_hush(win) != 0
+        ; the shell of a mode that is kept ready hears of nothing (shell/mode.p)
         a = 0 - 1
       end
       if a == A_FILES
@@ -430,9 +452,12 @@ fn apps_open win:i64 a:i64
   for k 0 128
     as_set(win, k, 0)
   end
+  ts_open(win, a)
+  tabs_init(win)
   if ua_open(win, a) != 0
     ret
   end
+  tabs_own(win, a)
   if a == A_FILES
     files_init(win)
   end
@@ -490,8 +515,8 @@ fn apps_may_close win:i64 -> i64
     nt_leave(win)
   end
   if a == A_EDIT
-    if as_get(win, E_DIRTY) != 0
-      edit_ask(win, 0)
+    tabs_own(win, a)
+    if edit_leave(win) == 0
       ret 0
     end
   end
@@ -514,7 +539,7 @@ fn apps_unsaved -> i64
         end
       else
         if wget(win, W_APP) == A_EDIT
-          if as_get(win, E_DIRTY) != 0
+          if tabs_dirty(win) != 0
             ret win
           end
         end
@@ -530,6 +555,8 @@ endfn
 ; a window is closing
 fn apps_closed win:i64
   fop_closed(win)
+  ts_closed(win)
+  tabs_left(win)
   ua_closed(win)
   sh_free(win)
   pix_gone(win)
@@ -564,6 +591,7 @@ fn apps_load win:i64 a:i64 ino:i64
     ua_set(win, UA_FILE, ino + 1)
     ret
   end
+  tabs_own(win, a)
   if a == A_EDIT
     edit_load(win, ino)
   end
@@ -652,4 +680,166 @@ endfn
 fn apps_init
   sets_init()
   vfs_init()
+endfn
+
+; ---------------------------------------------------------------- the tabs of the apps that are inside the desktop (apps/tabs.p; a program has its own)
+fn tk_say win:i64 s:i64 m:i64 o:buf
+  ts_say(win, s, m, o)
+endfn
+fn tk_on win:i64 s:i64
+  ts_on(win, s)
+endfn
+fn tk_new win:i64 -> i64
+  ret ts_new(win)
+endfn
+fn tk_gone win:i64 s:i64
+  ts_gone(win, s)
+endfn
+fn tk_room win:i64 t:i64 n:i64 -> i64
+  ret ts_room(win, t, n)
+endfn
+fn tk_give win:i64 t:i64 at:i64 s:buf -> i64
+  ret ts_give(win, t, at, s)
+endfn
+fn tk_given win:i64 t:i64 n:i64
+  ts_given(win, t, n)
+endfn
+fn tk_size win:i64 t:i64 -> i64
+  ret ts_size(win, t)
+endfn
+fn tk_take win:i64 t:i64 at:i64 o:buf -> i64
+  ret ts_take(win, t, at, o)
+endfn
+fn tk_took win:i64 t:i64
+  ts_took(win, t)
+endfn
+fn tk_vert win:i64 m:i64 -> i64
+  ret ts_vert(win, m)
+endfn
+; the Editor in here has room for one text: before another window of it is used, the text of the first is put away
+fn tabs_own win:i64 a:i64
+  if a != A_EDIT
+    ret
+  end
+  v = static TKV
+  o = v.u64[3]
+  if o == win
+    ret
+  end
+  if o != 0
+    r = tabs_out(o)
+  end
+  v.u64[3] = win
+  s = tk_cur(win)
+  if s >= 0
+    if tk_rec(win, s, 1) != 0
+      tabs_in(win, s)
+    end
+  end
+endfn
+fn tabs_left win:i64
+  for s 0 32
+    tk_free(win, s)
+  end
+  v = static TKV
+  if v.u64[3] == win
+    v.u64[3] = 0
+  end
+endfn
+fn apps_tab win:i64 op:i64 s:i64 t:i64
+  a = wget(win, W_APP)
+  cw_set(win)
+  if a == A_EDIT
+    tabs_own(win, a)
+    tabs_ev(win, op, s, t)
+    ret
+  end
+  if a == A_FILES
+    tabs_ev(win, op, s, t)
+    ret
+  end
+  if a == A_SET
+    tabs_ev(win, op, s, t)
+    ret
+  end
+  ; an app that is not here: there is nothing in its tabs
+  if op == 5
+    ts_took(win, t)
+  end
+  if op == 2
+    if t >= 0
+      ts_given(win, t, 0)
+    end
+    ts_gone(win, s)
+  end
+  if op == 4
+    ts_given(win, t, 0)
+  end
+  if op == 6
+    ts_given(win, t, 0)
+  end
+endfn
+fn ap_pack win:i64 o:buf -> i64
+  a = wget(win, W_APP)
+  if a == A_EDIT
+    ret edit_pack(win, o)
+  end
+  if a == A_FILES
+    ret files_pack(win, o)
+  end
+  if a == A_SET
+    ret set_pack(win, o)
+  end
+  ret 0
+endfn
+fn ap_unpack win:i64 s:buf
+  a = wget(win, W_APP)
+  if a == A_EDIT
+    edit_unpack(win, s)
+  end
+  if a == A_FILES
+    files_unpack(win, s)
+  end
+  if a == A_SET
+    set_unpack(win, s)
+  end
+endfn
+fn ap_fresh win:i64
+  a = wget(win, W_APP)
+  if a == A_EDIT
+    edit_fresh(win)
+  end
+  if a == A_FILES
+    files_fresh(win)
+  end
+  if a == A_SET
+    set_fresh(win)
+  end
+endfn
+fn ap_tell win:i64 o:buf -> i64
+  a = wget(win, W_APP)
+  if a == A_EDIT
+    ret edit_tabname(win, o)
+  end
+  if a == A_FILES
+    ret files_tabname(win, o)
+  end
+  if a == A_SET
+    ret set_tabname(win, o)
+  end
+  ret 0
+endfn
+fn ap_ask win:i64 -> i64
+  if wget(win, W_APP) == A_EDIT
+    ret edit_tabask(win)
+  end
+  ret 1
+endfn
+fn ap_dirty win:i64 -> i64
+  if wget(win, W_APP) == A_EDIT
+    if as_get(win, E_DIRTY) != 0
+      ret 1
+    end
+  end
+  ret 0
 endfn
