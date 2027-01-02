@@ -3746,10 +3746,115 @@ fn term_h win:i64 i:i64 -> i64
   end
   ret tm_g(4)
 endfn
+; lines longer than the window is wide are broken again, as after it became narrower or was split: a listing before one of its files, other
+; lines between words. The lines of a tree stay whole
+static TLNEW 17280
+fn term_fold win:i64
+  cols = (tq_get(win, T_GW) - 56) / tm_g(2)
+  if cols < 20
+    ret
+  end
+  l = static TLINES
+  cnt = tq_get(win, T_CNT)
+  lo = imax(cnt - TROWS, 0)
+  long = 0
+  for i lo cnt
+    base = (win * TROWS + i % TROWS) * TERM_STRIDE
+    if l[base + 1] > cols
+      if term_break(win, i, 0, cols) < l[base + 1]
+        long = 1
+      end
+    end
+  end
+  if long == 0
+    ret
+  end
+  t = static TLNEW
+  m = 0
+  for i lo cnt
+    base = (win * TROWS + i % TROWS) * TERM_STRIDE
+    n = l[base + 1]
+    a = 0
+    loop
+      b = term_break(win, i, a, cols)
+      o = m % TROWS * TERM_STRIDE
+      t[o] = l[base]
+      t[o + 1] = b - a
+      t[o + TL_PATH] = l[base + TL_PATH]
+      t[o + TL_END] = l[base + TL_END]
+      for k 0 TCOLS
+        if k < b - a
+          t[o + 2 + k] = l[base + 2 + a + k]
+        end
+      end
+      m += 1
+      a = b
+      while a < n
+        if l[base + 2 + a] != 32
+          break
+        end
+        if b == n
+          break
+        end
+        a += 1
+      end
+      if a >= n
+        break
+      end
+    end
+  end
+  top = imin(m, TROWS) * TERM_STRIDE
+  base = win * TROWS * TERM_STRIDE
+  for k 0 top
+    l[base + k] = t[k]
+  end
+  tq_set(win, T_CNT, m)
+  tq_set(win, T_SCR, 0)
+  tq_set(win, T_SA, 0)
+  tq_set(win, T_SZ, 0)
+endfn
+; where the part of line i that begins at letter a ends
+fn term_break win:i64 i:i64 a:i64 cols:i64 -> i64
+  l = static TLINES
+  base = (win * TROWS + i % TROWS) * TERM_STRIDE + 2
+  k = l[base - 2]
+  n = l[base - 1]
+  if n - a <= cols
+    ret n
+  end
+  if either(k, 1, 5) != 0
+    ret n
+  end
+  q = a + cols
+  if k == 4
+    while q > a
+      if l[base + q] - TLK_DIR u<= TLK_PIC - TLK_DIR
+        ret q
+      end
+      q -= 1
+    end
+    ret n
+  end
+  while q > a + cols / 2
+    if l[base + q] == 32
+      ret q
+    end
+    q -= 1
+  end
+  q = a + cols
+  while q > a + 1
+    if u8_in(l[base + q]) == 0
+      break
+    end
+    q -= 1
+  end
+  ret q
+endfn
 
 fn term_part_draw win:i64 x:i64 y:i64 w:i64 h:i64
   tq_set(win, T_GW, w)
   tm_geo(win, x)
+  term_fold(win)
   g = static TGEO
   fnt = g.u64[5]
   rh = g.u64[4]

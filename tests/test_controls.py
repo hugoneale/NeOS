@@ -112,10 +112,10 @@ sys.path.insert(0, os.path.join(ROOT, 'tests'))
 from pemake import build
 PROG = Sc().app('term').t(8).typ('echo x > setup.exe', 1).key(13, 0, 3)
 PROG.c += [f'W {NEW} 256'] + [f'W {NEW} {x}' for x in build(64, sub=2, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess']), ('WININET.dll', ['InternetOpenUrlA'])], code_flags=0xe0000020)]
-STATES['program check'] = PROG.click(890, 126).t(12).app('setup.exe').t(30).key(27, 0, 12).c       # the Terminal is closed first
+STATES['program check'] = PROG.click(1110, 126).t(12).app('setup.exe').t(30).key(27, 0, 12).c       # the Terminal is closed first
 TOOL = Sc().app('term').t(8).typ('echo x > tool.exe', 1).key(13, 0, 3)
 TOOL.c += [f'W {NEW} 256'] + [f'W {NEW} {x}' for x in build(64, sub=3, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess'])])]
-STATES['program check: allow'] = TOOL.click(890, 126).t(12).app('tool.exe').t(30).key(27, 0, 12).click(578, 306).t(6).c      # what the user lets it have
+STATES['program check: allow'] = TOOL.click(1110, 126).t(12).app('tool.exe').t(30).key(27, 0, 12).click(578, 306).t(6).c      # what the user lets it have
 STATES['program check: none'] = app('program check')
 # Settings: every category, and the pages where something works (their numbers: build/setmap.p). A setting that waits is no control
 def setting(place, *more): return app('sett') + [f'o {place}'] + list(more) + ['T', 'R'] * 3
