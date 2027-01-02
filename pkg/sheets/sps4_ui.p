@@ -307,12 +307,6 @@ fn sps_then nx:i64
   sps_after()
 endfn
 
-; a tool with a word on it, lit when on
-fn sps_tb id:i64 x:i64 y:i64 w:i64 k:i64 on:i64
-  hot_set(on)
-  btn(id, x, y, w, k)
-endfn
-
 ; save under the name in the field
 fn sps_save_named
   b = static SPS_NM
@@ -700,7 +694,9 @@ fn sps_grid x:i64 y:i64 w:i64 h:i64
       if cx + cw2 <= x + w
         dsc(F_SMALL, cx, y + 4, s, fit(cw2, th_muted()))
       end
-      rrect(cx + cw2 - 1, y, 1, h, line)
+      if cx + cw2 <= x + w
+        rrect(cx + cw2 - 1, y, 1, h, line)
+      end
     end
     cx += cw2
   end
@@ -809,63 +805,69 @@ fn sps_cell_at x:i64 y:i64 -> i64
   ret r * SPS_COLS + c
 endfn
 
-fn sps_tools x:i64 y:i64 w:i64
-  cur = sps_g(SPS_CUR)
-  lw = sps_c(cur, 2)
-  tx = x + 16
-  sps_tb(10, tx, y, 64, AT_SPS_NEW, 0)
-  tx += 70
-  sps_tb(11, tx, y, 68, AT_SPS_OPEN, 0)
-  tx += 74
-  sps_tb(12, tx, y, 64, AT_SPS_SAVE, 0)
-  tx += 70
-  sps_tb(13, tx, y, 88, AT_SPS_SAVEAS, 0)
-  tx += 104
-  sps_tb(14, tx, y, 68, AT_SPS_UNDO, 0)
-  tx += 74
-  sps_tb(15, tx, y, 68, AT_SPS_REDO, 0)
-  tx += 84
-  sps_tb(16, tx, y, 96, AT_SPS_SORTA, 0)
-  tx += 102
-  sps_tb(17, tx, y, 96, AT_SPS_SORTZ, 0)
-  tx += 112
-  on = 0
-  if sps_g(SPS_CHART) != 0
-    on = 1
+; where everything is (apps/frame.p): two rows of tools, 1 the line a cell is typed in, 2 the cells, 3 the foot
+fn sps_tree
+  lw = sps_c(sps_g(SPS_CUR), 2)
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 0, 0, 0)
+  i = el_open(EK_COL, 4)
+  el_pad(i, 4, 1, 2)
+  el(i, EC_GROW, 1)
+  i = fm_tools()
+  el_pad(i, 0, 0, 1)
+  i = fm_word_tool(10, 64, 5 << 16 | AT_SPS_NEW, 0)
+  i = fm_word_tool(11, 68, 1 << 16 | AT_SPS_OPEN, 0)
+  i = fm_word_tool(12, 64, 34 << 16 | AT_SPS_SAVE, 0)
+  i = fm_word_tool(13, 88, 206 << 16 | AT_SPS_SAVEAS, 0)
+  el(i, EC_RANK, 6)
+  fm_gap(1)
+  i = fm_word_tool(14, 68, 192 << 16 | AT_SPS_UNDO, 0)
+  el(i, EC_RANK, 2)
+  i = fm_word_tool(15, 68, 170 << 16 | AT_SPS_REDO, 0)
+  el(i, EC_RANK, 2)
+  fm_gap(2)
+  i = fm_word_tool(16, 96, 82 << 16 | AT_SPS_SORTA, 0)
+  i = fm_word_tool(17, 96, 82 << 16 | AT_SPS_SORTZ, 0)
+  el(i, EC_RANK, 5)
+  fm_gap(3)
+  i = fm_word_tool(18, 76, 201 << 16 | AT_SPS_CHART, sel_flag(1, imin(sps_g(SPS_CHART), 1)))
+  el(i, EC_RANK, 3)
+  el_close()
+  i = fm_tools()
+  el_pad(i, 0, 0, 1)
+  for k 0 5
+    i = fm_word_tool(20 + k, 84, AT_SPS_F0 + k, sel_flag((lw >> 4) & 15, k))
+    el(i, EC_SW, 74)
+    el(i, EC_RANK, k & 3)
   end
-  sps_tb(18, tx, y, 76, AT_SPS_CHART, on)
-  ; second row
-  y += 42
-  tx = x + 16
-  fmt = (lw >> 4) & 15
-  for i 0 5
-    on = 0
-    if fmt == i
-      on = 1
-    end
-    sps_tb(20 + i, tx, y, 84, AT_SPS_F0 + i, on)
-    tx += 88
+  fm_gap(4)
+  i = fm_word_tool(26, 36, AT_SPS_BB, (lw >> 8) & 1)
+  fm_gap(5)
+  for k 0 3
+    i = fm_word_tool(27 + k, 64, (195 + k) << 16 | AT_SPS_AL + k, sel_flag((lw >> 9) & 3, k + 1))
+    el(i, EC_RANK, 4)
   end
-  tx += 8
-  sps_tb(26, tx, y, 36, AT_SPS_BB, (lw >> 8) & 1)
-  tx += 48
-  al = (lw >> 9) & 3
-  for i 0 3
-    on = 0
-    if al == i + 1
-      on = 1
-    end
-    sps_tb(27 + i, tx, y, 64, AT_SPS_AL + i, on)
-    tx += 68
-  end
-  tx += 12
-  sps_tb(30, tx, y, 84, AT_SPS_NARROW, 0)
-  tx += 88
-  sps_tb(31, tx, y, 76, AT_SPS_WIDE, 0)
-  tx += 92
-  sps_tb(32, tx, y, 88, AT_SPS_FILLD, 0)
-  tx += 92
-  sps_tb(33, tx, y, 88, AT_SPS_FILLR, 0)
+  fm_gap(6)
+  i = fm_word_tool(30, 84, 204 << 16 | AT_SPS_NARROW, 0)
+  el(i, EC_RANK, 5)
+  i = fm_word_tool(31, 76, 205 << 16 | AT_SPS_WIDE, 0)
+  el(i, EC_RANK, 5)
+  fm_gap(7)
+  i = fm_word_tool(32, 88, 202 << 16 | AT_SPS_FILLD, 0)
+  el(i, EC_RANK, 6)
+  i = fm_word_tool(33, 88, 203 << 16 | AT_SPS_FILLR, 0)
+  el(i, EC_RANK, 6)
+  el_close()
+  i = fm_part(1, 200, 600, 36)
+  el(i, EC_GROW, 1)
+  el_close()
+  i = fm_part(2, 200, 600, 60)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  i = fm_part(3, 200, 600, 30)
+  el(i, EC_GROW, 1)
+  el_close()
 endfn
 
 ; the line the cell is typed in
@@ -881,23 +883,23 @@ fn sps_bar x:i64 y:i64 w:i64
   if sps_g(SPS_EDIT) == 2
     n = sps_g(SPS_EN)
     s = slice e 0 n
-    tfield(x + 16, y, 96, s, 1)
+    tfield(x, y, 96, s, 1)
   else
-    edged(x + 16, y, 96, 36, 8)
-    dsc(F_BTN, x + 16, y + 8, s, fit(96, th_ink()))
+    edged(x, y, 96, 36, 8)
+    dsc(F_BTN, x, y + 8, s, fit(96, th_ink()))
   end
-  hit(5, x + 16, y, 96, 36)
+  hit(5, x, y, 96, 36)
   if sps_g(SPS_EDIT) == 1
     n = sps_g(SPS_EN)
     s = slice e 0 n
-    tfield(x + 120, y, w - 136, s, 1)
+    tfield(x + 104, y, w - 104, s, 1)
   else
     t = slice b 64 256
     n = sps_text(sps_g(SPS_CUR), t)
     s = slice b 64 n
-    tfield(x + 120, y, w - 136, s, 0)
+    tfield(x + 104, y, w - 104, s, 0)
   end
-  hit(4, x + 120, y, w - 136, 36)
+  hit(4, x + 104, y, w - 104, 36)
 endfn
 
 ; sum, average and count of the numbers that are chosen
@@ -1002,10 +1004,21 @@ fn sps_draw win:i64 x:i64 y:i64 w:i64 h:i64
     ret
   end
   sps_mirror(win)
-  sps_grid(x, y + 180, w, imax(h - 180 - 30, 60))
-  sps_tools(x, y + 50, w)
-  sps_bar(x, y + 136, w)
-  sps_foot(x, y + h - 23, w)
+  sps_tree()
+  fm_solve(A_SHEETS, x, y + TITLEH, w, h - TITLEH)
+  i = fm_at(2)
+  if fm_w(i) != 0
+    sps_grid(fm_x(i), fm_y(i) + 4, fm_w(i), imax(fm_h(i) - 4, 60))
+  end
+  fm_draw(A_SHEETS, win)
+  i = fm_at(1)
+  if fm_w(i) != 0
+    sps_bar(fm_x(i), fm_y(i), fm_w(i))
+  end
+  i = fm_at(3)
+  if fm_w(i) != 0
+    sps_foot(fm_x(i), fm_y(i) + 7, fm_w(i))
+  end
   if sps_g(SPS_CHART) != 0
     sps_chart(x + w - 520, y + h - 30 - 350, 500, 330)
   end

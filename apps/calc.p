@@ -520,22 +520,188 @@ endfn
 fn calc_tick win:i64
 endfn
 
+; ---------------------------------------------------------------- the window, on Lattice (apps/frame.p)
+; parts: 1 the display, 2 the modes, 3 what stands beside it, CF_KEY + code a key of the keypad, CF_SIDE + code one of the keys beside it
+const CF_KEY 512
+const CF_SIDE 1024
+fn calc_key_tree code:i64 kind:i64 kh:i64
+  i = fm_part(CF_KEY + code, 30, 60, kh)
+  el(i, EC_GROW, 1)
+  el(i, EC_TAG, kind)
+endfn
+fn calc_pad_tree kh:i64
+  i = el_open(EK_GRID, 5)
+  el_pad(i, 0, 0, 2)
+  el(i, EC_COLS, 4)
+  el(i, EC_GROW, 1)
+  calc_key_tree(99, 1, kh)
+  calc_key_tree(98, 1, kh)
+  calc_key_tree(37, 1, kh)
+  calc_key_tree(47, 2, kh)
+  for n 7 10
+    calc_key_tree(48 + n, 0, kh)
+  end
+  calc_key_tree(42, 2, kh)
+  for n 4 7
+    calc_key_tree(48 + n, 0, kh)
+  end
+  calc_key_tree(45, 2, kh)
+  for n 1 4
+    calc_key_tree(48 + n, 0, kh)
+  end
+  calc_key_tree(43, 2, kh)
+  calc_key_tree(110, 1, kh)
+  calc_key_tree(48, 0, kh)
+  calc_key_tree(46, 0, kh)
+  calc_key_tree(61, 3, kh)
+  el_close()
+endfn
+; beside the keypad: what was worked out before, more keys, the bases, or the converter
+fn calc_side_tree mode:i64 kh:i64
+  i = el_open(EK_COL, 6)
+  gap = 4
+  if mode == 3
+    gap = 3
+  end
+  el_pad(i, 0, 0, gap)
+  el(i, EC_GROW, 1)
+  if mode == 0
+    i = fm_part(3, 150, 260, 300)
+    el(i, EC_GROW, 1)
+    el(i, EC_GROWY, 1)
+    el_close()
+    ret
+  end
+  i = fm_part(3, 150, 260, 128)
+  el(i, EC_GROW, 1)
+  i = el_open(EK_GRID, 7)
+  el_pad(i, 0, 0, 2)
+  el(i, EC_GROW, 1)
+  el(i, EC_COLS, 4)
+  n = 20
+  first = 300
+  least = 30
+  if mode == 2
+    n = 19
+    first = 320
+  end
+  if mode == 3
+    el_pad(i, 0, 0, 1)
+    el(i, EC_COLS, 2)
+    n = 10
+    first = 350
+    kh = 30
+    least = 70
+  end
+  for j 0 n
+    i = fm_part(CF_SIDE + first + j, least, 60, kh)
+    el(i, EC_GROW, 1)
+  end
+  el_close()
+  if mode == 3
+    for j 0 2
+      i = fm_part(8 + j, 150, 260, 36)
+      el(i, EC_GROW, 1)
+    end
+    i = fm_tool(374, 200, AT_CALC_SWAP)
+    el(i, EC_GROW, 1)
+  end
+  el_close()
+endfn
+fn calc_tree win:i64 w:i64 h:i64
+  mode = as_get(win, C_MODE)
+  ; as far from the title bar as from the sides, where there is room; then the keys are as tall as they look best
+  py = 2
+  if h >= 580
+    py = 6
+  end
+  kh = clamp((h - py * 8 - 128 - 16 - 52 - 32) / 5, 30, 62)
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 6, py, 4)
+  i = el_open(EK_ROW, 254)
+  el_pad(i, 0, 0, 6)
+  el(i, EC_GROW, 1)
+  i = el_open(EK_COL, 4)
+  el_pad(i, 0, 0, 4)
+  if w >= 600
+    el(i, EC_MW, 368)
+    el(i, EC_MAXW, 368)
+  else
+    el(i, EC_GROW, 1)
+  end
+  i = fm_part(1, 180, 368, 128)
+  el(i, EC_GROW, 1)
+  calc_pad_tree(kh)
+  el_close()
+  if w >= 600
+    calc_side_tree(mode, kh)
+  end
+  el_close()
+  i = fm_part(2, 200, 400, 36)
+  el(i, EC_GROW, 1)
+  el_close()
+endfn
 fn calc_draw win:i64 x:i64 y:i64 w:i64 h:i64
   appcard(x, y, w, h)
+  mode = as_get(win, C_MODE)
+  calc_tree(win, w, h - TITLEH)
+  fm_solve(A_CALC, x, y + TITLEH, w, h - TITLEH)
+  i = fm_at(1)
+  if fm_w(i) != 0
+    calc_display(win, fm_x(i), fm_y(i), fm_w(i))
+  end
+  i = fm_at(2)
+  if fm_w(i) != 0
+    segs(340, fm_x(i), fm_y(i), 4 << 32 | (fm_w(i) / 4), AT_CALC_M0 << 8 | mode)
+  end
+  i = fm_at(3)
+  if fm_w(i) != 0
+    hx = fm_x(i)
+    hw = fm_w(i)
+    if mode == 0
+      calc_side0(win, hx, fm_y(i), hw, fm_h(i))
+    end
+    if mode == 1
+      calc_side1(win, hx, fm_y(i), hw)
+    end
+    if mode == 2
+      calc_side2(win, hx, fm_y(i), hw)
+    end
+    if mode == 3
+      calc_side3(win, hx, fm_y(i), hw)
+    end
+  end
+  for j 0 2
+    i = fm_at(8 + j)
+    if fm_w(i) != 0
+      calc_unit(win, j, fm_x(i), fm_y(i), fm_w(i))
+    end
+  end
+  n = el_count()
+  for i 0 n
+    k = el_get(i, EC_KEY)
+    w2 = fm_w(i)
+    if w2 != 0
+      if k >= CF_KEY
+        if k < CF_SIDE
+          calc_k(fm_x(i), fm_y(i), w2, fm_h(i), k - CF_KEY, el_get(i, EC_TAG))
+        else
+          if k < 2048
+            calc_sk(win, k - CF_SIDE, fm_x(i), fm_y(i), w2 << 16 | fm_h(i))
+          end
+        end
+      end
+    end
+  end
+  fm_draw(A_CALC, win)
+endfn
+fn calc_display win:i64 px:i64 y:i64 pw:i64
   ink = th_ink()
   mode = as_get(win, C_MODE)
-  ; as far from the title bar as from the sides, where there is room
-  if h >= 624
-    y += 16
-  end
-  px = x + 24
-  pw = 368
-  if w < 600
-    pw = w - 48
-  end
   ; display
-  edged(px, y + 52, pw, 128, 10)
-  tip_area(1, px, y + 52, pw, 128)
+  edged(px, y, pw, 128, 10)
+  tip_area(1, px, y, pw, 128)
   tmp = static CTMP
   op = as_get(win, C_OP)
   if op != 0
@@ -544,10 +710,10 @@ fn calc_draw win:i64 x:i64 y:i64 w:i64 h:i64
     tmp[n + 1] = calc_opch(op)
     n2 = n + 2
     s = slice tmp 0 n2
-    dsr(F_BODY, px + pw - 20, y + 64, s, th_muted())
+    dsr(F_BODY, px + pw - 20, y + 12, s, th_muted())
   else
     if mode == 3
-      dkr(F_BODY, px + pw - 20, y + 64, AT_CALC_U0 + calc_uidx(win, C_FROM), th_muted())
+      dkr(F_BODY, px + pw - 20, y + 12, AT_CALC_U0 + calc_uidx(win, C_FROM), th_muted())
     end
   end
   pd = as_get(win, C_PD)
@@ -556,7 +722,7 @@ fn calc_draw win:i64 x:i64 y:i64 w:i64 h:i64
       tmp[i] = 40
     end
     s = slice tmp 0 pd
-    dt(F_BODY, px + 20, y + 64, s, th_muted())
+    dt(F_BODY, px + 20, y + 12, s, th_muted())
   end
   err = as_get(win, C_ERR)
   if err != 0
@@ -568,7 +734,7 @@ fn calc_draw win:i64 x:i64 y:i64 w:i64 h:i64
       k = AT_CALC_NAN
     end
     sw = dkw(F_H2, k)
-    dk(F_H2, px + pw - 20 - sw, y + 108, k, th_acc_text())
+    dk(F_H2, px + pw - 20 - sw, y + 56, k, th_acc_text())
   else
     n = calc_show(win, as_get(win, C_ENT), tmp, 0)
     s = slice tmp 0 n
@@ -579,12 +745,12 @@ fn calc_draw win:i64 x:i64 y:i64 w:i64 h:i64
     if dtw(f, s) > pw - 40
       f = F_H2
     end
-    fy = y + 94
+    fy = y + 42
     if f == F_WORD
-      fy = y + 100
+      fy = y + 48
     end
     if f == F_H2
-      fy = y + 118
+      fy = y + 66
       ; a long binary number: the low digits stay in sight, all of it stands beside the keypad
       while dtw(f, s) > pw - 40
         n -= 1
@@ -592,31 +758,6 @@ fn calc_draw win:i64 x:i64 y:i64 w:i64 h:i64
       end
     end
     dsr(f, px + pw - 20, fy, s, ink)
-  end
-  ; keypad: 4 columns x 5 rows
-  bw = (pw - 36) / 4
-  ky = y + 196
-  for r 0 5
-    calc_row(win, px, ky + r * 70, bw, 62, r)
-  end
-  if h >= 600
-    segs(340, px, y + 556, 4 << 32 | ((w - 48) / 4), AT_CALC_M0 << 8 | mode)
-  end
-  if w >= 600
-    hx = px + pw + 24
-    hw = w - hx + x - 24
-    if mode == 0
-      calc_side0(win, hx, y, hw)
-    end
-    if mode == 1
-      calc_side1(win, hx, y, hw)
-    end
-    if mode == 2
-      calc_side2(win, hx, y, hw)
-    end
-    if mode == 3
-      calc_side3(win, hx, y, hw)
-    end
   end
 endfn
 
@@ -637,23 +778,106 @@ fn calc_hlist win:i64 hx:i64 ty:i64 hw:i64 rows:i64
   end
 endfn
 
-fn calc_side0 win:i64 hx:i64 y:i64 hw:i64
-  dk(F_ROWT, hx, y + 52, AT_HISTORY, th_ink())
-  sep(hx, y + 90, hw)
-  calc_hlist(win, hx, y + 104, hw, 8)
-  tip_area(2, hx, y + 48, hw, 480)
+fn calc_side0 win:i64 hx:i64 y:i64 hw:i64 h:i64
+  dk(F_ROWT, hx, y, AT_HISTORY, th_ink())
+  sep(hx, y + 38, hw)
+  calc_hlist(win, hx, y + 52, hw, clamp((h - 52) / 40, 1, 8))
+  tip_area(2, hx, y, hw, h)
 endfn
 
 ; scientific: the last three sums, then twenty keys
 fn calc_side1 win:i64 hx:i64 y:i64 hw:i64
-  edged(hx, y + 52, hw, 128, 10)
-  calc_hlist(win, hx + 16, y + 62, hw - 32, 3)
-  tip_area(2, hx, y + 52, hw, 128)
-  bw = (hw - 36) / 4
+  edged(hx, y, hw, 128, 10)
+  calc_hlist(win, hx + 16, y + 10, hw - 32, 3)
+  tip_area(2, hx, y, hw, 128)
+endfn
+
+; programmer: the number in all four bases, then the keys
+fn calc_side2 win:i64 hx:i64 y:i64 hw:i64
+  edged(hx, y, hw, 128, 10)
+  tip_area(3, hx, y, hw, 128)
+  tmp = static CTMP
+  v = as_get(win, C_ENT)
+  ty = y + 8
+  for i 0 4
+    dk(F_SMALL, hx + 14, ty, AT_CALC_P0 + i, th_muted())
+    n = calc_pfmt(v, tmp, calc_basen(i))
+    if n > 32
+      n2 = n - 32
+      s = slice tmp 0 n2
+      dtf(F_SMALL, hx + 58, ty, s, fit(hw - 70, th_ink()))
+      ty += 20
+      s = slice tmp n2 32
+      dtf(F_SMALL, hx + 58, ty, s, fit(hw - 70, th_ink()))
+    else
+      s = slice tmp 0 n
+      dtf(F_SMALL, hx + 58, ty, s, fit(hw - 70, th_ink()))
+    end
+    ty += 23
+  end
+endfn
+
+; converter: the answer, the ten kinds, the two units
+fn calc_side3 win:i64 hx:i64 y:i64 hw:i64
+  edged(hx, y, hw, 128, 10)
+  tmp = static CTMP
   b = static ATB
-  for i 0 20
+  r = calc_conv(win, as_get(win, C_ENT))
+  dec = as_get(win, C_CDEC)
+  as_set(win, C_CRES, r)
+  if dec < 0
+    dk(F_H2, hx + 16, y + 16, AT_CALC_OVF, th_acc_text())
+  else
+    tmp[0] = 61
+    tmp[1] = 32
+    u = slice tmp 2 90
+    n = 2 + calc_fmtd(r, u, dec)
+    s = slice tmp 0 n
+    f = F_H2
+    if dtw(f, s) > hw - 32
+      f = F_ROWT
+    end
+    dtf(f, hx + 16, y + 16, s, fit(hw - 32, th_ink()))
+  end
+  dk(F_BODY, hx + 16, y + 84, AT_CALC_U0 + calc_uidx(win, C_TO), fit(hw - 32, th_muted()))
+endfn
+fn calc_unit win:i64 j:i64 hx:i64 y:i64 hw:i64
+  tmp = static CTMP
+  b = static ATB
+  k1 = static CK1
+  k1[0] = 60
+  s = slice k1 0 1
+  btns(370 + j * 2, hx, y, 40, s)
+  n = atext(AT_CALC_FROM + j)
+  for i 0 n
+    tmp[i] = b[i]
+  end
+  m = atext(AT_CALC_U0 + calc_uidx(win, C_FROM + j))
+  for i 0 m
+    tmp[n + i] = b[i]
+  end
+  nm = n + m
+  s = slice tmp 0 nm
+  dsc(F_BODY, hx + 44, y + 7, s, fit(hw - 88, th_ink()))
+  k1[0] = 62
+  s = slice k1 0 1
+  btns(371 + j * 2, hx + hw - 40, y, 40, s)
+endfn
+; one thing beside the keypad by its number: a key of the scientific (300) or the programmer's mode (320), or a kind of unit (350). wh = width << 16 | height
+fn calc_sk win:i64 id:i64 x:i64 y:i64 wh:i64
+  b = static ATB
+  if id >= 350
+    c = id - 350
+    w = wh >> 16
+    row_bg(x, y, w, 30, sel_flag(c, as_get(win, C_CAT)))
+    fm_word(F_BODY, x + 10, y + 4, AT_CALC_C0 + c, fit(w - 16, th_ink()))
+    hit(id, x, y, w, 30)
+    ret
+  end
+  kind = 1
+  if id < 320
+    i = id - 300
     k = AT_CALC_S0 + i
-    kind = 1
     if i == 14
       kind = 2
     end
@@ -678,36 +902,9 @@ fn calc_side1 win:i64 hx:i64 y:i64 hw:i64
     n = atext(k)
     s = slice b 0 n
     kind_set(kind)
-    key_btn(300 + i, hx + i % 4 * (bw + 12), y + 196 + i / 4 * 70, (bw << 16) | 62, s)
-  end
-endfn
-
-; programmer: the number in all four bases, then the keys
-fn calc_side2 win:i64 hx:i64 y:i64 hw:i64
-  edged(hx, y + 52, hw, 128, 10)
-  tip_area(3, hx, y + 52, hw, 128)
-  tmp = static CTMP
-  v = as_get(win, C_ENT)
-  ty = y + 60
-  for i 0 4
-    dk(F_SMALL, hx + 14, ty, AT_CALC_P0 + i, th_muted())
-    n = calc_pfmt(v, tmp, calc_basen(i))
-    if n > 32
-      n2 = n - 32
-      s = slice tmp 0 n2
-      dtf(F_SMALL, hx + 58, ty, s, fit(hw - 70, th_ink()))
-      ty += 20
-      s = slice tmp n2 32
-      dtf(F_SMALL, hx + 58, ty, s, fit(hw - 70, th_ink()))
-    else
-      s = slice tmp 0 n
-      dtf(F_SMALL, hx + 58, ty, s, fit(hw - 70, th_ink()))
-    end
-    ty += 23
-  end
-  bw = (hw - 36) / 4
-  b = static ATB
-  for i 0 19
+    key_btn(id, x, y, wh, s)
+  else
+    i = id - 320
     kind = 2
     if i < 4
       kind = 1
@@ -729,102 +926,7 @@ fn calc_side2 win:i64 hx:i64 y:i64 hw:i64
     n = atext(AT_CALC_P0 + i)
     s = slice b 0 n
     kind_set(kind)
-    key_btn(320 + i, hx + i % 4 * (bw + 12), y + 196 + i / 4 * 70, (bw << 16) | 62, s)
-  end
-endfn
-
-; converter: the answer, the ten kinds, the two units
-fn calc_side3 win:i64 hx:i64 y:i64 hw:i64
-  edged(hx, y + 52, hw, 128, 10)
-  tmp = static CTMP
-  b = static ATB
-  r = calc_conv(win, as_get(win, C_ENT))
-  dec = as_get(win, C_CDEC)
-  as_set(win, C_CRES, r)
-  if dec < 0
-    dk(F_H2, hx + 16, y + 68, AT_CALC_OVF, th_acc_text())
-  else
-    tmp[0] = 61
-    tmp[1] = 32
-    u = slice tmp 2 90
-    n = 2 + calc_fmtd(r, u, dec)
-    s = slice tmp 0 n
-    f = F_H2
-    if dtw(f, s) > hw - 32
-      f = F_ROWT
-    end
-    dtf(f, hx + 16, y + 68, s, fit(hw - 32, th_ink()))
-  end
-  dk(F_BODY, hx + 16, y + 136, AT_CALC_U0 + calc_uidx(win, C_TO), fit(hw - 32, th_muted()))
-  cw2 = (hw - 8) / 2
-  cat = as_get(win, C_CAT)
-  for c 0 10
-    cx = hx + c % 2 * (cw2 + 8)
-    cy = y + 196 + c / 2 * 32
-    on = 0
-    if c == cat
-      on = 1
-    end
-    row_bg(cx, cy, cw2, 30, on)
-    dk(F_BODY, cx + 10, cy + 4, AT_CALC_C0 + c, fit(cw2 - 16, th_ink()))
-    hit(350 + c, cx, cy, cw2, 30)
-  end
-  for j 0 2
-    sy = y + 368 + j * 44
-    k1 = static CK1
-    k1[0] = 60
-    s = slice k1 0 1
-    btns(370 + j * 2, hx, sy, 40, s)
-    n = atext(AT_CALC_FROM + j)
-    for i 0 n
-      tmp[i] = b[i]
-    end
-    m = atext(AT_CALC_U0 + calc_uidx(win, C_FROM + j))
-    for i 0 m
-      tmp[n + i] = b[i]
-    end
-    nm = n + m
-    s = slice tmp 0 nm
-    dsc(F_BODY, hx + 44, sy + 7, s, fit(hw - 88, th_ink()))
-    k1[0] = 62
-    s = slice k1 0 1
-    btns(371 + j * 2, hx + hw - 40, sy, 40, s)
-  end
-  btn(374, hx, y + 460, hw, AT_CALC_SWAP)
-endfn
-
-; one keypad row; codes are the region ids; kind 0 number, 1 function, 2 operator
-fn calc_row win:i64 px:i64 ky:i64 bw:i64 bh:i64 r:i64
-  s = bw + 12
-  if r == 0
-    calc_k(px, ky, bw, bh, 99, 1)
-    calc_k(px + s, ky, bw, bh, 98, 1)
-    calc_k(px + s * 2, ky, bw, bh, 37, 1)
-    calc_k(px + s * 3, ky, bw, bh, 47, 2)
-  end
-  if r == 1
-    calc_k(px, ky, bw, bh, 55, 0)
-    calc_k(px + s, ky, bw, bh, 56, 0)
-    calc_k(px + s * 2, ky, bw, bh, 57, 0)
-    calc_k(px + s * 3, ky, bw, bh, 42, 2)
-  end
-  if r == 2
-    calc_k(px, ky, bw, bh, 52, 0)
-    calc_k(px + s, ky, bw, bh, 53, 0)
-    calc_k(px + s * 2, ky, bw, bh, 54, 0)
-    calc_k(px + s * 3, ky, bw, bh, 45, 2)
-  end
-  if r == 3
-    calc_k(px, ky, bw, bh, 49, 0)
-    calc_k(px + s, ky, bw, bh, 50, 0)
-    calc_k(px + s * 2, ky, bw, bh, 51, 0)
-    calc_k(px + s * 3, ky, bw, bh, 43, 2)
-  end
-  if r == 4
-    calc_k(px, ky, bw, bh, 110, 1)
-    calc_k(px + s, ky, bw, bh, 48, 0)
-    calc_k(px + s * 2, ky, bw, bh, 46, 0)
-    calc_k(px + s * 3, ky, bw, bh, 61, 3)
+    key_btn(id, x, y, wh, s)
   end
 endfn
 

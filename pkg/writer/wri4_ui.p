@@ -549,158 +549,128 @@ fn wri_indent d:i64
   wri_set_para(0xc0000000, lev << 30)
 endfn
 
-; a tool with a word on it, lit when on
-fn wri_tb id:i64 x:i64 y:i64 w:i64 k:i64 on:i64
-  hot_set(on)
-  btn(id, x, y, w, k)
-endfn
-
-; a tool with lines on it. kind: 0 to 3 the four ways to set a paragraph, 4 bullets, 5 numbers
-fn wri_lb id:i64 x:i64 y:i64 kind:i64 on:i64
-  btn_box(x, y, 40, 36, on)
-  col = th_ink()
-  if on != 0
-    col = 0xffffff
-  end
-  p = pk(0, col, 256)
-  for i 0 4
-    lw = 20
-    if i & 1 != 0
-      if kind != 3
-        lw = 12
-      end
-    end
-    lx = x + 10
-    if kind == 1
-      lx = x + 10 + (20 - lw) / 2
-    end
-    if kind == 2
-      lx = x + 30 - lw
-    end
-    if kind >= 4
-      lx = x + 17
-      lw = 14
-      if kind == 4
-        rrect(x + 10, y + 9 + i * 5, 3, 3, p)
-      else
-        rrect(x + 11, y + 9 + i * 5, 1, 3, p)
-        rrect(x + 13, y + 11 + i * 5, 1, 1, p)
-      end
-    end
-    rrect(lx, y + 10 + i * 5, lw, 2, p)
-  end
-  hit(id, x, y, 40, 36)
-endfn
-
-fn wri_tools1 x:i64 y:i64 w:i64
-  b = static WRI_WB
-  tx = x + 16
-  wri_tb(10, tx, y, 64, AT_WRI_NEW, 0)
-  tx += 70
-  wri_tb(11, tx, y, 68, AT_WRI_OPEN, 0)
-  tx += 74
-  wri_tb(12, tx, y, 64, AT_WRI_SAVE, 0)
-  tx += 70
-  wri_tb(13, tx, y, 88, AT_WRI_SAVEAS, 0)
-  tx += 104
-  wri_tb(14, tx, y, 68, AT_WRI_UNDO, 0)
-  tx += 74
-  wri_tb(15, tx, y, 68, AT_WRI_REDO, 0)
-  tx += 84
-  wri_tb(19, tx, y, 64, AT_WRI_FIND, 0)
-  tx += 80
-  btnv(16, tx, y, 36, 58)
-  n = uw_itoa(b, 0, wri_g(WRI_ZOOM))
-  b[n] = 37
-  n += 1
-  s = slice b 0 n
-  dsc(F_BTN, tx + 36, y + 8, s, fit(56, th_ink()))
-  tx += 92
-  btnv(17, tx, y, 36, 83)
-  tx += 52
-  wri_tb(18, tx, y, 72, AT_WRI_A4 + wri_g(WRI_PAPER), 0)
-endfn
-
-fn wri_tools2 x:i64 y:i64 w:i64
-  b = static WRI_WB
+; where everything is (apps/frame.p): two rows of tools, 1 the pages, 2 the foot. Among the tools: 3 how large the page is shown,
+; 4 the typeface, 5 the size of the letters, 6 their colour
+fn wri_tree
   a = wri_now()
   pa = wri_para(wri_g(WRI_CUR))
-  tx = x + 16
-  fam = a & 15
-  if fam >= tt_families()
-    fam = wri_g(WRI_SANS)
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 0, 0, 0)
+  i = el_open(EK_COL, 7)
+  el_pad(i, 4, 1, 2)
+  el(i, EC_GROW, 1)
+  i = fm_tools()
+  el_pad(i, 0, 0, 1)
+  i = fm_word_tool(10, 64, 5 << 16 | AT_WRI_NEW, 0)
+  i = fm_word_tool(11, 68, 1 << 16 | AT_WRI_OPEN, 0)
+  i = fm_word_tool(12, 64, 34 << 16 | AT_WRI_SAVE, 0)
+  i = fm_word_tool(13, 88, 206 << 16 | AT_WRI_SAVEAS, 0)
+  el(i, EC_RANK, 6)
+  fm_gap(1)
+  i = fm_word_tool(14, 68, 192 << 16 | AT_WRI_UNDO, 0)
+  i = fm_word_tool(15, 68, 170 << 16 | AT_WRI_REDO, 0)
+  fm_gap(2)
+  i = fm_word_tool(19, 64, 19 << 16 | AT_WRI_FIND, 0)
+  fm_gap(3)
+  i = fm_tool(16, 36, 58 << 16)
+  el(i, EC_RANK, 3)
+  i = fm_part(3, 48, 48, 36)
+  el(i, EC_RANK, 3)
+  i = fm_tool(17, 36, 83 << 16)
+  el(i, EC_RANK, 3)
+  fm_gap(4)
+  i = fm_word_tool(18, 72, AT_WRI_A4 + wri_g(WRI_PAPER), 0)
+  el(i, EC_RANK, 5)
+  el_close()
+  i = fm_tools()
+  el_pad(i, 0, 0, 1)
+  i = fm_part(4, 110, 150, 36)
+  i = fm_tool(21, 32, 58 << 16)
+  i = fm_part(5, 32, 32, 36)
+  i = fm_tool(22, 32, 83 << 16)
+  fm_gap(5)
+  for k 0 4
+    i = fm_word_tool(23 + k, 36, AT_WRI_BB + k, (a >> (12 + k)) & 1)
   end
-  n = tt_fam_name(fam, b)
-  s = slice b 0 n
-  on = 0
-  if wri_g(WRI_MENU) == 1
-    on = 1
+  i = fm_part(6, 44, 44, 36)
+  fm_gap(6)
+  for k 0 4
+    hot_set(sel_flag((pa >> 24) & 3, k))
+    i = fm_tool(30 + k, 40, (195 + k) << 16)
+    el(i, EC_RANK, 3)
   end
-  hot_set(on)
-  btns(20, tx, y, 150, s)
-  tx += 156
-  btnv(21, tx, y, 32, 58)
-  n = uw_itoa(b, 0, (a >> 4) & 255)
-  s = slice b 0 n
-  dsc(F_BTN, tx + 32, y + 8, s, fit(40, th_ink()))
-  tx += 72
-  btnv(22, tx, y, 32, 83)
-  tx += 44
-  wri_tb(23, tx, y, 36, AT_WRI_BB, (a >> 12) & 1)
-  tx += 40
-  wri_tb(24, tx, y, 36, AT_WRI_II, (a >> 13) & 1)
-  tx += 40
-  wri_tb(25, tx, y, 36, AT_WRI_UU, (a >> 14) & 1)
-  tx += 40
-  wri_tb(26, tx, y, 36, AT_WRI_SS, (a >> 15) & 1)
-  tx += 46
-  on = 0
-  if wri_g(WRI_MENU) == 2
-    on = 1
+  fm_gap(7)
+  for k 0 2
+    hot_set(sel_flag((pa >> 26) & 3, k + 1))
+    i = fm_tool(34 + k, 40, (199 + k) << 16)
+    el(i, EC_RANK, 4)
   end
-  btn_box(tx, y, 44, 36, on)
-  rrect(tx + 11, y + 8, 22, 20, pk(5, th_line(), 256))
-  rrect(tx + 12, y + 9, 20, 18, pk(4, WRI_PAL((a >> 16) & 15), 256))
-  hit(27, tx, y, 44, 36)
-  tx += 56
-  al = (pa >> 24) & 3
-  for i 0 4
-    on = 0
-    if al == i
-      on = 1
+  i = fm_word_tool(36, 52, AT_WRI_SP0 + ((pa >> 28) & 3), 0)
+  el(i, EC_RANK, 6)
+  i = fm_tool(37, 84, 85 << 16 | AT_WRI_OUT)
+  el(i, EC_RANK, 5)
+  i = fm_tool(38, 84, 86 << 16 | AT_WRI_IN)
+  el(i, EC_RANK, 5)
+  el_close()
+  el_close()
+  i = fm_part(1, 200, 600, 60)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  i = fm_part(2, 200, 600, 30)
+  el(i, EC_GROW, 1)
+  el_close()
+endfn
+; what stands between the tools and is no button of the frame
+fn wri_tools win:i64
+  b = static WRI_WB
+  a = wri_now()
+  fm_draw(A_WRITER, win)
+  i = fm_at(3)
+  if fm_w(i) != 0
+    n = uw_itoa(b, 0, wri_g(WRI_ZOOM))
+    b[n] = 37
+    n += 1
+    s = slice b 0 n
+    dsc(F_BTN, fm_x(i), fm_y(i) + 8, s, fit(fm_w(i), th_ink()))
+  end
+  i = fm_at(4)
+  if fm_w(i) != 0
+    fam = a & 15
+    if fam >= tt_families()
+      fam = wri_g(WRI_SANS)
     end
-    wri_lb(30 + i, tx, y, i, on)
-    tx += 44
+    n = tt_fam_name(fam, b)
+    s = slice b 0 n
+    hot_set(sel_flag(wri_g(WRI_MENU), 1))
+    btns(20, fm_x(i), fm_y(i), fm_w(i), s)
   end
-  tx += 8
-  kind = (pa >> 26) & 3
-  on = 0
-  if kind == 1
-    on = 1
+  i = fm_at(5)
+  if fm_w(i) != 0
+    n = uw_itoa(b, 0, (a >> 4) & 255)
+    s = slice b 0 n
+    dsc(F_BTN, fm_x(i), fm_y(i) + 8, s, fit(fm_w(i), th_ink()))
   end
-  wri_lb(34, tx, y, 4, on)
-  tx += 44
-  on = 0
-  if kind == 2
-    on = 1
+  i = fm_at(6)
+  if fm_w(i) != 0
+    tx = fm_x(i)
+    y = fm_y(i)
+    btn_box(tx, y, 44, 36, sel_flag(wri_g(WRI_MENU), 2))
+    rrect(tx + 11, y + 8, 22, 20, pk(5, th_line(), 256))
+    rrect(tx + 12, y + 9, 20, 18, pk(4, WRI_PAL((a >> 16) & 15), 256))
+    hit(27, tx, y, 44, 36)
   end
-  wri_lb(35, tx, y, 5, on)
-  tx += 52
-  wri_tb(36, tx, y, 52, AT_WRI_SP0 + ((pa >> 28) & 3), 0)
-  tx += 60
-  btni(37, tx, y, 84, 85 << 16 | AT_WRI_OUT)
-  tx += 88
-  btni(38, tx, y, 84, 86 << 16 | AT_WRI_IN)
 endfn
 
 ; the lists that drop from the tools
-fn wri_menus x:i64 y:i64
+fn wri_menus
   b = static WRI_WB
   m = wri_g(WRI_MENU)
   if m == 1
     nf = imin(tt_families(), 16)
-    mx = x + 16
-    my = y + 40
+    i = fm_at(4)
+    mx = fm_x(i)
+    my = fm_y(i) + 40
     rrect(mx, my + 2, 260, nf * 36 + 12, pk(10, 0x30121a, 50))
     rrect(mx, my, 260, nf * 36 + 12, pk(10, th_card(), 256))
     hit(99, mx, my, 260, nf * 36 + 12)
@@ -713,8 +683,9 @@ fn wri_menus x:i64 y:i64
     end
   end
   if m == 2
-    mx = x + 420
-    my = y + 40
+    i = fm_at(6)
+    mx = fm_x(i)
+    my = fm_y(i) + 40
     rrect(mx, my + 2, 292, 84, pk(10, 0x30121a, 50))
     rrect(mx, my, 292, 84, pk(10, th_card(), 256))
     hit(99, mx, my, 292, 84)
@@ -872,33 +843,40 @@ fn wri_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_BODY, x + 24, y + 70, AT_WRI_M_NOFONT, th_ink())
     ret
   end
-  vy = y + 136
-  vh = imax(h - 136 - 30, 40)
-  wri_s(WRI_VX, x)
+  wri_tree()
+  fm_solve(A_WRITER, x, y + TITLEH, w, h - TITLEH)
+  i = fm_at(1)
+  vx = fm_x(i)
+  vy = fm_y(i) + 4
+  vh = imax(fm_h(i) - 4, 40)
+  vw = imax(fm_w(i), 60)
+  wri_s(WRI_VX, vx)
   wri_s(WRI_VY, vy)
-  wri_s(WRI_VW, w - 14)
+  wri_s(WRI_VW, vw - 14)
   wri_s(WRI_VH, vh)
   wri_layout()
   wri_mirror(win)
   wri_s(WRI_SCROLL, clamp(wri_g(WRI_SCROLL), 0, wri_scroll_max()))
-  rrect(x, vy, w, vh, pk(0, th_line(), 120))
+  rrect(vx, vy, vw, vh, pk(0, th_line(), 120))
   focus = 0
   if wri_g(WRI_MODE) == 0
     focus = 1
   end
   wri_draw_doc(focus)
-  cur_area(x, vy, w - 14, vh, CU_TEXT)
-  hit(1, x, vy, w - 14, vh)
+  cur_area(vx, vy, vw - 14, vh, CU_TEXT)
+  hit(1, vx, vy, vw - 14, vh)
   ; where the view is in the whole
   all = wri_scroll_max() + vh
   th = imax(vh * vh / all, 24)
   ty = vy + (vh - th) * wri_g(WRI_SCROLL) / imax(wri_scroll_max(), 1)
-  rrect(x + w - 10, ty, 6, th, pk(3, th_muted(), 140))
-  hit(2, x + w - 14, vy, 14, imax(ty - vy, 1))
-  hit(3, x + w - 14, ty + th, 14, imax(vy + vh - ty - th, 1))
-  wri_tools1(x, y + 50, w)
-  wri_tools2(x, y + 92, w)
-  wri_foot(x, y + h - 23, w)
+  rrect(vx + vw - 10, ty, 6, th, pk(3, th_muted(), 140))
+  hit(2, vx + vw - 14, vy, 14, imax(ty - vy, 1))
+  hit(3, vx + vw - 14, ty + th, 14, imax(vy + vh - ty - th, 1))
+  wri_tools(win)
+  i = fm_at(2)
+  if fm_w(i) != 0
+    wri_foot(fm_x(i), fm_y(i) + 7, fm_w(i))
+  end
   m = wri_g(WRI_MODE)
   if m == 1
     wri_over_open(x, y, w, h)
@@ -912,7 +890,7 @@ fn wri_draw win:i64 x:i64 y:i64 w:i64 h:i64
   if m == 4
     wri_over_find(x, y, w)
   end
-  wri_menus(x, y + 92)
+  wri_menus()
 endfn
 
 ; ---------------------------------------------------------------- the mouse

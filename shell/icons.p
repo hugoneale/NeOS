@@ -110,6 +110,8 @@ endfn
 ; 45 Jepa Kernel 46 devices 47 personalise 48 quick settings 49 memory 50 drive 51 restart 52 tick 53 arrow 54 close 55 save 56 undo
 ; 57 copy 58 make small 59 make large 75 paste 76 a panel beside the desktop 77 the case of the battery
 ; 78 cut 79 select all 80 a USB stick 81 clear 82 sort 83 plus 84 list 85 back 86 forward 91 zip
+; 170 to 194 the editor of the layout 195 left 196 centred 197 right 198 to both sides 199 bullets 200 numbers 201 chart 202 fill down 203 fill right
+; 204 narrower 205 wider 206 save as 207 present
 ; 100 to 125 the apps in folders, one each: tools/icons3d/icons3.py has the list
 ; the largest size that fits into s: font << 8 | size
 fn ic_font s:i64 -> i64
@@ -145,7 +147,7 @@ endfn
 ; a line icon in the middle of a square of s pixels at x, y
 fn ic a:i64 x:i64 y:i64 s:i64 col:i64
   if a > 0
-    if a < 195
+    if a < 208
       f = ic_font(s)
       d = (s - (f & 255)) / 2
       r = glyph(f >> 8, a, x + d, y + d, col & 0xffffff)

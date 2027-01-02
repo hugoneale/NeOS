@@ -292,12 +292,6 @@ fn sld_then nx:i64
   sld_after()
 endfn
 
-; a tool with a word on it, lit when on
-fn sld_tb id:i64 x:i64 y:i64 w:i64 k:i64 on:i64
-  hot_set(on)
-  btn(id, x, y, w, k)
-endfn
-
 ; save under the name in the field
 fn sld_save_named
   b = static SLD_NM
@@ -628,37 +622,60 @@ fn sld_split lay:i64 -> i64
 endfn
 
 ; ---------------------------------------------------------------- the window
-fn sld_tools x:i64 y:i64 w:i64
-  b = static SLD_B
-  tx = x + 16
-  sld_tb(10, tx, y, 64, AT_SLD_NEW, 0)
-  tx += 70
-  sld_tb(11, tx, y, 68, AT_SLD_OPEN, 0)
-  tx += 74
-  sld_tb(12, tx, y, 64, AT_SLD_SAVE, 0)
-  tx += 70
-  sld_tb(13, tx, y, 88, AT_SLD_SAVEAS, 0)
-  tx += 104
-  sld_tb(14, tx, y, 68, AT_SLD_UNDO, 0)
-  tx += 74
-  sld_tb(15, tx, y, 68, AT_SLD_REDO, 0)
-  tx += 84
-  sld_tb(16, tx, y, 110, AT_SLD_PLAY, 1)
-  y += 42
-  tx = x + 16
-  sld_tb(20, tx, y, 96, AT_SLD_ADD, 0)
-  tx += 100
-  sld_tb(21, tx, y, 92, AT_SLD_DUP, 0)
-  tx += 96
-  sld_tb(22, tx, y, 72, AT_SLD_DEL, 0)
-  tx += 76
-  sld_tb(23, tx, y, 92, AT_SLD_UP, 0)
-  tx += 96
-  sld_tb(24, tx, y, 112, AT_SLD_DOWN, 0)
-  tx += 128
-  segs(30, tx, y, (4 << 32) | 96, (AT_SLD_L0 << 8) | sld_layout(sld_g(SLD_CUR)))
-  tx += 400
-  sld_tb(25, tx, y, 150, AT_SLD_T0 + sld_g(SLD_THEME), 0)
+; where everything is (apps/frame.p): two rows of tools, 1 the slides small, 2 the slide and its notes, 3 the foot; 4 how the slide is set out
+fn sld_tree w:i64
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 0, 0, 0)
+  i = el_open(EK_COL, 5)
+  el_pad(i, 4, 1, 2)
+  el(i, EC_GROW, 1)
+  i = fm_tools()
+  el_pad(i, 0, 0, 1)
+  i = fm_word_tool(10, 64, 5 << 16 | AT_SLD_NEW, 0)
+  i = fm_word_tool(11, 68, 1 << 16 | AT_SLD_OPEN, 0)
+  i = fm_word_tool(12, 64, 34 << 16 | AT_SLD_SAVE, 0)
+  i = fm_word_tool(13, 88, 206 << 16 | AT_SLD_SAVEAS, 0)
+  el(i, EC_RANK, 6)
+  fm_gap(1)
+  i = fm_word_tool(14, 68, 192 << 16 | AT_SLD_UNDO, 0)
+  i = fm_word_tool(15, 68, 170 << 16 | AT_SLD_REDO, 0)
+  fm_gap(2)
+  i = fm_word_tool(16, 110, 207 << 16 | AT_SLD_PLAY, 1)
+  el_close()
+  i = fm_tools()
+  el_pad(i, 0, 0, 1)
+  i = fm_word_tool(20, 96, 83 << 16 | AT_SLD_ADD, 0)
+  i = fm_word_tool(21, 92, 57 << 16 | AT_SLD_DUP, 0)
+  el(i, EC_RANK, 5)
+  i = fm_word_tool(22, 72, 31 << 16 | AT_SLD_DEL, 0)
+  i = fm_word_tool(23, 92, 85 << 16 | AT_SLD_UP, 0)
+  el(i, EC_RANK, 6)
+  i = fm_word_tool(24, 112, 86 << 16 | AT_SLD_DOWN, 0)
+  el(i, EC_RANK, 6)
+  fm_gap(3)
+  i = fm_part(4, 384, 384, 36)
+  el(i, EC_SW, 240)
+  el(i, EC_RANK, 4)
+  fm_gap(4)
+  i = fm_word_tool(25, 150, 123 << 16 | AT_SLD_T0 + sld_g(SLD_THEME), 0)
+  el_close()
+  el_close()
+  i = el_open(EK_ROW, 6)
+  el_pad(i, 0, 0, 0)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  if w >= 620
+    i = fm_part(1, 212, 212, 60)
+    el(i, EC_GROWY, 1)
+  end
+  i = fm_part(2, 200, 600, 60)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  el_close()
+  i = fm_part(3, 200, 600, 30)
+  el(i, EC_GROW, 1)
+  el_close()
 endfn
 
 ; the slides small, one under the other
@@ -744,15 +761,28 @@ fn sld_draw win:i64 x:i64 y:i64 w:i64 h:i64
     ret
   end
   cur = sld_g(SLD_CUR)
-  rrect(x, y + 136, w, h - 136 - 30, pk(0, th_line(), 120))
-  sld_strip(x, y + 152, h - 152 - 40)
+  sld_tree(w)
+  fm_solve(A_SLIDES, x, y + TITLEH, w, h - TITLEH)
+  i = fm_at(6)
+  rrect(x, fm_y(i) + 4, w, imax(fm_h(i) - 4, 1), pk(0, th_line(), 120))
+  fm_draw(A_SLIDES, win)
+  i = fm_at(4)
+  if fm_w(i) != 0
+    segs(30, fm_x(i), fm_y(i), (4 << 32) | (fm_w(i) / 4), (AT_SLD_L0 << 8) | sld_layout(cur))
+  end
+  i = fm_at(1)
+  if fm_w(i) != 0
+    sld_strip(fm_x(i), fm_y(i) + 20, fm_h(i) - 30)
+  end
   ; the slide being worked on, and its notes under it
-  ax = x + 224
-  aw = w - 224 - 24
-  sw = imin(aw, (h - 136 - 30 - 130) * 16 / 9)
+  i = fm_at(2)
+  ax = fm_x(i) + 12
+  aw = imax(fm_w(i) - 36, 60)
+  sy = fm_y(i) + 20
+  low = fm_y(i) + fm_h(i)
+  sw = imax(imin(aw, (low - sy - 114) * 16 / 9), 60)
   sh = sw * 9 / 16
   sx = ax + (aw - sw) / 2
-  sy = y + 152
   rrect(sx + 2, sy + 3, sw, sh, pk(0, 0x30121a, 50))
   sld_render(cur, sx, sy, sw, 1)
   split = sld_split(sld_layout(cur)) * sw / 1280
@@ -760,7 +790,7 @@ fn sld_draw win:i64 x:i64 y:i64 w:i64 h:i64
   hit(6, sx, sy + split, sw, sh - split)
   cur_area(sx, sy, sw, sh, CU_TEXT)
   ny = sy + sh + 14
-  nh = imax(y + h - 30 - 12 - ny, 30)
+  nh = imax(low - 12 - ny, 30)
   on = 0
   if sld_g(SLD_FOCUS) == 3
     on = 1
@@ -790,28 +820,32 @@ fn sld_draw win:i64 x:i64 y:i64 w:i64 h:i64
   sheet_clip(0, 0, 0, 0)
   hit(7, sx, ny, sw, nh)
   cur_area(sx, ny, sw, nh, CU_TEXT)
-  sld_tools(x, y + 50, w)
+  i = fm_at(3)
+  fy = fm_y(i) + 7
+  if fm_w(i) == 0
+    fy = y + h
+  end
   ; the foot
   mut = th_muted()
   tx = x + 16
-  tx += dk(F_SMALL, tx, y + h - 23, AT_SLD_SLIDE, mut) + 5
-  tx += dnum(F_SMALL, tx, y + h - 23, cur + 1, mut) + 5
-  tx += dk(F_SMALL, tx, y + h - 23, AT_SLD_OF, mut) + 5
-  tx += dnum(F_SMALL, tx, y + h - 23, sld_g(SLD_N), mut) + 20
+  tx += dk(F_SMALL, tx, fy, AT_SLD_SLIDE, mut) + 5
+  tx += dnum(F_SMALL, tx, fy, cur + 1, mut) + 5
+  tx += dk(F_SMALL, tx, fy, AT_SLD_OF, mut) + 5
+  tx += dnum(F_SMALL, tx, fy, sld_g(SLD_N), mut) + 20
   n = sld_g(SLD_NAMEN)
   if n == 0
-    tx += dk(F_SMALL, tx, y + h - 23, AT_SLD_UNTITLED, mut)
+    tx += dk(F_SMALL, tx, fy, AT_SLD_UNTITLED, mut)
   else
     s = slice nm 0 n
-    tx += dtf(F_SMALL, tx, y + h - 23, s, fit(260, mut))
+    tx += dtf(F_SMALL, tx, fy, s, fit(260, mut))
   end
   if sld_g(SLD_DIRTY) != 0
     tx += 8
-    dk(F_SMALL, tx, y + h - 23, AT_SLD_CHANGED, mut)
+    dk(F_SMALL, tx, fy, AT_SLD_CHANGED, mut)
   end
   k = sld_g(SLD_MSG)
   if k != 0
-    dkr(F_SMALL, x + w - 16, y + h - 23, k, th_ink())
+    dkr(F_SMALL, x + w - 16, fy, k, th_ink())
   end
   m = sld_g(SLD_MODE)
   if m == 1

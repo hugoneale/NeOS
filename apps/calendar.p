@@ -507,49 +507,175 @@ fn cal_type win:i64 c:i64
   as_set(win, L_LEN, ln_edit(s, as_get(win, L_LEN), 60, c))
 endfn
 
+; ---------------------------------------------------------------- the window, on Lattice (apps/frame.p)
+; 1 the name of the month, 2 its days, 3 the chosen day, 4 what is planned on it, 5 the field for a new one, 6 how often, 7 the reminder
+fn cal_tree w:i64 h:i64
+  ; in a narrow window the chosen day stands under the month and not beside it
+  under = 0
+  if w < 720
+    if h >= 596
+      under = 1
+    end
+  end
+  kind = EK_ROW
+  if under != 0
+    kind = EK_COL
+  end
+  fm_begin()
+  r = el_open(kind, 255)
+  el_pad(r, 0, 0, 0)
+  i = el_open(EK_COL, 8)
+  el_pad(i, 5, 3, 3)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  i = fm_tools()
+  i = fm_part(1, 120, 220, 36)
+  el(i, EC_GROW, 1)
+  i = fm_tool(1, 40, 85 << 16)
+  i = fm_tool(2, 80, AT_CAL_TODAY)
+  el(i, EC_RANK, 6)
+  i = fm_tool(3, 40, 86 << 16)
+  el_close()
+  i = fm_part(2, 224, 500, 150)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  el_close()
+  i = el_open(EK_COL, 9)
+  el_pad(i, 5, 3, 2)
+  if under == 0
+    el(i, EC_MW, 340)
+    el(i, EC_MAXW, 340)
+  else
+    el(i, EC_GROW, 1)
+  end
+  i = fm_part(3, 150, 300, 56)
+  el(i, EC_GROW, 1)
+  i = fm_part(4, 150, 300, 56)
+  el(i, EC_GROW, 1)
+  if under == 0
+    el(i, EC_GROWY, 1)
+  else
+    el(i, EC_IH, clamp(h * 5 / 12, 290, 384) - 270)
+  end
+  i = fm_part(5, 150, 300, 36)
+  el(i, EC_GROW, 1)
+  i = fm_part(6, 200, 300, 36)
+  el(i, EC_GROW, 1)
+  i = fm_part(7, 150, 300, 34)
+  el(i, EC_GROW, 1)
+  i = fm_tool(4, 200, AT_CAL_ADD)
+  el(i, EC_GROW, 1)
+  el_close()
+  el_close()
+endfn
 fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
   appcard(x, y, w, h)
   ink = th_ink()
   mut = th_muted()
   cal_read()
   day = as_get(win, L_DAY)
-  today = cal_today()
   ymd = cal_to_ymd(day)
   mon = ymd / 100 % 100
-  side = 340
-  gx = x + 24
-  gw = w - side - 48
-  ; in a narrow window the chosen day stands under the month, ph high, and not beside it
-  ph = 0
-  if w < 720
-    if h >= 640
-      ph = clamp(h * 5 / 12, 290, 384)
-      gw = w - 48
+  cal_tree(w, h - TITLEH)
+  fm_solve(A_CAL, x, y + TITLEH, w, h - TITLEH)
+  fm_draw(A_CAL, win)
+  if cal_today() == 0
+    fm_off(2, T_W_NODATE)
+  end
+  i = fm_at(1)
+  if fm_w(i) != 0
+    a = dk(F_ROWT, fm_x(i), fm_y(i) + 6, AT_MON1 + mon - 1, ink)
+    if a + 62 < fm_w(i)
+      dnum(F_ROWT, fm_x(i) + a + 8, fm_y(i) + 6, ymd / 10000, mut)
     end
   end
-  top = y + TITLEH + 14
-  a = dk(F_ROWT, gx, top + 6, AT_MON1 + mon - 1, ink)
-  dnum(F_ROWT, gx + a + 8, top + 6, ymd / 10000, mut)
-  g1 = static CLT
-  bx = gx + gw - 172
-  btnv(1, bx, top, 40, 85)
-  btn(2, bx + 46, top, 80, AT_CAL_TODAY)
-  if today == 0
-    ux_off(bx + 46, top, 80, 36, T_W_NODATE)
+  i = fm_at(2)
+  if fm_w(i) != 0
+    cal_days(fm_x(i), fm_y(i), fm_w(i), fm_h(i), day)
   end
-  btnv(3, bx + 132, top, 40, 86)
-  ; the month
-  hy = top + 52
+  ; the line between the month and the day
+  i = fm_at(9)
+  if fm_w(i) != 0
+    if fm_x(i) > x + 40
+      rrect(fm_x(i), fm_y(i), 1, fm_h(i), pk(0, th_line(), 256))
+    else
+      sep(x, fm_y(i), w)
+    end
+  end
+  i = fm_at(3)
+  if fm_w(i) != 0
+    px = fm_x(i)
+    top = fm_y(i)
+    dk(F_SMALL, px, top, AT_DAY0 + cal_weekday(day), mut)
+    a = dnum(F_ROWT, px, top + 22, ymd % 100, ink)
+    dk(F_ROWT, px + a + 8, top + 22, AT_MON1 + mon - 1, ink)
+    sep(px, top + 55, fm_w(i))
+  end
+  i = fm_at(4)
+  if fm_w(i) != 0
+    low = fm_h(i)
+    if as_get(win, L_MSG) != 0
+      low -= 24
+      fm_word(F_SMALL, fm_x(i), fm_y(i) + low + 2, as_get(win, L_MSG), fit(fm_w(i), th_acc_text()))
+    end
+    cal_plans(win, fm_x(i), fm_y(i), fm_w(i), low)
+  end
+  ; a new one
+  fl = as_get(win, L_LEN)
+  i = fm_at(5)
+  if fm_w(i) != 0
+    px = fm_x(i)
+    fy = fm_y(i)
+    fb = static CLF
+    at = win * 64
+    fs = slice fb at fl
+    tfield(px, fy, fm_w(i), fs, 1)
+    if fl == 0
+      fm_word(F_SMALL, px + 20, fy + 9, AT_CAL_NEW, fit(fm_w(i) - 30, mut))
+    end
+  end
+  i = fm_at(6)
+  if fm_w(i) != 0
+    segs(70, fm_x(i), fm_y(i), 5 << 32 | (fm_w(i) / 5), AT_CAL_R0 << 8 | as_get(win, L_REP))
+  end
+  i = fm_at(7)
+  if fm_w(i) != 0
+    px = fm_x(i)
+    fy = fm_y(i)
+    toggle(5, px, fy + 4, as_get(win, L_REM))
+    fm_word(F_BODY, px + 58, fy + 5, AT_CAL_REMIND, fit(fm_w(i) - 58, ink))
+    hit(5, px, fy, fm_w(i), 34)
+  end
+  if fl == 0
+    fm_off(4, T_W_NOEVENT)
+  end
+endfn
+; the month of day in gw by gh: its weekdays, and the days with what is planned on them
+fn cal_days gx:i64 gy:i64 gw:i64 gh:i64 day:i64
+  ink = th_ink()
+  mut = th_muted()
+  today = cal_today()
+  ymd = cal_to_ymd(day)
+  g1 = static CLT
+  hy = gy + 2
   cwid = gw / 7
   for i 0 7
     ; over the numbers, which stand at the left of their days
-    dkc(F_SMALL, gx + i * cwid + 7, 28, hy, AT_DY0 + i, mut)
+    if cwid >= 40
+      dkc(F_SMALL, gx + i * cwid + 7, 28, hy, AT_DY0 + i, mut)
+    else
+      ; no room for three letters: the first one
+      wb = static ATB
+      n = atext(AT_DY0 + i)
+      ws = slice wb 0 1
+      dsc(F_SMALL, gx + i * cwid + 7, hy, ws, fit(28, mut))
+    end
   end
   sep(gx, hy + 26, cwid * 7)
   f = cal_first(day)
   s0 = f - cal_weekday(f)
   cy0 = hy + 34
-  ch = (y + h - ph - 20 - cy0) / 6
+  ch = (gy + gh - cy0) / 6
   for i 0 42
     d = s0 + i
     cx = gx + i % 7 * cwid
@@ -560,7 +686,11 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
       here = 1
     end
     if d == day
-      edged(cx + 2, cy + 2, cwid - 4, ch - 4, 9)
+      if ch >= 44
+        edged(cx + 2, cy + 2, cwid - 4, ch - 4, 9)
+      else
+        row_bg(cx + 2, cy + 5, cwid - 4, 32, 1)
+      end
     end
     dcol = ink
     if here == 0
@@ -600,24 +730,15 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
     hit(10 + i, cx, cy, cwid, ch)
   end
-  ; the chosen day
-  px = x + w - side + 20
-  pw = side - 40
-  if ph != 0
-    px = gx
-    pw = gw
-    top = y + h - ph + 14
-    sep(x, top - 14, w)
-  else
-    rrect(px - 20, y + TITLEH, 1, h - TITLEH - 1, pk(0, th_line(), 256))
-  end
-  dk(F_SMALL, px, top, AT_DAY0 + cal_weekday(day), mut)
-  a = dnum(F_ROWT, px, top + 22, ymd % 100, ink)
-  dk(F_ROWT, px + a + 8, top + 22, AT_MON1 + mon - 1, ink)
-  sep(px, top + 60, pw)
+endfn
+; what is planned on the chosen day, and below it what is coming up in the eight weeks after
+fn cal_plans win:i64 px:i64 y:i64 pw:i64 h:i64
+  ink = th_ink()
+  mut = th_muted()
+  day = as_get(win, L_DAY)
   k = cal_nexti(0, day)
-  ry = top + 72
-  low = y + h - 194
+  ry = y
+  low = y + h
   r = 0
   b2 = static CLB
   while k >= 0
@@ -678,28 +799,6 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
         k = cal_nexti(k + 1, d2)
       end
     end
-  end
-  ; a new one
-  fy = y + h - 176
-  sep(px, fy - 12, pw)
-  fb = static CLF
-  at = win * 64
-  fl = as_get(win, L_LEN)
-  fs = slice fb at fl
-  tfield(px, fy, pw, fs, 1)
-  if fl == 0
-    dk(F_SMALL, px + 20, fy + 9, AT_CAL_NEW, mut)
-  end
-  segs(70, px, fy + 44, 5 << 32 | (pw / 5), AT_CAL_R0 << 8 | as_get(win, L_REP))
-  toggle(5, px, fy + 90, as_get(win, L_REM))
-  dk(F_BODY, px + 58, fy + 91, AT_CAL_REMIND, ink)
-  hit(5, px, fy + 86, pw, 34)
-  btn(4, px, fy + 124, pw, AT_CAL_ADD)
-  if fl == 0
-    ux_off(px, fy + 124, pw, 36, T_W_NOEVENT)
-  end
-  if as_get(win, L_MSG) != 0
-    dk(F_SMALL, px, fy - 36, as_get(win, L_MSG), th_acc_text())
   end
 endfn
 

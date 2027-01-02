@@ -6,6 +6,8 @@
 ;   fm_begin()                          then containers with el_open and the parts:
 ;   fm_tools()                          a row for tools; el_close() ends it
 ;   fm_tool(id, w, icon << 16 | word)   a button w wide; hot_set(1) before it makes it the filled one
+;   fm_word_tool(id, w, icon << 16 | word, on)   one that shows its word alone, and its picture where there is no room
+;   fm_gap(key)                         room between two groups of tools
 ;   fm_part(key, least, likes, h)       something the app draws itself. key: 1 to 255, its own
 ;   fm_solve(app, x, y, w, h)
 ;   fm_draw(win)                        the tools, and where everything is for Edit layout
@@ -14,6 +16,7 @@
 const FM_TOOL 0x50000     ; the number of a tool: its id beside this
 const FM_TAG 0x2000000000000000
 const FM_HOT 0x1000000000000000
+const FM_WORD 0x800000000000000
 fn fm_begin
   el_begin(0, 32)
 endfn
@@ -37,6 +40,18 @@ fn fm_tool id:i64 w:i64 ki:i64 -> i64
   end
   el_flag(i, EF_HIT)
   ret i
+endfn
+; a button that shows its word alone, or its picture alone where there is no room for words; lit when on
+fn fm_word_tool id:i64 w:i64 ki:i64 on:i64 -> i64
+  hot_set(on)
+  i = fm_tool(id, w, ki)
+  el(i, EC_TAG, el_get(i, EC_TAG) | FM_WORD)
+  ret i
+endfn
+; room between two groups of tools
+fn fm_gap key:i64
+  i = el_box(0x60000 | key, 8, 8, 1)
+  el_flag(i, EF_LOCK)
 endfn
 fn fm_part key:i64 least:i64 likes:i64 h:i64 -> i64
   i = el_box(key, least, likes, h)
@@ -100,14 +115,25 @@ fn fm_draw app:i64 win:i64
       if ki >> 16 == 0
         btn(id, x, y, w, ki)
       else
-        if w < 60
+        need = dkw(F_BTN, ki & 65535) + 12
+        if t & FM_WORD == 0
+          need += 24
+        end
+        if ki & 65535 == 0
+          need = w + 1
+        end
+        if w < need
           ; the picture alone: pointed at, it says its word
           btnv(id, x, y, w, ki >> 16)
           if ki & 65535 != 0
             ux_hint(x, y, w, 36, 512 + (ki & 65535))
           end
         else
-          btni(id, x, y, w, ki)
+          if t & FM_WORD != 0
+            btn(id, x, y, w, ki & 65535)
+          else
+            btni(id, x, y, w, ki)
+          end
         end
       end
     end

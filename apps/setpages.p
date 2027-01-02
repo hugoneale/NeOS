@@ -1633,12 +1633,17 @@ fn sy_row win:i64 k:i64 n:i64
   end
   el_close()
 endfn
-fn sy_tree win:i64 h:i64
+fn sy_tree win:i64 w:i64 h:i64
   n = sl_n()
+  ; the names beside the pictures, whole, as long as the page has enough beside them
+  least = 36
+  if w >= 760
+    least = 190
+  end
   r = el_open(EK_ROW, 0x10101)
   side = el_open(EK_COL, 0x10102)
   el_pad(side, 4, 3, 2)
-  i = el_box(0x10103, 36, 220, 36)
+  i = el_box(0x10103, least, 220, 36)
   el(i, EC_GROW, 1)
   el(i, EC_MAXW, 260)
   el(i, EC_TAG, SY_FIND)
@@ -1646,7 +1651,7 @@ fn sy_tree win:i64 h:i64
   step = clamp((h - 70) / SM_CATS, 32, 42)
   for k 0 SM_CATS
     if sc_show(k) != 0
-      i = el_box(0x10000 | k, 36, 220, step)
+      i = el_box(0x10000 | k, least, 220, step)
       el(i, EC_GROW, 1)
       el(i, EC_MAXW, 260)
       el(i, EC_TAG, SY_CATS + k)
@@ -1852,7 +1857,7 @@ fn set_draw win:i64 x:i64 y:i64 w:i64 h:i64
   low = y + h - 12
   sl_build(win, w - 312, low - top - 64)
   el_begin(0, 32)
-  sy_tree(win, h - TITLEH)
+  sy_tree(win, w, h - TITLEH)
   lt_plain(LS_WIN + A_SET, x, top, w, 30000)
   dr_side(win)
   m = el_count()

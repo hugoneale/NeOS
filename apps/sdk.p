@@ -1189,7 +1189,26 @@ endfn
 ; one choice on a track that is already drawn: ks = string << 1 | chosen
 ; the raised pill of the chosen one is drawn before the first of them, so that it slides along under the words (seg_pill)
 fn seg id:i64 x:i64 y:i64 w:i64 ks:i64
-  dkc(F_BTN, x, w, y + 8, ks >> 1, th_ink())
+  f = F_BTN
+  if ks >> 40 != 0
+    ; one of them has no room in letters as large as a button's: all of them are smaller
+    ks = ks & 0xffffffff
+    f = F_TINY
+  end
+  if dkw(f, ks >> 1) > w - 4
+    ; no room: as much of the word as there is, and all of it when it is pointed at
+    b = static ATB
+    n = atext(ks >> 1)
+    s = slice b 0 n
+    dtf(f, x + 2, y + 10, s, fit(imax(w - 4, 0), th_ink()))
+    ux_hint(x, y, w, 36, 512 + (ks >> 1))
+  else
+    yy = y + 8
+    if f == F_TINY
+      yy = y + 11
+    end
+    dkc(f, x, w, yy, ks >> 1, th_ink())
+  end
   hit(id, x, y, w, 36)
 endfn
 ; the pill of the choice at x, w wide, on the track that begins at tx
@@ -1209,12 +1228,18 @@ fn segs id:i64 x:i64 y:i64 nw:i64 kc:i64
   if kc & 255 < n
     seg_pill(x, y, x + (kc & 255) * w, w)
   end
+  tight = 0
+  for i 0 n
+    if dkw(F_BTN, (kc >> 8) + i) > w - 8
+      tight = 1 << 40
+    end
+  end
   for i 0 n
     on = 0
     if i == kc & 255
       on = 1
     end
-    seg(id + i, x + i * w, y, w, ((kc >> 8) + i) << 1 | on)
+    seg(id + i, x + i * w, y, w, ((kc >> 8) + i) << 1 | on | tight)
   end
 endfn
 

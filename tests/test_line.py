@@ -72,7 +72,7 @@ t = Sc().app('term').typ('clear').key(13).typ('echo abcdef').key(13)
 t.c += ['R']      # drawn, so that the pointer finds the lines
 case('Terminal: dragged over with the mouse', t.drag(178, 217, 205, 217).ctrl(C).clip('abc'))
 n = Sc().app('files').ctrl(102).typ('abcdef')
-case('a press puts the caret between two letters', n.click(1005, 179).typ('-').ctrl(A).ctrl(C).clip('abc-def'))
+case('a press puts the caret between two letters', n.click(1013, 179).typ('-').ctrl(A).ctrl(C).clip('abc-def'))
 
 def run(c):
     lines = shot.login() + c[1].c
