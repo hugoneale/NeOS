@@ -1,5 +1,6 @@
-# what a driver that learns says on the console (kernel/smart.p, svc/smartnet.p)
+# what a driver that learns says on the console (kernel/smart.p, svc/smartnet.p, svc/smartsnd.p)
 SM_HEAD|smart net: 
+SQ_HEAD|smart sound: 
 SM_NEW|new record
 SM_TRY|trying
 SM_KEPT|kept

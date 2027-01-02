@@ -53,7 +53,7 @@ answers to (`/run/net`, `/run/disk`, `/run/files`; the files service gets no dev
 | 34 | `dma(pages)` | pages next to each other below 4 GiB, zeroed, for the device to read and write. Only for a process that holds a device |
 | 35 | `dev_pa(address)` | where a byte of that memory really is, to tell the device |
 | 36 | `nap(ticks)` | sleep until the time has passed or a message has come |
-| 39 | `smart(how, 64 words)` | what the driver has learned about its device, kept by the kernel so that it is still there after a restart of the service ([SMART.md](SMART.md)) |
+| 39 | `smart(how, 64 words)` | what the driver has learned about its device, kept by the kernel so that it is still there after a restart of the service, and the desktop writes it to the drive: 0 read, 1 store, 2 is it on the drive, 3 what the drive had ([SMART.md](SMART.md)) |
 
 A program without a grant gets -13 from every one of them (`user/nodev.p`). A second process with the same grant can see the
 adapter and cannot take it (`user/devbusy.p`).

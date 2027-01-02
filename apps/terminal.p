@@ -1353,33 +1353,55 @@ fn term_learned win:i64 in:buf
     end
   end
   st = sys_get(SYS_LEARN) & 15
-  k = AT_LRN_NONE
-  if st == 1
-    k = AT_LRN_ON
+  sn = sys_get(SYS_LEARNSND) & 15
+  any = st | sn
+  if any == 0
+    term_say(win, AT_LRN_NONE, 3)
+    ret
   end
+  k = AT_LRN_ON
   if st == 2
     k = AT_LRN_TRY
-  end
-  if st == 3
-    k = AT_LRN_OFF
   end
   if st == 4
     k = AT_LRN_FIX
   end
-  term_say(win, k, 3)
-  if st == 0
-    ret
+  if st == 3
+    k = AT_LRN_OFF
   end
-  if st == 4
-    ret
+  if st != 0
+    term_say(win, k, 3)
   end
   o = static TNAME
-  n = lrn_text(o, 0)
-  s = slice o 0 n
-  term_msg(win, AT_LRN_USE, s, 3)
-  n = lrn_text(o, 1)
-  s = slice o 0 n
-  term_print(win, s, 3)
+  said = st & 3
+  if said != 0
+    n = lrn_text(o, 0)
+    s = slice o 0 n
+    term_msg(win, AT_LRN_USE, s, 3)
+    n = lrn_text(o, 1)
+    s = slice o 0 n
+    term_print(win, s, 3)
+  end
+  if sn != 0
+    k = AT_LRN_SON
+    if sn == 2
+      k = AT_LRN_STRY
+    end
+    ; that learning is off was said above
+    if sn == 3
+      k = AT_LRN_OFF
+    end
+    both = st * 4 + sn
+    if both != 15
+      term_say(win, k, 3)
+    end
+    n = lrn_text(o, 2)
+    s = slice o 0 n
+    term_msg(win, AT_LRN_SUSE, s, 3)
+    n = lrn_text(o, 3)
+    s = slice o 0 n
+    term_print(win, s, 3)
+  end
   term_say(win, AT_LRN_HOW, 3)
 endfn
 

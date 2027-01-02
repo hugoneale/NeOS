@@ -243,6 +243,13 @@ T_P12_DENY|sound from a program that was not given the right is refused
 T_P12_LOW|sound from a program with little delay: never more than 62 ms ahead, never dry
 T_P12_LATE|sound from a program that is late again and again: what comes late is heard late
 T_P12_AFTER|sound from programs: the service is well and silent afterwards
+T_P12_SQUIET|smart sound: while it plays cleanly nothing is tried
+P12_SQGAPS|smart sound: gaps until it had learned: 
+P12_SQLEVEL|smart sound: level in use: 
+T_P12_SLEARN|smart sound: late again and again, it learned to keep more ready
+T_P12_SCLEAN|smart sound: as late as before, and no gap any more
+T_P12_SKEEP|smart sound: started again it still knows
+T_P12_SOFF|smart sound: forgotten it is as written, switched off it tries nothing
 P12_HEARD|a program that records heard on two channels: 
 P12_HEARD1|a program that records heard on one channel: 
 T_P12_RECTWO|recording: a second program is told that another records, the first goes on

@@ -176,6 +176,8 @@ const SYS_SNAPBACK 49
 ; SYS_LEARNGO to 1 to switch learning on, 2 off, 3 to have everything forgotten
 const SYS_LEARN 51
 const SYS_LEARNGO 52
+; the same for the sound driver (svc/smartsnd.p); its level is how much sound it keeps ready
+const SYS_LEARNSND 53
 static SYSF 512
 ; per process (16): tenths of a percent, KiB; written once a second
 static SYSP 512

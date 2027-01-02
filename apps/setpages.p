@@ -918,6 +918,15 @@ fn sp_live win:i64 n:i64 rx:i64 cy:i64 xw:i64
     s = slice o 0 m
     dsr(F_BODY, rx, cy - 10, s, th_ink())
   end
+  if b == SB_LEARNSND
+    o = static STL
+    m = lrn_text(o, 2)
+    if (sys_get(SYS_LEARNSND) & 15) == 0
+      m = lrn_part(o, 0, AT_ST_NOTUSED)
+    end
+    s = slice o 0 m
+    dsr(F_BODY, rx, cy - 10, s, th_ink())
+  end
   if b == SB_LEARNFORGET
     btn(121, rx - 100, y, 100, AT_ST_FORGET)
   end

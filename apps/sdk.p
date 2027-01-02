@@ -975,7 +975,25 @@ fn lrn_part o:buf n:i64 k:i64 -> i64
 endfn
 
 fn lrn_text o:buf what:i64 -> i64
+  ; 2 and 3: the same of the sound driver
   v = sys_get(SYS_LEARN)
+  if what > 1
+    v = sys_get(SYS_LEARNSND)
+  end
+  if what == 2
+    l = (v >> 4) & 15
+    k = AT_LRN_S0
+    if l == 1
+      k = AT_LRN_S1
+    end
+    if l == 2
+      k = AT_LRN_S2
+    end
+    if l == 3
+      k = AT_LRN_S3
+    end
+    ret lrn_part(o, 0, k)
+  end
   if what == 0
     l = (v >> 4) & 15
     k = AT_LRN_L0

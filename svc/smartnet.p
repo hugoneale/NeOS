@@ -15,67 +15,6 @@ const SN_DRIVE 1000
 ; sent, 6 how many were sent, 7 the count of answers before it, 8 check at once, 9 the event last printed, 10 cost of the last round
 static SNS 128
 static SNB 512
-static SNL 256
-static SNC 16
-static SNM 32
-
-fn putc c:i64
-  b = static SNL
-  s = static SNC
-  n = ld64 s 0
-  if ult n 250
-    st8 b n c
-    n = add n 1
-    st64 s 0 n
-  end
-endfn
-
-; up to eight letters in a word, the first one lowest
-fn putw w:i64
-  x = w
-  loop
-    c = and x 255
-    if eq c 0
-      break
-    end
-    call putc c
-    x = shr x 8
-  end
-endfn
-
-fn knl
-  b = static SNL
-  s = static SNC
-  call putc 10
-  n = ld64 s 0
-  t = slice b 0 n
-  r = syscall 1 1 t
-  st64 s 0 0
-endfn
-
-fn kdec v:i64
-  b = static SNM
-  n = 0
-  x = v
-  loop
-    q = urem x 10
-    x = udiv x 10
-    c = add q 48
-    st8 b n c
-    n = add n 1
-    if eq x 0
-      break
-    end
-  end
-  loop
-    if eq n 0
-      break
-    end
-    n = sub n 1
-    c = ld8 b n
-    call putc c
-  end
-endfn
 
 fn sn_g i:i64 -> i64
   s = static SNS

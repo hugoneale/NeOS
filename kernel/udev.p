@@ -143,6 +143,8 @@ fn smst_call pid:i64 cls:i64 how:i64 va:i64 -> i64 !hw
         if lt r 0
           ret r
         end
+        ; once: a driver started again later has what it made of this in the kernel's record
+        st64 c i 0
         ret 1
       end
     end
