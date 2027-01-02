@@ -102,14 +102,15 @@ try:
     n3 = q.count('U3')
     q.key('spc'); time.sleep(2); q.key('4'); time.sleep(2); q.key('ctrl', 'c'); check(until(lambda: q.count('U3') > n3 + 1, 90), 'its film is being copied')
     shot(q, 'stick-film')
-    pull(q, 'two'); t0 = time.time(); time.sleep(2)
+    u4 = q.count('U4'); pull(q, 'two')
+    # the read that was under way ends with the stick, and the half film can go: nobody waits for it to come back (UD_NOWAIT in
+    # kernel/usbms.p). It waited for a minute and a half, and the film lay on the drive as long
+    until(lambda: q.count('U4') > u4, 20)                          # (no U4 comes when it was pulled out between two reads)
     # a save of the desktop does not wait for the stick that is gone (uc_flush in kernel/usbcli.p): it stood still for 74 seconds
     n = q.count('.'); check(until(lambda: q.count('.') > n + 10, 30), 'the desktop goes on drawing when the stick is pulled out')
     # the desktop goes on at once: the Terminal behind it takes a command
     q.terminal(); q.typ('echo alive > alive.txt'); q.press('ret')
     time.sleep(30); shot(q, 'stick-after'); saved(q, quiet=12, limit=30)
-    # the read of a stick that is gone gives up after about 74 seconds here, and only then the app takes the half film away again
-    n = q.count('S0'); until(lambda: q.count('S0') > n, max(0, 120 - (time.time() - t0))); saved(q, quiet=12, limit=12)
     s = open('build/stick-serial-1.log', errors='replace').read()
     check(q.alive() and 'NEOS-PANIC' not in s and 'user process fault' not in s, 'a stick pulled out in the middle of a copy stops nothing else')
 finally:
@@ -118,7 +119,8 @@ t = Drive(D, PW).tree()
 bad = [p for p, v in FILES.items() if t.get('/home/neo/Downloads/' + p) != bytes_of(v)]
 check(not bad, 'the sealed drive has all %d files of the stick, every byte right' % len(FILES) + (': not %s' % bad[:4] if bad else ''))
 check(any(p.endswith('alive.txt') for p in t), 'the desktop took a command while the stick was missing')
-check(not any('BIGFILM' in p.upper() for p in t), 'nothing is left of the film whose stick was pulled out')
+left = [p for p in t if 'BIGFILM' in p.upper()]
+check(not left, 'nothing is left of the film whose stick was pulled out' + (': %s' % left if left else ''))
 check((sha(S1), sha(S2)) == before, 'both sticks are as they were, byte for byte')
 
 print('== NeOS runs from a USB drive', flush=True)
