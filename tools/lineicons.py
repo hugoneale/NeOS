@@ -200,6 +200,7 @@ ICONS = {
     92: P('M2.75 9.75h14.5M5.25 9.75l1.3-4.4a1.5 1.5 0 0 1 1.9-1l1.55.45 1.55-.45a1.5 1.5 0 0 1 1.9 1l1.3 4.4') + C(6.25, 13.5, 2.5) + C(13.75, 13.5, 2.5) + P('M8.7 13.1c.8-.5 1.8-.5 2.6 0'),
     93: P('M3.75 7.5V5.25a1.5 1.5 0 0 1 1.5-1.5H7.5M12.5 3.75h2.25a1.5 1.5 0 0 1 1.5 1.5V7.5M16.25 12.5v2.25a1.5 1.5 0 0 1-1.5 1.5H12.5M7.5 16.25H5.25a1.5 1.5 0 0 1-1.5-1.5V12.5'),
 }
+ICONS[184] = ICONS[150].replace('M2.500 12S6','M4 4l16 16M2.500 12S6') if isinstance(ICONS[150], str) else ICONS[150]
 ICONS[75] = ICONS[30]
 def more(d):
     """adds icons; a number that is taken already would change a picture somewhere else, so that is an error"""

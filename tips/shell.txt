@@ -226,3 +226,22 @@ UX_MKU|Undo|Takes away what you drew last. (Ctrl+Z)
 UX_MKU+1|Redo|Brings back what you took away. (Ctrl+Y)
 UX_MKU+2|Copies the picture with your drawing. The first one stays in the Paste History.
 UX_MKU+3|Close|Goes back without a copy. Your drawing is kept until the next screenshot.
+; ---- privacy mode (apps/priv.p)
+UX_PM|Privacy mode|Covers what is private on this screen: messages, names of files, notes, web pages. Right-click to choose. (Super+Shift+P)
+UX_PMT|Privacy mode|Turns the covers on or off.
+UX_PMT+1|Who wrote to you and what, behind the bell.
+UX_PMT+2|The names of your files and folders, your photos, and windows with documents.
+UX_PMT+3|What is in your calendar, notes, reminders and contacts. Days and times stay.
+UX_PMT+4|The list of what you copied, and your files among search results.
+UX_PMT+5|Web pages, the Terminal, chats, and every program NeOS does not know.
+UX_PMSHOW-UX_PMSHOW+15|Takes the cover off this window until you close it or turn privacy mode off. Everyone who sees the screen sees it too.
+UX_PMHIDE-UX_PMHIDE+15|Covers this window again.
+; ---- the screen for a program that shows or records it (apps/share.p)
+UX_SHW|The whole screen|All of it is seen, with every window you open. To show less, choose one window.
+UX_SHW+1-UX_SHW+15|Only this window|Nothing that lies over it or beside it is seen.
+UX_SHYES|With privacy mode|Covers what is private before the first picture leaves. What you see is what they see.
+UX_SHALL|Everything|Nothing is covered: messages, names of files and pages are seen as you see them.
+UX_SHNO|Cancel|The program sees nothing.
+UX_SHEND|Stop|The program sees nothing from now on. (Super+Esc)
+UX_SHKEEP|Keep it covered|Privacy mode stays on.
+UX_SHOPEN|Show everything|Takes the covers off while others are looking.

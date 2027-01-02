@@ -10,3 +10,4 @@ tick 0
 group work
 uses type/tt.p
 opens csv
+private whole files

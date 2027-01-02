@@ -10,3 +10,4 @@ tick 3
 group make
 uses apps/files.p apps/pic.p apps/viewer.p apps/pngz.p
 room VD 8388608 AMEM 33554432 VIMG 5242880
+private words files

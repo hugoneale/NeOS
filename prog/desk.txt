@@ -385,3 +385,9 @@ mc_facts        mc_facts           tm     i<4 i<4096 o         -> i
 mc_random       mc_random          tm     o                    -> i
 mc_net_ask      mc_net_ask         tm     p i<3 s              -> i
 mc_net_got      mc_net_got         tm     p o                  -> i
+# the screen, or one window, for a program that shows or records it (apps/share.p, docs/SHARE.md). NeOS asks the person first; the
+# pixels come through system call 56
+d_share_ask     ud_share_ask      se     p w i<2            -> i
+d_share_state   ud_share_state    se     p                  -> i
+d_share_next    ud_share_next     se     p                  -> i
+d_share_stop    ud_share_stop     se     p                  -> i

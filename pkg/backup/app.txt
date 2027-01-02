@@ -10,3 +10,4 @@ rights bk
 folder -
 tick 3
 group system
+private words files

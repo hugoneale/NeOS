@@ -13,3 +13,4 @@ raw media/mp3tab.p media/mpgtab.p media/aactab.p media/h264tab.p
 uses apps/files.p apps/pic.p apps/viewer.p media/snd.p media/mp3.p media/mp4.p media/aac.p media/mpg.p media/h264.p media/h264mb.p media/h264px.p media/film.p media/play.p media/filmplay.p
 prog media/playprog.p
 opens mpg mpeg m1v mpv mp4 m4v mov
+private words files

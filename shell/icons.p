@@ -145,7 +145,7 @@ endfn
 ; a line icon in the middle of a square of s pixels at x, y
 fn ic a:i64 x:i64 y:i64 s:i64 col:i64
   if a > 0
-    if a < 184
+    if a <= IC_EYEOFF
       f = ic_font(s)
       d = (s - (f & 255)) / 2
       r = glyph(f >> 8, a, x + d, y + d, col & 0xffffff)

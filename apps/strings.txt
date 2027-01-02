@@ -2138,3 +2138,42 @@ TMF_BY|by
 RP_LINE|\nline: 
 RP_K_CLINES|\ncalled from, by line:
 RP_K_OLDER|\nthe system was changed since: the places are given as addresses only
+# privacy mode (apps/priv.p, docs/PRIVACY.md)
+PM_ON|Privacy on
+PM_NAME|Privacy mode
+PM_HERE|Covers what is private on the screen
+PM_K1|Messages
+PM_K2|File names, photos and documents
+PM_K3|Calendar, notes and contacts
+PM_K4|Copied text and search results
+PM_K5|Web pages, chats and other programs
+PM_PASS|Passwords
+PM_ALWAYS|Always covered
+PM_SHOWN|Shown by you
+PM_AGAIN|Cover again
+PM_COVER|This window is covered
+PM_COVERED|Covered
+PM_WHY|It may hold something private.
+PM_SHOW|Show this window
+PM_MSG|New message
+PM_MSGH|Who and what are hidden
+SH_WSEE|wants to show your screen to others
+SH_WREC|wants to record your screen
+SH_WHY|Choose what it may see. Super+Esc stops it at any time.
+SH_SCREEN1|The whole screen
+SH_YES|Share with privacy mode
+SH_YES1|Record with privacy mode
+SH_YESH|Messages, names, photos and private windows are covered
+SH_ALL|Share everything
+SH_ALL1|Record everything
+SH_ALLH|All you see is seen
+SH_NO|Cancel
+SH_SEES|sees
+SH_RECS|records
+SH_SCREEN|your screen
+SH_WINDOW|this window
+SH_STOP|Stop
+SH_SURE|Show what is private too?
+SH_SUREH|Others see this. Without privacy mode they see it all.
+SH_KEEP|Keep it covered
+SH_OPEN|Show everything

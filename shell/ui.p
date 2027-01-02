@@ -372,7 +372,10 @@ fn draw_window fb:buf id:i64
   end
   if ne tabs 0
     ; its tabs stand there instead (shell/tabrow.p)
+    pmn = call pm_names id
+    pmw = call pm_cover pmn
     call ts_draw id x y w h
+    pmw = call pm_cover pmw
   end
   if eq dk 0
     call wt_draw id x y col
@@ -493,6 +496,10 @@ fn draw_menu fb:buf
   end
   if eq om 10
     call desk_vol
+    ret
+  end
+  if eq om G_MENU_PM
+    call pm_list
     ret
   end
 endfn
@@ -722,6 +729,7 @@ fn shell_draw fb:buf
   call fxset FX_T t
   if eq st ST_DESK
     call th_capture
+    call share_win
   end
   ; the screen stands still for a screenshot (shell/snip.p)
   gw = call scg_draw
@@ -738,7 +746,9 @@ fn shell_draw fb:buf
     call scd_draw
     call scg_freeze
     call apps_post fb
+    call share_draw
     call xfade_apply
+    call share_frame
     ret
   end
   ; a mode covers the desktop: its shell and the switcher are all there is, and the desktop paints nothing (shell/mode.p)
@@ -790,7 +800,10 @@ fn shell_draw fb:buf
     else
       call fl_bars
     end
+    pmn = call pm_on
+    pmw = call pm_cover pmn
     call ov_draw
+    pmw = call pm_cover pmw
   end
   if eq st ST_DESK
     call ani_menus fb
@@ -806,6 +819,7 @@ endfn
 
 ; what ends every frame: the controls' marks, the pointer, the fade
 fn shell_tail fb:buf
+  call share_draw
   call ux_draw fb
   call cy_draw
   call scg_freeze
@@ -822,4 +836,5 @@ fn shell_tail fb:buf
     call draw_cursor
   end
   call xfade_apply
+  call share_frame
 endfn

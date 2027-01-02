@@ -806,6 +806,21 @@ fn shell_key c:i64 mods:i64
     call ov_set 13 0
     ret
   end
+  ; a question of apps/share.p is open, or Super+Esc ends what it shows
+  shk = call share_key c mods
+  if ne shk 0
+    ret
+  end
+  ; Super+Shift+P: privacy mode, wherever one is (apps/priv.p)
+  if eq st ST_DESK
+    if eq mods 9
+      lc = or c 32
+      if eq lc 112
+        call pm_flip
+        ret
+      end
+    end
+  end
   ; a game fills the screen: it gets the keys, but not the desktop's own (apps/game.p)
   used = call gf_key c mods
   if ne used 0
@@ -1168,6 +1183,11 @@ fn shell_down x:i64 y:i64
   if ne st ST_DESK
     ret
   end
+  ; what apps/share.p asks or says lies over everything
+  s = call share_mine key
+  if ne s 0
+    ret
+  end
   ; a mode covers the desktop, or the list of modes is open: nothing of the desktop is held or dragged (shell/mode.p)
   s = call mds_busy
   if ne s 0
@@ -1338,6 +1358,11 @@ fn shell_right x:i64 y:i64
   if ne s 0
     ret
   end
+  s = call ux_key x y
+  s = call share_mine s
+  if ne s 0
+    ret
+  end
   call ctx_right x y
 endfn
 
@@ -1429,6 +1454,11 @@ fn shell_click x:i64 y:i64 key:i64
     call welcome_click key
     ret
   end
+  used = call share_mine key
+  if ne used 0
+    used = call share_click key
+    ret
+  end
   ; the switcher between the modes takes its own presses, and in a mode every other one is the shell's (shell/mode.p)
   used = call mds_click x y
   if ne used 0
@@ -1461,6 +1491,20 @@ fn shell_click x:i64 y:i64 key:i64
       ret
     end
     mine = call tl_click own x y
+    if eq mine 1
+      ret
+    end
+  end
+  if eq om G_MENU_PM
+    own = id
+    ow = shr key 12
+    if ne ow 0
+      own = 0
+    end
+    mine = call pm_click own
+    if eq own UX_BLOCK
+      mine = 1
+    end
     if eq mine 1
       ret
     end

@@ -395,6 +395,11 @@ fn pix_draw sl:i64 x:i64 y:i64 wh:i64 sxy:i64 z:i64
   if y0 > 65535
     ret
   end
+  if pm_now() != 0
+    ; privacy mode: a flat box of that size
+    rrect(x0, y0, w, h, pk(imin((z >> 10) & 127, 16), mix(th_card(), th_ink(), 40), 256))
+    ret
+  end
   pix_paint((sl & 255) | (clamp(z & 1023, 0, 800) << 8) | (((z >> 10) & 255) << 18), x, y, (x0 << 48) | (y0 << 32) | (imin(w, 65535) << 16) | imin(h, 65535), sxy)
 endfn
 

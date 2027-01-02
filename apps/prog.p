@@ -56,6 +56,9 @@ const UL_PIX 28
 const UL_DRAG 29
 const UL_CARRY 24
 ; what a thing does (shell/tip.p): the screen the program shows (ax), its own words for control ax, a thing to read
+; what a program marks as private whatever it is made of (24 to 29 are taken, and 32 to 35 the browser's): from here to the next one
+const UL_PRIV 26
+const UL_OPEN 27
 const UL_TIPPG 48
 const UL_TIP 49
 const UL_TIPA 50
@@ -370,6 +373,34 @@ fn ua_corner x:i64 y:i64 wh:i64 col:i64 co:i64
   end
 endfn
 
+; 1 for what puts something to be read or looked at on the screen; 0 for places to press, pointers and what steers the drawing
+fn ua_shows what:i64 -> i64
+  if what == UL_HIT
+    ret 0
+  end
+  if what == UL_CUR
+    ret 0
+  end
+  if what == UL_OFF
+    ret 0
+  end
+  if what == UL_TIPA
+    ret 0
+  end
+  if what == UL_TIPPG
+    ret 0
+  end
+  if what == UL_DRAG
+    ret 0
+  end
+  if what == UL_CARRY
+    ret 0
+  end
+  if what == UL_GLIDE
+    ret 0
+  end
+  ret 1
+endfn
 fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
   st = ua_get(win, UA_ST)
   if st == US_NONE
@@ -416,6 +447,9 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
   end
   ; the shell's table of clickable places is shared: one window takes 200 at most
   hits = 0
+  ; privacy mode: 1 while the words of this window are covered, and 1 inside a part the program marked
+  pmn = pm_now()
+  pmi = 0
   while i + 5 <= n
     a = l.u64[o + i]
     ex = l.u64[o + i + 1]
@@ -547,6 +581,75 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
       ; a box of a travelling part that is not in sight
       if what == UL_RECT
         glide_next()
+      end
+    end
+    if pmn != 0
+      if what == UL_OPEN
+        pmi = 0
+      end
+      if what == UL_PRIV
+        pmi = 1
+        if ok != 0
+          rrect(x + ex, y + ey, imin(ew, rig - ex), imin(eh, bot - ey), pk(6, mix(th_card(), th_ink(), 76), 256))
+        end
+      end
+      if what == UL_RECT
+        ; the bar where typing goes on (apps/line.p): its place would say how long the covered words are
+        if (ew << 16) | eh == 131092
+          ok = 0
+        end
+      end
+      if ua_shows(what) != 0
+        if pmi != 0
+          ok = 0
+        end
+        if ok != 0
+          ; pictures and letters of the program's own: nobody but the program knows what is on them
+          k = 0
+          if what == UL_PIX
+            k = 1
+          end
+          if what == UL_PIC
+            k = 1
+          end
+          if what == UL_RUN
+            k = 1
+          end
+          if k != 0
+            ok = 0
+            rrect(x + ex, y + ey, imin(ew, rig - ex), imin(eh, bot - ey), pk(6, mix(th_card(), th_ink(), 40), 256))
+          end
+          if what == UL_TIP
+            if ax & 65536 == 0
+              ok = 0
+            end
+          end
+          if what == UL_TEXT
+            if ax & 256 == 0
+              if pm_plain(s) == 0
+                ok = 0
+                f = ua_font(ax & 255)
+                al = (c >> 32) & 3
+                room = d & 65535
+                bw = fasc(f) * 9
+                if al == 2
+                  ex = imax(ex - bw, lef)
+                end
+                if al == 1
+                  bw = imin(bw, imax(room - 12, 8))
+                  ex += (room - bw) / 2
+                  room = bw
+                end
+                if room == 0
+                  room = bw
+                end
+                if bot - ey >= fasc(f)
+                  bw = pm_bar(f, x + ex, y + ey, imax(imin(room, rig - ex), 1))
+                end
+              end
+            end
+          end
+        end
       end
     end
     if ok != 0
@@ -789,7 +892,9 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
             ; ends at x
             tw = dtw(f, s)
             if tw <= ex - lef
-              dt(f, x + ex - tw, y + ey, s, col)
+              was = pm_raw(1)
+              r = dt(f, x + ex - tw, y + ey, s, col)
+              was = pm_raw(was)
             end
           else
             mw = d & 65535
@@ -802,7 +907,9 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
                 ex += (room - tw) / 2
               end
             end
+            was = pm_raw(1)
             ua_text(f, x + ex, y + ey, s, fit(room, col))
+            was = pm_raw(was)
           end
         end
       end

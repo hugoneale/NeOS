@@ -1,0 +1,11 @@
+# Eye: for tests/test_share_os.py alone, in no image that is given out. It asks to record the screen and shows the picture it is given.
+id 250
+name Eye
+size 400 320
+icon 108 amber
+prefix eye
+rights px,se
+folder -
+tick 2
+uses apps/pic.p apps/viewer.p
+private open

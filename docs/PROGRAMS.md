@@ -45,6 +45,7 @@ The simulator and the installer still build the apps into one program, from the 
 | 21 | `desk(op, ptr, len)` | ask the desktop, see below; 64 to 4096 bytes |
 | 22 | `lend(op \| buffer << 8, ptr, len, off)` | large pieces of files, see below |
 | 54, 55 | a game's picture; its controllers and held keys | see [GAMES.md](GAMES.md); -13 without the right `px` (54) or `gm` (55) |
+| 56 | the picture of the screen the person lets it see | see [SHARE.md](SHARE.md); -13 without the right `se`, or without the person's yes |
 | 30 to 36 | a device for a service | see [SERVICES.md](SERVICES.md); -13 for a program that was given none |
 
 Events are: 10 a new round of the desktop (a game only), 1 size (w, h), 2 key (code, modifiers), 3 click (region, x, y), 4 the window is closing, 5 tick (time has passed, or the
@@ -417,6 +418,14 @@ nothing else stops.
 | 276 | `mc_random(o)` | the system's commands |
 | 277 | `mc_net_ask(i<3, s)` | the system's commands |
 | 278 | `mc_net_got(o)` | the system's commands |
+| 270 | `mds_leave()` | open apps |
+| 271 | `mds_play(i<NAPPS)` | open apps |
+| 272 | `mds_info(i<400)` | open apps |
+| 273 | `mds_bare(i<2)` | open apps |
+| 274 | `d_share_ask(i<2)` | see the screen, when the person agrees |
+| 275 | `d_share_state()` | see the screen, when the person agrees |
+| 276 | `d_share_next()` | see the screen, when the person agrees |
+| 277 | `d_share_stop()` | see the screen, when the person agrees |
 
 ## The Browser
 
@@ -515,7 +524,7 @@ Kinds: 2 rectangle, 3 text (extra: font), 4 line, 5 key (extra: region, look << 
 program handed over (`d_pic_put`), 18 a file's icon, 19 the user's portrait, 20 a rounded box that runs from one colour to another,
 21 one of the curves of the system's last minute, 22 an icon in a ring, 23 an agent's picture (extra: which agent, its mood << 8),
 36 a run of letters the program drew itself.
-Numbers are given out in fours so that work going on side by side does not collide: 24 to 27 are free, 28 to 31 belong to pictures (28 a piece of one of the program's own
+Numbers are given out in fours so that work going on side by side does not collide: 24 is what the mouse carries, 25 drawn art, 26 and 27 a part that privacy mode hides whole and its end (`docs/PRIVACY.md`), 28 to 31 belong to pictures (28 a piece of one of the program's own
 pictures, extra: slot, zoom percent << 8, word 4: the picture's pixel at the corner of the box, x << 32 | y; 29 an area that follows
 the held pointer, extra: region),
 32 to 35 to the browser, 36 to 39 to documents, 40 to 43 to music and video.

@@ -75,6 +75,8 @@ Code: `shell/ctx.p`, `shell/snap.p`, `shell/switch.p`, `shell/wm.p`. Checked by 
 
 ## Screenshots
 
+**Super+Shift+P**, or the eye at the top left, switches privacy mode on and off: what is private on the screen is covered (`docs/PRIVACY.md`).
+
 **Print Screen**, or Super+Shift+S, stops the picture on the screen and darkens it (`shell/snip.p`). The window under the pointer is
 outlined: a press takes it, whole even when others lie over it. Dragging takes an area; beside the pointer a magnifier shows the pixel it
 is on, the size and the colour. Space makes the area move with the pointer, the arrows move its corner by a pixel, Esc starts again, and

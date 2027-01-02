@@ -68,6 +68,10 @@ fn tips id:i64 s:buf
   if tp(0) != ((cw() << 12) | id) + 1
     ret
   end
+  ; an app's own words about a thing may hold a name
+  if pm_now() != 0
+    ret
+  end
   d = static TIPD
   n = imin(len(s), 500)
   for i 0 n
@@ -83,7 +87,9 @@ fn tip id:i64 k:i64
   b = static ATB
   n = atext(k)
   s = slice b 0 n
+  was = pm_raw(1)
   tips(id, s)
+  was = pm_raw(was)
 endfn
 
 fn tip_area n:i64 x:i64 y:i64 w:i64 h:i64

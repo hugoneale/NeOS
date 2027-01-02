@@ -12,3 +12,4 @@ group work
 uses apps/files.p apps/pic.p apps/viewer.p everyday/evd.p
 prog prog/faces.p
 room VIMG 8388608
+private words other

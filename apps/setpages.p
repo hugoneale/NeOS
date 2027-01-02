@@ -195,7 +195,7 @@ fn sm_draw f:i64 x:i64 y:i64 t:i64 wc:i64
   r = static SMR
   o = t >> 16
   s = slice r o m
-  dtf(f, x, y, s, wc)
+  was = dtfk(f, x, y, s, wc)
 endfn
 fn sm_w f:i64 t:i64 -> i64
   m = t & 65535

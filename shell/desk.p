@@ -450,7 +450,7 @@ fn dock_y -> i64
 endfn
 ; the left side of the top bar on Lattice: the app's name (locked: the way into the system menu), its five menus, the virtual screens and
 ; the buttons of a window that fills the screen. Helps goes first where it is narrow
-const LTON_W 34         ; the room of the button for Edit layout, between the mark in the corner and the app's name
+const LTON_W 34         ; the room of the button for Edit layout, between the mark in the corner and the one for privacy mode (apps/priv.p)
 const TBL_SCR 20
 const TBL_WIN 21
 fn bar_left k:i64 many:i64 full:i64
@@ -475,7 +475,7 @@ fn bar_left k:i64 many:i64 full:i64
   end
   el_close()
   lt_quick()
-  x = BARX + 72 + LTON_W
+  x = BARX + 76 + LTON_W + pm_btnw()
   lt_solve(LS_LEFT, x, bary() + 4, gget(G_W) / 2 - x, 40)
 endfn
 ; the element with key k of what was solved last, -1 when it is not to be seen
@@ -517,9 +517,10 @@ fn desk_topleft
     many += wm_screen_used(n)
   end
   bar_left(k, many, full)
-  ux_hit(UX_MENUT, BARX, bary(), utw(F_BTN, k) + 91 + LTON_W, BARH)
+  ux_hit(UX_MENUT, BARX, bary(), utw(F_BTN, k) + 95 + LTON_W + pm_btnw(), BARH)
   mx.u64[0] = BARX
   bar_edit(BARX + 77, ink)
+  pm_btn(BARX + 97, ink)
   i = lt_key_at(1)
   if i >= 0
     r = t_btn(el_get(i, EC_X) + 8, bary() + 12, k, ink)
@@ -1556,6 +1557,9 @@ endfn
 ; a click on a shell control; 1 if it was one of ours. Called before anything else on the desktop.
 fn desk_click id:i64 x:i64 y:i64 -> i64
   if lt_click(id) != 0
+    ret 1
+  end
+  if pm_click(id) != 0
     ret 1
   end
   if chg_click(id, x, y) != 0
