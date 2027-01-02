@@ -64,6 +64,7 @@ const PS_SOUND 3
 const PS_USB 4
 const PS_KERNEL 5
 const PS_DRIVE 6
+const PS_MODEL 7
 ; the curves
 const PC_BUSY 0
 const PC_MEM 1
@@ -259,7 +260,7 @@ endfn
 
 ; what a process of NeOS itself is called
 fn ps_name a:i64 -> i64
-  ret AT_TS_DESK + clamp(a, 0, 6)
+  ret AT_TS_DESK + clamp(a, 0, 7)
 endfn
 fn ps_glyph a:i64 -> i64
   if a == PS_DESK
@@ -279,6 +280,9 @@ fn ps_glyph a:i64 -> i64
   end
   if a == PS_DRIVE
     ret 50
+  end
+  if a == PS_MODEL
+    ret app_glyph(A_VEGA)
   end
   ret 45
 endfn

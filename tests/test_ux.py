@@ -79,7 +79,7 @@ case('Home: More opens Personalise', press(LOOK, (2, 47)) + ['E 6 3 1'])
 case('Escape puts a docked panel away', press([], CTL) + ['E 7 2 0'] + key(27) + ['E 7 2 1'])
 case('Escape still reaches an app: it ends a search in Files', press([], 101) + key(102, 4) + key(97) + ['E 11 268 1'] + key(27) + ['E 11 268 0'])
 case('its button puts a panel away and brings it back', press([], CTL, CTL) + ['E 7 2 1'] + press(press([], CTL, CTL), CTL)[len(press([], CTL, CTL)):] + ['E 7 2 0'])
-case('End in System resources closes the app', press([], 2, 383, SYSTEM, 2048 + 11, (2, 100), (2, 200)) + ['T'] * 20 + ['E 6 1 0'])
+case('System Monitor opens the Task Manager', press([], 2, 383, SYSTEM, 2048 + 11, (2, 2)) + ['T'] * 20 + ['E 6 3 1'])
 # the Hive is one panel (apps/panels.p): cell 9 of its window is the page (0 the agents, 1 a conversation), cell 4 with whom (0 VEGA)
 PAGE, WHO = 2 * 128 + 9, 2 * 128 + 4
 case('the Hive opens on the agents', press([], HIVE) + [f'E 11 {PAGE} 0'])

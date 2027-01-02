@@ -1960,6 +1960,7 @@ TS_SOUND|Sound service
 TS_USB|USB service
 TS_KERNEL|Kernel
 TS_DRIVE|Drive service
+TS_MODEL|Language model
 TM_HOME|/home/neo/Documents
 TM_FOLDER|Performance
 TM_LAYFILE|Task Manager layout.txt
@@ -2192,6 +2193,7 @@ RC_V3|Documents, Performance
 RC_PRIV|Only names of apps and numbers. No page addresses, file names or anything you type. A restart before the end loses the recording.
 RC_NOMEM|There is not enough free memory for a recording. Close something large and try again.
 RC_NOMON|This NeOS has no performance monitor, so it cannot record.
+RC_SOON|NeOS has only just started and has no reading yet. Press Start again in a moment.
 RC_NOSAVE|The report could not be saved. Is the drive full? It stays here until you start a new one.
 RC_BADFILE|That recording could not be read.
 RC_SURE|A finished recording is still waiting to be saved. Press Start again to throw it away.

@@ -193,6 +193,9 @@ fn tr_start win:i64
   if r == 0 - 38
     as_set(win, K_RERR, 2)
   end
+  if r == 0 - 11
+    as_set(win, K_RERR, 7)
+  end
 endfn
 
 ; ---------------------------------------------------------------- reading the record
@@ -1667,6 +1670,9 @@ fn rc_side win:i64 x:i64 y:i64 w:i64 h:i64
     end
     if e == 3
       k = AT_RC_NOSAVE
+    end
+    if e == 7
+      k = AT_RC_SOON
     end
     if e == 6
       k = AT_RC_BADFILE
