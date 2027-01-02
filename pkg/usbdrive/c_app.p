@@ -1081,6 +1081,60 @@ fn usd_draw_note win:i64 x:i64 y:i64
   end
 endfn
 
+; where everything is (apps/frame.p): the way up, 1 where we are and what to choose, 2 what is on the stick, 3 what there is to say,
+; 4 where it goes and the button that takes it there
+fn usd_tree win:i64
+  more = 0
+  for i 0 8
+    if stick_get(i, 0) == 1
+      more += 1
+    end
+  end
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 0, 0, 3)
+  i = fm_tools()
+  el_pad(i, 6, 3, 2)
+  i = fm_tool(1, 40, 85 << 16)
+  i = fm_part(1, 140, 300, 36)
+  el(i, EC_GROW, 1)
+  if more > 1
+    i = fm_word_tool(5, 118, 80 << 16 | AT_USD_OTHER, 0)
+  end
+  i = fm_word_tool(4, 118, 79 << 16 | AT_USD_ALL, 0)
+  el_close()
+  i = fm_part(2, 180, 500, 100)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  i = el_open(EK_COL, 7)
+  el_pad(i, 6, 4, 3)
+  el(i, EC_GROW, 1)
+  i = fm_part(3, 180, 500, 22)
+  el(i, EC_GROW, 1)
+  i = fm_tools()
+  i = fm_part(4, 300, 520, 36)
+  el(i, EC_RANK, 0)
+  i = fm_part(5, 0, 0, 36)
+  el(i, EC_GROW, 1)
+  el_flag(i, EF_LOCK)
+  k = 0
+  if as_get(win, USD_NOTE) != 0
+    if as_get(win, USD_NSEL) == 0
+      k = 1
+    end
+  end
+  if k != 0
+    i = fm_tool(8, 150, AT_USD_OPEN)
+  else
+    if as_get(win, USD_NSEL) > 0
+      hot_set(1)
+    end
+    i = fm_word_tool(2, 150, 57 << 16 | AT_USD_COPY, sel_flag(imin(as_get(win, USD_NSEL), 1), 1))
+  end
+  el_close()
+  el_close()
+  el_close()
+endfn
 fn usd_draw win:i64 x:i64 y:i64 w:i64 h:i64
   appcard(x, y, w, h)
   ink = th_ink()
@@ -1106,32 +1160,24 @@ fn usd_draw win:i64 x:i64 y:i64 w:i64 h:i64
     usd_draw_copy(win, x, y0, w, h - TITLEH)
     ret
   end
-  mx = x + 24
-  mw = w - 48
-  top = y0 + 12
-  ; toolbar: up, where we are, another stick, choose all
   bk = static USD_NUM
-  bk[0] = 130
-  s = slice bk 0 1
-  btns(1, mx, top, 40, s)
   deep = as_get(win, USD_DEEP)
+  usd_tree(win)
+  fm_solve(A_USBDRIVE, x, y + TITLEH, w, h - TITLEH)
+  fm_draw(A_USBDRIVE, win)
   if deep == 0
-    ux_off(mx, top, 40, 36, T_W_NOBACK)
+    fm_off(1, T_W_NOBACK)
   end
-  more = 0
-  for i 0 8
-    if stick_get(i, 0) == 1
-      more += 1
-    end
+  if as_get(win, USD_NSEL) == 0
+    fm_off(2, T_W_NOPICK)
   end
-  right = mx + mw - 118
-  btn(4, right, top, 118, AT_USD_ALL)
-  if more > 1
-    right -= 126
-    btn(5, right, top, 118, AT_USD_OTHER)
-  end
-  q = mx + 56
-  field_box(mx + 48, top, right - mx - 56, 0)
+  ; where we are
+  i = fm_at(1)
+  top = fm_y(i)
+  pw = imax(fm_w(i), 60)
+  q = fm_x(i) + 8
+  right = q + pw - 8
+  field_box(q - 8, top, pw, 0)
   icon(80, q, top + 8, 20, PU_SLATE)
   q += 28
   q += dk(F_BODY, q, top + 8, AT_USD_STICK, ink)
@@ -1149,13 +1195,19 @@ fn usd_draw win:i64 x:i64 y:i64 w:i64 h:i64
       q += dtf(F_BODY, q, top + 8, s, fit(imax(right - 20 - q, 10), ink))
     end
   end
-  hy = top + 48
+  i = fm_at(2)
+  if fm_w(i) == 0
+    ret
+  end
+  mx = fm_x(i) + 24
+  mw = fm_w(i) - 48
+  hy = fm_y(i)
   sep(x + 1, hy, w - 2)
   dk(F_SMALL, mx + 72, hy + 8, AT_FILES_NAME, mut)
   dkr(F_SMALL, mx + mw - 12, hy + 8, AT_FILES_SIZE, mut)
   sep(x + 1, hy + 35, w - 2)
   ly = hy + 36
-  fy = y + h - 104
+  fy = fm_y(i) + fm_h(i)
   vis = imax((fy - ly) / 40, 1)
   as_set(win, USD_VIS, vis)
   cnt = usd_count()
@@ -1214,6 +1266,9 @@ fn usd_draw win:i64 x:i64 y:i64 w:i64 h:i64
   sep(x + 1, fy, w - 2)
   note = as_get(win, USD_NOTE)
   nsel = as_get(win, USD_NSEL)
+  i = fm_at(3)
+  mx = fm_x(i)
+  fy = fm_y(i) - 14
   if note != 0
     usd_draw_note(win, mx, fy + 14)
   else
@@ -1224,22 +1279,12 @@ fn usd_draw win:i64 x:i64 y:i64 w:i64 h:i64
       if as_get(win, USD_SHORT) != 0
         k = AT_USD_HINT + as_get(win, USD_SHORT)
       end
-      dk(F_SMALL, mx, fy + 14, k, mut)
+      fm_word(F_SMALL, mx, fy + 14, k, fit(fm_w(i), mut))
     end
   end
-  segs(10, mx, fy + 50, 5 << 32 | 104, AT_USD_D0 << 8 | as_get(win, USD_DEST))
-  if note != 0
-    if nsel == 0
-      btn(8, mx + mw - 150, fy + 50, 150, AT_USD_OPEN)
-      ret
-    end
-  end
-  if nsel > 0
-    hot_set(1)
-  end
-  btn(2, mx + mw - 150, fy + 50, 150, AT_USD_COPY)
-  if nsel == 0
-    ux_off(mx + mw - 150, fy + 50, 150, 36, T_W_NOPICK)
+  i = fm_at(4)
+  if fm_w(i) != 0
+    segs(10, fm_x(i), fm_y(i), 5 << 32 | (fm_w(i) / 5), AT_USD_D0 << 8 | as_get(win, USD_DEST))
   end
 endfn
 

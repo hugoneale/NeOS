@@ -1116,6 +1116,47 @@ fn zip_name i:i64 -> i64
   ret m
 endfn
 
+; where everything is (apps/frame.p): 1 the archive's name, 2 what is in it, 3 what there is to say, and the tools below
+fn zip_lay win:i64
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 0, 0, 3)
+  i = el_open(EK_COL, 6)
+  el_pad(i, 6, 3, 0)
+  el(i, EC_GROW, 1)
+  i = fm_part(1, 180, 500, 24)
+  el(i, EC_GROW, 1)
+  el_close()
+  i = fm_part(2, 180, 500, 100)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  i = el_open(EK_COL, 7)
+  el_pad(i, 6, 4, 3)
+  el(i, EC_GROW, 1)
+  i = fm_part(3, 180, 500, 22)
+  el(i, EC_GROW, 1)
+  note = as_get(win, ZIP_NOTE)
+  i = fm_tools()
+  if note != 0
+    i = fm_tool(4, 150, AT_ZIP_FILES)
+  end
+  i = fm_part(4, 0, 0, 36)
+  el(i, EC_GROW, 1)
+  el_flag(i, EF_LOCK)
+  if as_get(win, ZIP_ITEMS) > 0
+    k = AT_ZIP_ALL
+    if as_get(win, ZIP_NSEL) > 0
+      k = AT_ZIP_SOME
+    end
+    if note == 0
+      hot_set(1)
+    end
+    i = fm_tool(2, 150, k)
+  end
+  el_close()
+  el_close()
+  el_close()
+endfn
 fn zip_draw win:i64 x:i64 y:i64 w:i64 h:i64
   appcard(x, y, w, h)
   ink = th_ink()
@@ -1137,8 +1178,13 @@ fn zip_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
     ret
   end
-  mx = x + 24
-  mw = w - 48
+  zip_lay(win)
+  fm_solve(A_ZIP, x, y + TITLEH, w, h - TITLEH)
+  fm_draw(A_ZIP, win)
+  i = fm_at(1)
+  mx = fm_x(i)
+  mw = imax(fm_w(i), 160)
+  y0 = fm_y(i) - 12
   ; the archive's name and what is in it
   d = static FTMP
   n = vfs_name(as_get(win, ZIP_FILE), d)
@@ -1147,13 +1193,17 @@ fn zip_draw win:i64 x:i64 y:i64 w:i64 h:i64
   q = mx + tw + 16
   q += zip_say(q, y0 + 16, as_get(win, ZIP_NFILES), AT_ZIP_COUNT, mut) + 5
   q += zip_size(q, y0 + 16, afs_size(as_get(win, ZIP_FILE)), mut)
-  hy = y0 + 48
+  i = fm_at(2)
+  if fm_w(i) == 0
+    ret
+  end
+  hy = fm_y(i)
   sep(x + 1, hy, w - 2)
   dk(F_SMALL, mx + 72, hy + 8, AT_FILES_NAME, mut)
   dkr(F_SMALL, mx + mw - 12, hy + 8, AT_FILES_SIZE, mut)
   sep(x + 1, hy + 35, w - 2)
   ly = hy + 36
-  fy = y + h - 104
+  fy = fm_y(i) + fm_h(i)
   vis = imax((fy - ly) / 40, 1)
   as_set(win, ZIP_VIS, vis)
   cnt = as_get(win, ZIP_ITEMS)
@@ -1196,27 +1246,21 @@ fn zip_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   sep(x + 1, fy, w - 2)
   note = as_get(win, ZIP_NOTE)
+  i = fm_at(3)
+  mx = fm_x(i)
+  mw = fm_w(i)
+  fy = fm_y(i)
+  if mw == 0
+    ret
+  end
   if note != 0
-    zip_draw_note(win, mx, fy + 14)
+    zip_draw_note(win, mx, fy)
   else
     k = AT_ZIP_HINT
     if as_get(win, ZIP_CUT) != 0
       k = AT_ZIP_MORE
     end
-    dk(F_SMALL, mx, fy + 14, k, mut)
-  end
-  if note != 0
-    btn(4, mx, fy + 50, 150, AT_ZIP_FILES)
-  end
-  if cnt > 0
-    k = AT_ZIP_ALL
-    if as_get(win, ZIP_NSEL) > 0
-      k = AT_ZIP_SOME
-    end
-    if note == 0
-      hot_set(1)
-    end
-    btn(2, mx + mw - 150, fy + 50, 150, k)
+    fm_word(F_SMALL, mx, fy, k, fit(mw, mut))
   end
 endfn
 

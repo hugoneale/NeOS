@@ -532,12 +532,49 @@ fn bku_draw_lock win:i64 x:i64 y:i64 w:i64 h:i64
 endfn
 
 ; the open drive: how full it is, back up now, and its backups, the newest first
+; where everything is (apps/frame.p): 1 the drive, the button with 2 by itself or not, 3 what there is to say, 4 the backups, 5 the keys
+fn bku_tree
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 0, 0, 3)
+  i = el_open(EK_COL, 6)
+  el_pad(i, 6, 3, 4)
+  el(i, EC_GROW, 1)
+  i = fm_part(1, 180, 600, 48)
+  el(i, EC_GROW, 1)
+  i = fm_tools()
+  hot_set(1)
+  i = fm_tool(4, 150, AT_BKU_NOW)
+  i = fm_part(2, 66, 400, 36)
+  el(i, EC_GROW, 1)
+  el_close()
+  i = fm_part(3, 180, 600, 22)
+  el(i, EC_GROW, 1)
+  el_close()
+  i = fm_part(4, 180, 600, 100)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  i = el_open(EK_COL, 7)
+  el_pad(i, 6, 3, 0)
+  el(i, EC_GROW, 1)
+  i = fm_part(5, 180, 600, 20)
+  el(i, EC_GROW, 1)
+  el_close()
+  el_close()
+endfn
 fn bku_draw_main win:i64 x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
   mut = th_muted()
-  mx = x + 24
-  mw = w - 48
-  top = y + 16
+  bku_tree()
+  fm_solve(A_BACKUP, x, y, w, h)
+  fm_draw(A_BACKUP, win)
+  i = fm_at(1)
+  mx = fm_x(i)
+  mw = fm_w(i)
+  top = fm_y(i) + 2
+  if mw == 0
+    ret
+  end
   icon(66, mx, top, 40, PU_TEAL)
   tw = bku_dname(win, F_BODY, mx + 54, top - 2, ink)
   free = bkd_get(11)
@@ -550,14 +587,22 @@ fn bku_draw_main win:i64 x:i64 y:i64 w:i64 h:i64
   if size > 0
     pct = (size - free) * 100 / size
   end
-  bar(mx + mw - 220, top + 16, 220, pct, th_far())
-  ry = top + 68
-  hot_set(1)
-  btn(4, mx, ry, 150, AT_BKU_NOW)
-  toggle(5, mx + 174, ry + 5, bkd_get(21))
-  dk(F_SMALL, mx + 232, ry + 9, AT_BKU_AUTO, ink)
-  bku_msg(win, mx, ry + 50)
-  hy = ry + 80
+  ; how full it is, where there is room for it
+  if mw > 560
+    bar(mx + mw - 220, top + 16, 220, pct, th_far())
+  end
+  i = fm_at(2)
+  if fm_w(i) != 0
+    toggle(5, fm_x(i) + 8, fm_y(i) + 5, bkd_get(21))
+    fm_word(F_SMALL, fm_x(i) + 66, fm_y(i) + 9, AT_BKU_AUTO, fit(fm_w(i) - 66, ink))
+  end
+  i = fm_at(3)
+  bku_msg(win, fm_x(i), fm_y(i))
+  i = fm_at(4)
+  if fm_w(i) == 0
+    ret
+  end
+  hy = fm_y(i)
   sep(x + 1, hy, w - 2)
   dk(F_SMALL, mx, hy + 8, AT_BKU_LIST, mut)
   sep(x + 1, hy + 35, w - 2)
@@ -567,7 +612,7 @@ fn bku_draw_main win:i64 x:i64 y:i64 w:i64 h:i64
     dk(F_SMALL, mx, ly + 14, AT_BKU_NONE, mut)
     ret
   end
-  fy = y + h - 44
+  fy = fm_y(i) + fm_h(i)
   vis = imax((fy - ly) / 40, 1)
   if vis > 8
     vis = 8
@@ -591,14 +636,24 @@ fn bku_draw_main win:i64 x:i64 y:i64 w:i64 h:i64
       hit(100 + i, mx - 8, rw, mw + 16, 40)
       icon(63, mx, rw + 8, 24, PU_TEAL)
       tw = bku_dwhen(F_BODY, mx + 36, rw + 9, bkd_snap(j, 1), ink)
-      tw = bku_say(mx + 260, rw + 11, bkd_snap(j, 2), AT_BKU_FILES, mut)
-      tw = bku_dsize(F_SMALL, mx + 400, rw + 11, bkd_snap(j, 3), mut)
-      q = mx + 520
-      q += bku_dsize(F_SMALL, q, rw + 11, bkd_snap(j, 4), mut)
-      q += dk(F_SMALL, q, rw + 11, AT_BKU_ADDED, mut)
+      ; what there is no room for is not said
+      if mw >= 360
+        tw = bku_say(mx + 260, rw + 11, bkd_snap(j, 2), AT_BKU_FILES, mut)
+      end
+      if mw >= 490
+        tw = bku_dsize(F_SMALL, mx + 400, rw + 11, bkd_snap(j, 3), mut)
+      end
+      if mw >= 660
+        q = mx + 520
+        q += bku_dsize(F_SMALL, q, rw + 11, bkd_snap(j, 4), mut)
+        q += dk(F_SMALL, q, rw + 11, AT_BKU_ADDED, mut)
+      end
     end
   end
-  dk(F_SMALL, mx, y + h - 32, AT_BKU_HINT, mut)
+  i = fm_at(5)
+  if fm_w(i) != 0
+    fm_word(F_SMALL, fm_x(i), fm_y(i), AT_BKU_HINT, fit(fm_w(i), mut))
+  end
 endfn
 
 ; the files of a backup
