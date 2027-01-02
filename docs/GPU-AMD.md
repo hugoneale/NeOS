@@ -72,8 +72,14 @@ to the third digit.
 
 **The same day, fourth version: all 43 steps finished, and the losses turned out to be random.** The same commands lose one pass in one run and another in the next, always a whole one, and
 nothing lands anywhere else in memory. A pass drawn alone always arrives. Other addresses, other memory, no sorting into tiles, no RB+ and no fast-clear addresses make no difference.
-So it looks like timing between passes, not a wrong setting, but the cause is **not known yet**. Version five of `replay.py` repeats the first four passes 100 times for each of about 25
-possible remedies, counts the losses, and reads the chip's own counters (corners, triangles, pixels) to see where a lost pass ends.
+So it looked like timing between passes, not a wrong setting.
+
+**The same day, fifth version: a remedy.** The first four passes, 100 times for each of 28 variations. As they are, the third was lost 39 times and the fourth 74. With all context
+registers written again before each draw: 0 and 0; the same after clearing them first. Writing only the shaders' registers again, waits, pauses, fuller cache flushes and no tile batches
+did not stop it. The chip's counters show a lost pass's corners and triangles arriving and getting through the clipper, and then 0 pixel shader runs: it disappears in the rasterizer.
+That fits the fault Mesa calls the "GFX9 late scissor bug" (the drawing area must be written again whenever other state changed), but Mesa lists it for Vega 10 and Raven only, not for
+this chip, so that is a **guess until measured**. Version six of `replay.py` writes groups of registers again one at a time, and draws the whole picture many times with each remedy.
+The driver does not have the remedy yet.
 
 ## Towards a real chip, in this order
 

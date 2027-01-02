@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One picture of the NeOS desktop, drawn in small steps by the real graphics chip of a laptop with a Ryzen 4000 or 5000 processor (Renoir, Lucienne),
-under Linux. Fifth version. In the first two the chip stopped; since the third it draws, but some things get lost at random. This one draws the picture
-once more and then repeats the first four things with one change after the other, and counts the losses.
+under Linux. Sixth version. In the first two the chip stopped; since the third it draws, but some things got lost at random. The fifth showed that nothing gets
+lost when all settings are made again before each thing. This one finds out which of them it takes, and draws the whole picture many times with them.
 
 NeOS's own driver has only ever run on a stand-in. This takes the commands, tables, shaders and pictures the driver left in the stand-in's memory
 (the file record.py makes), hands them to the chip through Linux's amdgpu driver, the way every game does, and compares what comes out. It starts
@@ -133,6 +133,20 @@ def many(say, chip, head, times):
         say('   %-40s third lost %3d, fourth lost %3d, in part %3d of %d, %.2f ms' % (t['name'], lost[0], lost[1], part, times, total / times))
         if 'the counters' in t['name']:
             for c in seen: say('      ' + c)
+def whole(say, chip, head, want, times):
+    """the whole picture over and over, each time from a clean start: how often is it right?"""
+    s = head['steps'][-1]; w, h = s['width'], s['height']; exp = want[s['want']:s['want'] + w * h * 3]; known = {}; say('now the whole picture, %d ways, %d times each: how often it is right' % (len(head['wholes']), times))
+    for t in head['wholes']:
+        right, worst, total, other, new, all_ = 0, 0, 0, 0, 0, set(); say('whole: ' + t['name'], False)
+        for k in range(times):
+            why, ms, state, hung = chip.step(dict(s, commands=t['commands'], words=t['words'])); total += ms
+            if why: raise Hung('%s in %s, the %d. time. While it hung: %s' % (why, t['name'], k + 1, hung))
+            d = chip.mem[s['picture']:s['picture'] + s['pitch'] * h]; c = zlib.crc32(d)
+            all_.add(c)
+            if c not in known and new < 8: new += 1; known[c] = compare(colours(d, w, h, s['pitch']), exp)          # a comparison takes a second
+            if c in known: right += known[c][2] < 0.01; worst = max(worst, known[c][2])
+            else: other += 1
+        say('   %-40s right %3d of %d, the worst %.3f%% of it off, %d different pictures%s, %.2f ms' % (t['name'], right, times, worst, len(all_), ', %d not looked at' % other if other else '', total / times))
 def main(args, ask=input, cards=None, times=100):
     here = os.path.dirname(os.path.abspath(__file__)); lines, path = [], os.path.join(here, 'neos-report.txt')
     def say(s, show=True):
@@ -175,7 +189,7 @@ def main(args, ask=input, cards=None, times=100):
                     hexes = lambda r: ' '.join('%x-%x' % tuple(x) for x in r[:40]); t = chip.touched(s)
                     if not ok or t != s['pages']: say('   memory changed: %s' % hexes(t)); say('   should be:      %s' % hexes(s['pages']))
                 if not ok and not s.get('look') or i == n: png(os.path.join(here, 'neos-picture.png' if i == n else 'neos-picture-%d.png' % i), w, h, got)
-        if 'trials' in head and not stopped: many(say, chips[''], head, times)
+        if 'trials' in head and not stopped: many(say, chips[''], head, times); whole(say, chips[''], head, want, max(2, times // 5))
     except Hung as e: stopped = True; say('   DID NOT FINISH: %s' % e)
     except Exception as e: stopped = True; say('   the test itself failed: %s: %s' % (type(e).__name__, e))
     say('result           ' + ('THE CHIP STOPPED, see the last step' if stopped else 'THE SAME PICTURE' if same == drawn else 'finished, %d of %d pictures not the same' % (drawn - same, drawn)))
