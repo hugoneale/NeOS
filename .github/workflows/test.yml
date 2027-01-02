@@ -21,7 +21,7 @@ jobs:
           - {name: kernel, run: "tools/build.sh && python3 tests/test_kernel.py && python3 tests/test_usb.py && python3 tests/test_pads.py && python3 tests/test_argon2.py && python3 tests/test_storage.py && python3 tests/test_agents.py"}
           - {name: apps, run: "python3 tests/test_vfs.py && python3 tests/test_pic.py && python3 tests/test_pe.py && python3 tests/test_picw.py && python3 tests/test_wallpic.py && tools/build_sim.sh > /dev/null && python3 tests/test_paint.py && python3 tests/test_viewer.py && python3 tests/test_photos.py && python3 tests/test_shot.py && python3 tests/test_apps.py && python3 tests/test_settings.py && python3 tests/test_pkg.py && python3 tests/test_look_words.py && python3 tests/test_themes.py --built && python3 tests/test_lineicons.py && python3 tests/test_engram.py && python3 tests/test_contracts.py && python3 tests/test_everyday.py && python3 tests/test_fileop.py && python3 tests/test_hive.py && python3 tests/test_alive.py && python3 tests/test_traces.py"}
           # what was one group ran past the hour once the desktop had 22 apps of its own: the walks through every screen are two groups
-          - {name: looks, run: "tools/build_sim.sh > /dev/null && python3 tests/test_ux.py && python3 tests/test_smart.py && python3 tests/test_layout.py && python3 tests/test_keyboard.py && python3 tests/test_line.py && python3 tests/test_clips.py --built && python3 tests/test_emoji.py --built && python3 tests/test_frame.py && python3 tests/test_motion.py && python3 tests/test_flow.py && python3 tests/test_tiles.py && python3 tests/test_idle.py"}
+          - {name: looks, run: "tools/build_sim.sh > /dev/null && python3 tests/test_ux.py && python3 tests/test_smart.py && python3 tests/test_layout.py && python3 tests/test_keyboard.py && python3 tests/test_fkeys.py && python3 tests/test_line.py && python3 tests/test_clips.py --built && python3 tests/test_emoji.py --built && python3 tests/test_frame.py && python3 tests/test_motion.py && python3 tests/test_flow.py && python3 tests/test_tiles.py && python3 tests/test_idle.py"}
           - {name: space, run: "TEXTLOG=1 tools/build_sim.sh > /dev/null && python3 tests/test_space.py"}
           - {name: lattice, run: "python3 tests/test_lattice.py && TEXTLOG=1 tools/build_sim.sh > /dev/null && python3 tests/test_edit_layout.py && python3 tests/test_ground.py"}
           - {name: controls, run: "tools/build_sim.sh > /dev/null && python3 tests/test_controls.py && python3 tests/test_tips.py && python3 tests/test_contrast.py && python3 tests/test_centre.py"}
@@ -85,7 +85,7 @@ jobs:
           # HTTPS: signatures, chains and roots, then real sites (the runner has a direct way to the internet), then fetch in the booted NeOS
           - {name: https, run: "tools/build.sh && python3 tests/test_tls.py && python3 tests/test_https.py && python3 tests/test_https_live.py --must && python3 tests/test_os_fetch.py"}
           # the firmware's power language against the reference interpreter and 26 real laptops' tables; battery, lid, sleep in QEMU
-          - {name: battery, run: "python3 tests/test_aml.py suite && python3 tests/test_aml.py tables && python3 tests/test_battery.py"}
+          - {name: battery, run: "python3 tests/test_aml.py suite && python3 tests/test_aml.py tables i2c keys && python3 tests/test_touch.py && python3 tests/test_battery.py"}
           # looking for the cause of one failure of the 100 MiB test in the kernel group (32cb752): the same test twelve times
           # here, four at once, where it failed. To be taken out again when the cause is known
           - {name: storage-repeat, run: "tools/build.sh && for r in 1 2 3; do for i in 1 2 3 4; do (python3 tests/test_storage.py huge > build/huge-$r-$i.log 2>&1; echo \"run $r-$i: $?\") & done; wait; done; cat build/huge-*.log | grep -a -B3 -A40 FAIL | head -300; ! grep -l FAIL build/huge-*.log"}
@@ -103,7 +103,7 @@ jobs:
           - {name: backup, run: "python3 tests/test_backup.py && python3 tests/test_backup_app.py && python3 tests/test_os_backup.py"}
           - {name: disk-service, run: "python3 tests/test_os_disk.py && python3 tests/test_reports.py --built nvme"}
           # the sound driver as a process outside the kernel and as a module: loaded, played through, ended, started again
-          - {name: sound, run: "tools/build.sh && python3 tests/test_audio.py && python3 tests/test_sound.py && python3 tests/test_os_sound.py"}
+          - {name: sound, run: "tools/build.sh && python3 tests/test_audio.py && python3 tests/test_sound.py && python3 tests/test_os_sound.py && python3 tests/test_laptop.py --built"}
           # the USB driver the same way, and NeOS run from a USB stick while the driver is ended under it
           - {name: usb-service, run: "tools/build.sh && python3 tests/test_usbmod.py && python3 tests/test_os_usb.py"}
           # the office apps: their typefaces, the PDF reader against files from other programs, and all five in the simulator

@@ -93,6 +93,17 @@ fn kin_tables !hw
   x = static S2X
   st8 x 17 56
   st8 x 20 29
+  ; 5 and 6: darker and brighter, which the firmware tells of (kernel/acpi.p); no keyboard sends them
+  st8 x 5 76
+  st8 x 6 84
+  st8 x 21 16
+  st8 x 33 46
+  st8 x 35 32
+  st8 x 47 93
+  st8 x 50 48
+  st8 x 52 34
+  st8 x 59 36
+  st8 x 77 25
   st8 x 31 91
   st8 x 39 92
   st8 x 74 53

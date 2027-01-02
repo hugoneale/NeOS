@@ -8,8 +8,11 @@
 ;   E path       evaluate, print the result
 ;   A n          argument for the next E (up to 7, in order); cleared by E
 ;   C addr val   a byte of the embedded controller      P port val   a port      M addr val   a byte of memory (all hex)
+;   Q addr val   a byte of PCI configuration: bus, device and function times 65536, plus the register
 ;   B            the battery as the kernel would see it: devices, then present, percent, state, rate, remaining, full, design,
 ;                voltage, unit, mains, minutes, lid, and how many errors it took
+;   T            the trackpads and touch screens on I2C (kernel/i2cdev.p): how many, then the first nine words of each
+;   N q          event q (hex) of the embedded controller (kernel/hotkey.p): 1 darker, 2 brighter, 4 something else
 ;   S            what the interpreter holds: names, words kept, errors so far
 ;   V            from now on every error is a line of its own
 static IN 4194304
@@ -86,8 +89,16 @@ fn aml_hw_rd sp a w -> i64 !os
     ret r
   end
   if sp == 2
-    ; no PCI device answers: all ones, as on a real bus
-    ret -1
+    ; a PCI device answers when the test gave it a vendor; otherwise all ones, as on a real bus
+    c = (1 << 40) + a
+    d = (1 << 40) + (a & ~0xffff)
+    if hw_byte(0, d, 0, 0) == 0
+      ret -1
+    end
+    for i 0 w
+      r = r | (hw_byte(0, c + i, 0, 0) << (i * 8))
+    end
+    ret r
   end
   e = static HEC
   if sp == 3
@@ -318,6 +329,21 @@ fn main -> i64 !os
       aml_put_dec(ax(X_ERRS))
       aml_putc(10)
     end
+    if op == 84
+      ni = ih_scan()
+      aml_putc(84)
+      aml_putc(32)
+      aml_put_dec(ni)
+      for i 0 ni
+        aml_putc(32)
+        aml_putc(124)
+        for k 0 9
+          aml_putc(32)
+          aml_put_hex(ih_get(i, k))
+        end
+      end
+      aml_putc(10)
+    end
     if op == 65
       ar.u64[na] = hexnum(b, p + 1, q)
       na += 1
@@ -331,6 +357,20 @@ fn main -> i64 !os
       a = hexnum(b, p + 1, q)
       v = hexnum(b, ar.u64[7], q)
       aml_hw_wr(1, a, 1, v)
+    end
+    if op == 78
+      ; N q: event q of the embedded controller
+      q0 = hexnum(b, p + 1, q)
+      ec = aml_find(0, 0x090cd041, 0x39304330504e50)
+      aml_putc(78)
+      aml_putc(32)
+      aml_put_dec(hk_query(ec, q0))
+      aml_putc(10)
+    end
+    if op == 81
+      a = hexnum(b, p + 1, q)
+      v = hexnum(b, ar.u64[7], q)
+      x = hw_byte(0, (1 << 40) + a, 1, v)
     end
     if op == 77
       a = hexnum(b, p + 1, q)

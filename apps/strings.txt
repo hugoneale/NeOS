@@ -1223,6 +1223,10 @@ MODU_OUT|usb      out. `modules in usb` loads it again.
 MODU_NODEV|usb      out: this PC has no USB controller NeOS can drive, so the driver was not loaded.
 MODU_GOOUT|Taking the USB driver out. Nothing is restarted.
 MODU_GOIN|Loading the USB driver.
+MODT_IN|touch    loaded. `modules out touch` takes it out while NeOS runs: the laptop's trackpad and touch screen stop until it is loaded again.
+MODT_OUT|touch    out. `modules in touch` loads it again.
+MODT_GOOUT|Taking the driver of the trackpad and the touch screen out. Nothing is restarted.
+MODT_GOIN|Loading the driver of the trackpad and the touch screen.
 MODU_HELD|usb      loaded, and it stays: NeOS is running from a USB drive.
 SVC_URUN|usb      running in its own process. Started again after ending: 
 SVC_UDOWN|usb      left down: it ended five times within a minute. Times it was started again: 

@@ -297,6 +297,33 @@ fn ocopy h rg -> i64
   ret r
 endfn
 
+; what the firmware told of (its Notify): word 0 how many, then the last eight as a node and a value. Who runs a method that may tell
+; something empties it first
+static AMNOTE 136
+
+fn amn_clear
+  t = static AMNOTE
+  t.u64[0] = 0
+endfn
+
+fn amn_count -> i64
+  t = static AMNOTE
+  ret t.u64[0]
+endfn
+
+fn amn_get i k -> i64
+  t = static AMNOTE
+  ret t.u64[1 + (i & 7) * 2 + k]
+endfn
+
+fn amn_add n v
+  t = static AMNOTE
+  c = t.u64[0]
+  t.u64[1 + (c & 7) * 2] = n
+  t.u64[2 + (c & 7) * 2] = v
+  t.u64[0] = c + 1
+endfn
+
 ; ---------------------------------------------------------------- the name space
 fn nd n i -> i64
   s = static ANS
@@ -2170,8 +2197,15 @@ fn ev_op op -> i64 !hw
     ret r
   end
   if op == 0x86
-    skip_super()
+    t = tgt()
+    n = 0
+    if oty(t) == T_REF
+      if o(t, 1) == R_NODE
+        n = o(t, 2)
+      end
+    end
     v = evi()
+    amn_add(n, v)
     r = mk_int(0)
     ret r
   end
