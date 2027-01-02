@@ -19,6 +19,7 @@ typedef struct GPU {
     uint32_t instances; FILE *log; int errors; long draws, pixels, settles;
     GSpan wr[256], rd[256]; int nwr, nrd, flushed;
     uint64_t t0;
+    int edge;                   /* which of PA_CL_GB_VERT_CLIP_ADJ and the three after it were written since the last draw */
 } GPU;
 #define CTX(a) (g->ctx[((a) - 0x28000) / 4])
 #define SHR(a) (g->sh[((a) - 0xb000) / 4])
@@ -311,6 +312,8 @@ static void box(int *r, uint32_t tl, uint32_t br)
 static void must(GPU *g, uint32_t is, uint32_t want, const char *n) { if (is != want) gerr(g, "%s is %08x, not %08x", n, is, want); }
 static void draw(GPU *g, uint32_t count)
 {
+    /* how far past the edge a triangle may reach: four registers that belong together. After only some of them the laptop's chip lost whole draws, at random */
+    int edge = g->edge; g->edge = 0; if (edge && edge != 15) { gerr(g, "PA_CL_GB_*: only %x of the four were written; a real chip may draw nothing", edge); return; }
     /* the compute units shaders may run on: with none of the chip's seven a real one waits for ever */
     if (!(SHR(0xb01c) & 0x7f) || !(SHR(0xb118) & 0x7f) || !(SHR(0xb01c) >> 16 & 63) || !(SHR(0xb118) >> 16 & 63)) gerr(g, "no compute unit for the shaders: %x %x", SHR(0xb01c), SHR(0xb118));
     must(g, count, 4, "corners"); must(g, UC(0x30908) & 63, 6, "VGT_PRIMITIVE_TYPE"); must(g, CTX(0x28aa0), 1, "VGT_INSTANCE_STEP_RATE_0");
@@ -381,6 +384,7 @@ static void reads(GPU *g)
 static void packets(GPU *g, const uint32_t *w, uint32_t n, int ring);
 static void setregs(GPU *g, uint32_t *to, uint32_t at, const uint32_t *b, uint32_t n, uint32_t most, const char *w)
 {
+    for (uint32_t i = 0; i < n; i++) if (to == g->ctx && at + i - 0x2fa < 4) g->edge |= 1 << (at + i - 0x2fa);
     for (uint32_t i = 0; i < n; i++) if (at + i < most) to[at + i] = b[i]; else gerr(g, "%s register %x", w, at + i);
 }
 static void leftovers(GPU *g);

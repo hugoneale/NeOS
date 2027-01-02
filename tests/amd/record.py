@@ -74,39 +74,20 @@ def change(w, regs):
 CUT = {0x311: lambda v: v & ~0x7ff | 0x40003}                                                          # no sorting into tiles
 PLAIN = {0x202: lambda v: v | 1, 0x1d5: lambda v: 0, 0x1d6: lambda v: 0, 0x1d7: lambda v: 0, 0x1d8: lambda v: 0}      # two pixels at a time, without the shortcuts of "RB+"
 def moved(w, old, new): return change(w, {r: lambda v: (BASE + new) >> 8 if v == (BASE + old) >> 8 else v for r in (0x318, 0x31f, 0x321)})
-def anew(w, which):
-    """before each thing drawn, everything set so far is set again; "clear": after clearing it all first, as if each were the first; "old", "new": only what was not, or was, set since
-    the thing before; or only the registers named"""
-    R, C = recipe(); w = list(w); reg, r, last, since = {}, [], 0, set()
-    for i, op, b in packets(w):
-        if op in (0x69, 0x76, 0x79, 0x7a):
-            for j, v in enumerate(b[2:]): reg[op, (b[1] & 0xffff) + j] = b[1] >> 28, v; since.add((op, (b[1] & 0xffff) + j))
-        if op == 0x2d:
-            r += w[last:i] + (R['PRE'] if which == 'clear' else [])
-            for (o, a), (x, v) in reg.items():
-                if which == 'clear' or o == which or o == 0x69 and (which == 'old' and (o, a) not in since or which == 'new' and (o, a) in since or type(which) is set and a in which): r += [0xc0010000 | o << 8, a | x << 28, v]
-            last = i; since = set()
-    return r + w[last:]
-span = lambda *x: {i for a, b in x for i in range(a, b + 1)}
-GROUPS = {'drawing areas': span((0xc, 0xd), (0x80, 0x83), (0x90, 0x95)), 'the screen area': {0xc, 0xd}, 'the window area': {0x81, 0x82}, 'the general area': {0x90, 0x91}, 'the view area': {0x94, 0x95}, 'the offset and the hardware offset': {0x80, 0x8d},
-    'the view': span((0xb4, 0xb5), (0x10f, 0x114), (0x204, 0x20c), (0x280, 0x282), (0x2f5, 0x2fd)), 'the colours': span((0x8e, 0x8f), (0x105, 0x109), (0x1d5, 0x1f0), (0x202, 0x202), (0x318, 0x325)),
-    'the depth': span((0, 0xb), (0xe, 0x7f), (0x10a, 0x10e), (0x200, 0x201), (0x203, 0x203), (0x2ab, 0x2ac), (0x2dc, 0x2dc)), 'the pixel shader': span((0x191, 0x1c5),), 'the triangles': span((0x83, 0x83), (0x286, 0x317)) - span((0x2ab, 0x2ac), (0x2dc, 0x2dc), (0x2f5, 0x2fd)), 'one that does not matter': {0x105}}
-def trials(p, out, mark, base):
-    """the first four things, which lose the third or the fourth at random on the laptop, each time with some settings made again. To be done many times over"""
-    upto, end, pad = steps(p, out, mark, True); four = upto(4) + end(20); every = set(range(0x400))
-    r = [('as it is', four), ('all settings again', anew(four, 0x69)), ('those not set since the last thing', anew(four, 'old')), ('those set since the last thing', anew(four, 'new'))]
-    for n, g in GROUPS.items(): r.append(('only ' + n, anew(four, g)))
-    for n in ('drawing areas', 'the view', 'the colours', 'the depth', 'the pixel shader', 'the triangles'): r.append(('all but ' + n, anew(four, every - GROUPS[n])))
-    return [(n, pad(w)) for n, w in r]
-def wholes(p, out, mark):
-    """the whole picture, with the same remedies"""
-    upto, end, pad = steps(p, out, mark, True); w = upto(len(out)) + end(99)
-    return [(n, pad(x)) for n, x in (('as it is', w), ('all settings again', anew(w, 0x69)), ('those not set since the last thing', anew(w, 'old')), ('those set since the last thing', anew(w, 'new')), ('cleared and all again', anew(w, 'clear')), ('only drawing areas', anew(w, GROUPS['drawing areas'])), ('only the view area', anew(w, GROUPS['the view area'])))]
+def halves(w):
+    """the same commands as the driver gave them until 2 January 2027: of the four registers PA_CL_GB_* only two written for each picture"""
+    r = []
+    for i, op, b in packets(w): r += [0xc0016900, 0x2fa, b[2], 0xc0016900, 0x2fc, b[4]] if op == 0x69 and b[1] == 0x2fa and len(b) == 6 else b
+    return r
+def trials(p, out, mark):
+    """the first four things, and the whole picture: as they are, and in the way that lost some at random on the laptop. To be done many times over"""
+    upto, end, pad = steps(p, out, mark, True); ways = lambda w: [(n, pad(x)) for n, x in (('as NeOS does it now', w), ('as it was before', halves(w)))]
+    return ways(upto(4) + end(20)), ways(upto(len(out)) + end(99))
 COUNTERS = 0x900
 def ranges(b): return (np.flatnonzero(np.diff(np.concatenate([[0], b, [0]]))).reshape(-1, 2) * 4096).tolist()
 def main(vram, path, check=False):
     V, at, p, out, clear, G = frame(vram); w, h = out[-1]['width'], out[-1]['height']; end = max([x['picture'] + x['pitch'] * x['height'] for x in out] + [at + G['AMG_TEX']])
-    size = (max(end, int(np.flatnonzero(V[at:at + 0x10000000:4096])[-1]) * 4096 + at + 4096) + 0xffff) & ~0xffff; mk = BASE + at + G['AMG_MARK']; todo = [x + ({},) for x in steps(p, out, mk)]; many = trials(p, out, mk, None); full = wholes(p, out, mk); orders = size
+    size = (max(end, int(np.flatnonzero(V[at:at + 0x10000000:4096])[-1]) * 4096 + at + 4096) + 0xffff) & ~0xffff; mk = BASE + at + G['AMG_MARK']; todo = [x + ({},) for x in steps(p, out, mk)]; many, full = trials(p, out, mk); orders = size
     size += sum((len(s[1]) * 4 + 255 & ~255) for s in todo + many + full) + 0xffff & ~0xffff; mem = mmap.mmap(-1, size); m = np.frombuffer(mem, 'u1'); m[at:orders] = V[at:orders]
     fw, tmr = at + G['AMG_FW'], at + G['AMG_TEX']; m[fw:tmr] = 0; m[at:at + G['AMG_MARK'] + 4096] = 0                                           # neither firmware nor the security processor's part
     c = np.frombuffer(mem, '<u4', (G['AMG_VERT'] - G['AMG_CODE']) // 4, at + G['AMG_CODE']); n = int(np.flatnonzero(c)[-1]) + 1; c[n:] = 0xbf810000       # behind the shaders "end": one that runs on stops there
@@ -174,9 +155,9 @@ def pretend(rp, path, clear, hang=0, lazy=0, lossy=0):
     try: rp.main([path], ask=lambda s: 'y', cards=[name], times=2)
     finally: os.open = real
     text = open(os.path.dirname(rp.__file__) + '/neos-report.txt').read()
-    if lossy: ok = 'the first 4 things\n' in text and 'memory changed' in text and 'NOT THE SAME' in text and text.count('third lost   0, fourth lost   2') == text.count('fourth lost') > 15
+    if lossy: ok = 'the first 4 things\n' in text and 'memory changed' in text and 'NOT THE SAME' in text and 'third lost   0, fourth lost   2' in text
     elif lazy: ok = text.count('NOT THE SAME') == text.count('mean difference') > 9 and 'pictures not the same' in text
     elif hang: ok = 'step %d of' % hang in text and 'DID NOT FINISH: ETIME' in text and 'step %d of' % (hang + 1) not in text and 'THE CHIP STOPPED' in text
-    else: ok = 'THE SAME PICTURE' in text and text.count('third lost   0, fourth lost   0') > 15 and text.count('right   2 of 2') == 7
+    else: ok = 'THE SAME PICTURE' in text and 'now                      third lost   0, fourth lost   0' in text and 'before                         third lost   2, fourth lost   2' in text and text.count('right   2 of 2') == 1
     print('PASS' if ok else 'FAIL', 'replay.py on a pretended Linux ' + ('that restarts the chip at step %d says so and stops' % hang if hang else 'whose chip draws nothing says so at every step' if lazy else 'whose chip loses one buffer says where' if lossy else 'draws every step as recorded')); return not ok
 if __name__ == '__main__': sys.exit(main(sys.argv[1], sys.argv[2], sys.argv[3:] == ['check']))

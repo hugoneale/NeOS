@@ -77,9 +77,13 @@ So it looked like timing between passes, not a wrong setting.
 **The same day, fifth version: a remedy.** The first four passes, 100 times for each of 28 variations. As they are, the third was lost 39 times and the fourth 74. With all context
 registers written again before each draw: 0 and 0; the same after clearing them first. Writing only the shaders' registers again, waits, pauses, fuller cache flushes and no tile batches
 did not stop it. The chip's counters show a lost pass's corners and triangles arriving and getting through the clipper, and then 0 pixel shader runs: it disappears in the rasterizer.
-That fits the fault Mesa calls the "GFX9 late scissor bug" (the drawing area must be written again whenever other state changed), but Mesa lists it for Vega 10 and Raven only, not for
-this chip, so that is a **guess until measured**. Version six of `replay.py` writes groups of registers again one at a time, and draws the whole picture many times with each remedy.
-The driver does not have the remedy yet.
+
+**The same day, sixth version: the cause.** Groups of registers written again one at a time: only the group with the view's registers helped (0 and 0 lost), and all others together without
+it did not (53 and 71). With the remedy the whole desktop was right 20 times of 20, to the last pixel further than 8 off; without it 0 of 20. In that group are the four registers
+`PA_CL_GB_VERT_CLIP_ADJ`, `VERT_DISC_ADJ`, `HORZ_CLIP_ADJ` and `HORZ_DISC_ADJ`. Mesa's other driver says of them: "If any of the GB registers is updated, all of them must be updated."
+Our driver wrote only the two `CLIP_ADJ` for each new picture. It fits every observation: the first two things never got lost (everything had just been written), and a thing alone never did.
+`am_view` in `gpu/amd.p` now writes all four, and the six of the viewport, at once. The stand-in draws nothing after only some of the four, which with the old commands stops at the same
+thing as the laptop. Version seven of `replay.py` draws the picture with the driver's new commands 50 times, and in the old way for comparison; **the laptop has not run that yet**.
 
 ## Towards a real chip, in this order
 

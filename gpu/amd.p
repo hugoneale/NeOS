@@ -688,17 +688,23 @@ fn am_to t:i64 f:i64 a:i64 size:i64 pitch:i64 !hw
 endfn
 ; the part of it that is drawn on: w x h from ox oy on
 fn am_view ox:i64 oy:i64 w:i64 h:i64 !hw
-  am_cxs(0x2843c, 4)
+  am_cxs(0x2843c, 6)
   am_p(fl32(w, 1))
   am_p(fl32(ox * 2 + w, 1))
   am_p(fl32(h, 1))
   am_p(fl32(oy * 2 + h, 1))
+  am_p(0x3f800000)
+  am_p(0)
   am_cxs(0x28250, 2)
   am_p(0x80000000 | (oy << 16) | ox)
   am_p(((oy + h) << 16) | (ox + w))
-  ; how far past the edge a triangle may reach before it is cut: PA_CL_GB_VERT_CLIP_ADJ and HORZ
-  am_cx(0x28be8, fl32(((65534 - oy * 2 - h) << 16) / h, 16))
-  am_cx(0x28bf0, fl32(((65534 - ox * 2 - w) << 16) / w, 16))
+  ; how far past the edge a triangle may reach before it is cut: PA_CL_GB_VERT_CLIP_ADJ and HORZ, each with its
+  ; DISC_ADJ. All four at once: when only some are written, a real chip at random draws nothing until all have been (docs/GPU-AMD.md)
+  am_cxs(0x28be8, 4)
+  am_p(fl32(((65534 - oy * 2 - h) << 16) / h, 16))
+  am_p(0x3f800000)
+  am_p(fl32(((65534 - ox * 2 - w) << 16) / w, 16))
+  am_p(0x3f800000)
   ; the vertex shader's two pairs: a pixel in the picture's own measure, and its corner
   am_p(0xc0047600)
   am_p((0xb144 - 0xb000) / 4)

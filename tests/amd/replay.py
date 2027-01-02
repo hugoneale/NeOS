@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One picture of the NeOS desktop, drawn in small steps by the real graphics chip of a laptop with a Ryzen 4000 or 5000 processor (Renoir, Lucienne),
-under Linux. Sixth version. In the first two the chip stopped; since the third it draws, but some things got lost at random. The fifth showed that nothing gets
-lost when all settings are made again before each thing. This one finds out which of them it takes, and draws the whole picture many times with them.
+under Linux. Seventh version. In the first two the chip stopped; from the third on it drew, but some things got lost at random. The fifth and sixth found out why: four
+settings that belong together were written only in part. This one draws the picture with that put right, many times, and for comparison in the old way.
 
 NeOS's own driver has only ever run on a stand-in. This takes the commands, tables, shaders and pictures the driver left in the stand-in's memory
 (the file record.py makes), hands them to the chip through Linux's amdgpu driver, the way every game does, and compares what comes out. It starts
@@ -116,7 +116,7 @@ def compare(a, b):
 class Hung(Exception): pass
 def many(say, chip, head, times):
     """each variation over and over: how often did the third and the fourth thing arrive?"""
-    say('now %d variations, %d times each: how often the third and the fourth thing got lost' % (len(head['trials']), times)); mark = b'\x5a\xa5\x5a\xa5'
+    say('now %d ways, %d times each: how often the third and the fourth thing got lost' % (len(head['trials']), times)); mark = b'\x5a\xa5\x5a\xa5'
     for o, d in chip.body: chip.mem[o:o + len(d)] = d
     for t in head['trials']:
         lost, part, seen, total = [0, 0], 0, [], 0; say('trial: ' + t['name'], False)
@@ -189,7 +189,7 @@ def main(args, ask=input, cards=None, times=100):
                     hexes = lambda r: ' '.join('%x-%x' % tuple(x) for x in r[:40]); t = chip.touched(s)
                     if not ok or t != s['pages']: say('   memory changed: %s' % hexes(t)); say('   should be:      %s' % hexes(s['pages']))
                 if not ok and not s.get('look') or i == n: png(os.path.join(here, 'neos-picture.png' if i == n else 'neos-picture-%d.png' % i), w, h, got)
-        if 'trials' in head and not stopped: many(say, chips[''], head, times); whole(say, chips[''], head, want, max(2, times // 5))
+        if 'trials' in head and not stopped: many(say, chips[''], head, times); whole(say, chips[''], head, want, max(2, times // 2))
     except Hung as e: stopped = True; say('   DID NOT FINISH: %s' % e)
     except Exception as e: stopped = True; say('   the test itself failed: %s: %s' % (type(e).__name__, e))
     say('result           ' + ('THE CHIP STOPPED, see the last step' if stopped else 'THE SAME PICTURE' if same == drawn else 'finished, %d of %d pictures not the same' % (drawn - same, drawn)))
