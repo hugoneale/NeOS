@@ -1112,7 +1112,7 @@ fn rmd_main win:i64 x:i64 y:i64 w:i64 h:i64
     if mode == 2
       k = AT_RMD_LISTNAME
     end
-    dk(F_SMALL, x + 20, top + 9, k, mut)
+    fm_word(F_SMALL, x + 20, top + 9, k, fit(imax(w - 126, 0), mut))
   end
   k = AT_RMD_ADD
   if mode == 1
@@ -1193,7 +1193,7 @@ fn rmd_main win:i64 x:i64 y:i64 w:i64 h:i64
   if sj >= 0
     rmd_ctls(win, sel, x, low + 16)
   else
-    dk(F_SMALL, x, low + 20, AT_RMD_KEYS, mut)
+    fm_word(F_SMALL, x, low + 20, AT_RMD_KEYS, fit(w, mut))
   end
 endfn
 

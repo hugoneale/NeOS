@@ -879,59 +879,69 @@ fn view_tick win:i64
   end
 endfn
 
+; where everything is (apps/frame.p): the tools, 1 the picture and 2 what it is called
+fn view_tree win:i64
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 6, 3, 4)
+  i = fm_tools()
+  i = fm_word_tool(1, 100, 85 << 16 | AT_VIEW_PREV, 0)
+  i = fm_word_tool(2, 80, 86 << 16 | AT_VIEW_NEXT, 0)
+  fm_gap(1)
+  i = fm_tool(3, 40, 58 << 16)
+  i = fm_tool(4, 40, 83 << 16)
+  i = fm_word_tool(5, 64, 0 << 16 | AT_VIEW_FIT, 0)
+  el(i, EC_RANK, 4)
+  fm_gap(2)
+  i = fm_word_tool(6, 96, 192 << 16 | AT_VIEW_TURNL, 0)
+  el(i, EC_RANK, 5)
+  i = fm_word_tool(7, 104, 170 << 16 | AT_VIEW_TURNR, 0)
+  el(i, EC_RANK, 5)
+  i = fm_word_tool(8, 64, 0 << 16 | AT_VIEW_CROP, as_get(win, I_SEL))
+  el(i, EC_RANK, 6)
+  k = 42 << 16 | AT_VIEW_PLAY
+  if as_get(win, I_PLAY) != 0
+    k = 41 << 16 | AT_VIEW_STOP
+  end
+  i = fm_word_tool(9, 104, k, sel_flag(imin(as_get(win, I_PLAY), 1), 1))
+  el(i, EC_RANK, 5)
+  if as_get(win, I_EDIT) != 0
+    i = fm_word_tool(10, 116, 34 << 16 | AT_VIEW_SAVE, 0)
+  end
+  el_close()
+  i = fm_part(1, 200, 600, 100)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  i = fm_part(2, 180, 600, 24)
+  el(i, EC_GROW, 1)
+  el_close()
+endfn
 fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
   appcard(x, y, w, h)
   ink = th_ink()
   mut = th_muted()
-  top = y + TITLEH + 12
-  bx = x + 24
-  btn(1, bx, top, 100, AT_VIEW_PREV)
-  btn(2, bx + 108, top, 80, AT_VIEW_NEXT)
-  bk = static VTMP
-  bk[0] = 142
-  m1 = slice bk 0 1
-  btns(3, bx + 212, top, 40, m1)
-  bk[0] = 43
-  btns(4, bx + 258, top, 40, m1)
-  btn(5, bx + 304, top, 64, AT_VIEW_FIT)
+  view_tree(win)
+  fm_solve(A_IMG, x, y + TITLEH, w, h - TITLEH)
+  fm_draw(A_IMG, win)
   if as_get(win, I_INO) == 0
-    ux_off(bx, top, 100, 36, T_W_NOIMG)
-    ux_off(bx + 108, top, 80, 36, T_W_NOIMG)
-    ux_off(bx + 212, top, 40, 36, T_W_NOIMG)
-    ux_off(bx + 258, top, 40, 36, T_W_NOIMG)
-    ux_off(bx + 304, top, 64, 36, T_W_NOIMG)
-  end
-  ; turning, cutting, the slideshow and keeping the result
-  btn(6, bx + 392, top, 96, AT_VIEW_TURNL)
-  btn(7, bx + 494, top, 104, AT_VIEW_TURNR)
-  if as_get(win, I_SEL) != 0
-    hot_set(1)
-  end
-  btn(8, bx + 604, top, 64, AT_VIEW_CROP)
-  pk2 = AT_VIEW_PLAY
-  if as_get(win, I_PLAY) != 0
-    pk2 = AT_VIEW_STOP
-    hot_set(1)
-  end
-  btn(9, bx + 674, top, 104, pk2)
-  if as_get(win, I_EDIT) != 0
-    btn(10, bx + 784, top, 116, AT_VIEW_SAVE)
-  end
-  if as_get(win, I_INO) == 0
-    ux_off(bx + 392, top, 96, 36, T_W_NOIMG)
-    ux_off(bx + 494, top, 104, 36, T_W_NOIMG)
-    ux_off(bx + 604, top, 64, 36, T_W_NOIMG)
-    ux_off(bx + 674, top, 104, 36, T_W_NOIMG)
+    for i 1 10
+      fm_off(i, T_W_NOIMG)
+    end
   end
   ino = as_get(win, I_INO)
   iw = as_get(win, I_W)
   ih = as_get(win, I_H)
   zoom = as_get(win, I_ZOOM)
   ; stage
-  vx = x + 24
-  vy = top + 50
-  vw = w - 48
-  vh = y + h - 56 - vy
+  i = fm_at(1)
+  vx = fm_x(i)
+  vy = fm_y(i)
+  vw = imax(fm_w(i), 20)
+  vh = imax(fm_h(i), 20)
+  i = fm_at(2)
+  lx = fm_x(i) + 4
+  cy = fm_y(i) + 2
+  cw = fm_w(i) - 8
   rrect(vx, vy, vw, vh, pk(8, th_deep(), 235))
   err = as_get(win, I_ERR)
   if ino == 0
@@ -988,11 +998,13 @@ fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
       end
     end
     ; caption
+    if cw <= 0
+      ret
+    end
     nm = static VTMP
     nn = vfs_name(ino, nm)
     ns = slice nm 0 nn
-    cy = y + h - 40
-    cwid = dt(F_SMALL, x + 28, cy, ns, mut)
+    cwid = dtf(F_SMALL, lx, cy, ns, fit(imax(cw - 240, 40), mut))
     cb = static VTMP
     if as_get(win, I_SW) > 0
       iw = as_get(win, I_SW)
@@ -1006,12 +1018,12 @@ fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
     ct = slice cb cn 40
     cn += uw_utoa(ct, 0, ih)
     cs = slice cb 0 cn
-    dt(F_SMALL, x + 28 + cwid + 18, cy, cs, mut)
+    dt(F_SMALL, lx + cwid + 18, cy, cs, mut)
     zn = uw_utoa(cb, 0, z)
     cb[zn] = 37
     zn1 = zn + 1
     zs = slice cb 0 zn1
-    zr = x + w - 28
+    zr = lx + cw
     dsr(F_SMALL, zr, cy, zs, mut)
     vm = as_get(win, I_MSG)
     if vm == 1
@@ -1024,7 +1036,9 @@ fn view_draw win:i64 x:i64 y:i64 w:i64 h:i64
       dkr(F_SMALL, zr - 60, cy, AT_VIEW_HOWCROP, mut)
     end
   else
-    dk(F_SMALL, x + 28, y + h - 40, AT_VIEW_INFO, mut)
+    if cw > 0
+      fm_word(F_SMALL, lx, cy, AT_VIEW_INFO, fit(cw, mut))
+    end
   end
 endfn
 

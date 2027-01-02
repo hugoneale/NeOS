@@ -249,6 +249,31 @@ fn vid_draw_list win:i64 x:i64 y:i64 w:i64 h:i64
   dk(F_SMALL, bx, y + h - 30, AT_VID_KEYS, mut)
 endfn
 
+; where everything is while a film plays (apps/frame.p): 1 the picture, 2 where in the film, 3 play, the list, 4 its name, 5 how loud
+fn vid_tree
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 0, 0, 0)
+  i = fm_part(1, 200, 600, 100)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  i = el_open(EK_COL, 6)
+  el_pad(i, 5, 2, 2)
+  el(i, EC_GROW, 1)
+  i = fm_part(2, 180, 500, 26)
+  el(i, EC_GROW, 1)
+  i = fm_tools()
+  i = fm_part(3, 46, 46, 36)
+  i = fm_word_tool(3, 104, 84 << 16 | AT_VID_LIST, 0)
+  i = fm_part(4, 60, 200, 36)
+  el(i, EC_GROW, 1)
+  el(i, EC_RANK, 5)
+  i = fm_part(5, 110, 174, 36)
+  el(i, EC_RANK, 4)
+  el_close()
+  el_close()
+  el_close()
+endfn
 fn vid_draw win:i64 x:i64 y:i64 w:i64 h:i64
   st = as_get(win, FLM_ST)
   mine = md_mine(win)
@@ -263,17 +288,22 @@ fn vid_draw win:i64 x:i64 y:i64 w:i64 h:i64
   mut = th_muted()
   b = static VID_B
   ; ---- the picture, on black, above the controls
-  ax = x + 1
-  ay = y + TITLEH
-  aw = w - 2
-  ah = h - TITLEH - 92
+  vid_tree()
+  fm_solve(A_VIDEO, x, y + TITLEH, w, h - TITLEH)
+  i = fm_at(1)
+  ax = fm_x(i) + 1
+  ay = fm_y(i)
+  aw = imax(fm_w(i) - 2, 20)
+  ah = imax(fm_h(i), 20)
   rrect(ax, ay, aw, ah, pk(0, 0x000000, 256))
   flm_draw(win, ax, ay, aw, ah)
   hit(2, ax, ay, aw, ah)
   ; ---- where in the film
-  bx = x + 20
-  bw = w - 40
-  sy = y + h - 84
+  fm_draw(A_VIDEO, win)
+  i = fm_at(2)
+  bx = fm_x(i)
+  sy = fm_y(i)
+  bw = imax(fm_w(i), 120)
   pos = as_get(win, FLM_POS)
   tot = as_get(win, FLM_MS)
   n = vid_time(0, pos)
@@ -294,24 +324,25 @@ fn vid_draw win:i64 x:i64 y:i64 w:i64 h:i64
   end
   slider(10, sx, sy, sw, v)
   ; ---- the buttons, the film's name, how loud
-  by = y + h - 48
   g = 42
   if st == 1
     g = 41
   end
-  vid_ibtn(1, bx, by, g, 1)
-  btn(3, bx + 56, by, 104, AT_VID_LIST)
-  vw = 130
-  vx = bx + bw - vw - 8
-  as_set(win, VID_VX, vx)
-  as_set(win, VID_VW, vw)
-  if as_get(win, FLM_HASSND) != 0
-    ic(11, vx - 36, by + 8, 20, mut)
-    slider(11, vx, by + 6, vw, as_get(win, FLM_VOL))
+  i = fm_at(3)
+  if fm_w(i) != 0
+    vid_ibtn(1, fm_x(i), fm_y(i), g, 1)
+  end
+  i = fm_at(5)
+  if fm_w(i) * as_get(win, FLM_HASSND) != 0
+    ic(11, fm_x(i), fm_y(i) + 8, 20, mut)
+    vx = fm_x(i) + 36
+    vw = imax(fm_w(i) - 44, 20)
+    as_set(win, VID_VX, vx)
+    as_set(win, VID_VW, vw)
+    slider(11, vx, fm_y(i) + 6, vw, as_get(win, FLM_VOL))
   end
   n = vid_name(as_get(win, FLM_INO) - 1)
   s = slice b 0 n
-  tw = vx - 60 - (bx + 176)
   if as_get(win, FLM_HASSND) != 0
     if as_get(win, FLM_LIVE) == 0
       b2 = static ATB
@@ -319,7 +350,10 @@ fn vid_draw win:i64 x:i64 y:i64 w:i64 h:i64
       s = slice b2 0 n
     end
   end
-  dtf(F_BODY, bx + 176, by + 7, s, fit(tw, ink))
+  i = fm_at(4)
+  if fm_w(i) != 0
+    dtf(F_BODY, fm_x(i) + 8, fm_y(i) + 7, s, fit(imax(fm_w(i) - 16, 0), ink))
+  end
 endfn
 
 fn vid_click win:i64 hit:i64 x:i64 y:i64

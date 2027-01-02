@@ -529,78 +529,119 @@ fn mus_level x:i64 y:i64 w:i64 k:i64
   end
 endfn
 
+; where everything is (apps/frame.p): 1 what plays, 2 where in the song, 3 to 7 the buttons, 8 how loud, 9 the songs
+fn mus_tree
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 6, 4, 4)
+  i = fm_part(1, 200, 500, 88)
+  el(i, EC_GROW, 1)
+  i = fm_part(2, 180, 500, 26)
+  el(i, EC_GROW, 1)
+  i = fm_tools()
+  for k 3 8
+    i = fm_part(k, 46, 46, 36)
+    if k == 5
+      fm_gap(1)
+    end
+    if k >= 6
+      el(i, EC_RANK, k - 2)
+    end
+  end
+  i = fm_part(10, 0, 0, 1)
+  el(i, EC_GROW, 1)
+  el_flag(i, EF_LOCK)
+  i = fm_part(8, 110, 194, 36)
+  el(i, EC_RANK, 3)
+  el_close()
+  i = fm_part(9, 200, 500, 100)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  el_close()
+endfn
+fn mus_part key:i64 id:i64 g:i64 hot:i64
+  i = fm_at(key)
+  if fm_w(i) != 0
+    mus_ibtn(id, fm_x(i), fm_y(i), g, hot)
+  end
+endfn
 fn mus_draw win:i64 x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
   mut = th_muted()
   b = static MUS_B
   l = static MUS_LIST
-  bx = x + 24
-  bw = w - 48
-  yy = y + TITLEH + 16
+  mus_tree()
+  fm_solve(A_MUSIC, x, y + TITLEH, w, h - TITLEH)
+  fm_draw(A_MUSIC, win)
+  i = fm_at(1)
+  bx = fm_x(i)
+  bw = fm_w(i)
+  yy = fm_y(i)
   st = as_get(win, MUS_ST)
   mine = md_mine(win)
   if st == 0
     mine = 0
   end
   ; ---- what plays
-  tile(64, bx, yy, 88, PU_ROSE)
-  tx = bx + 108
-  tw = bw - 108
-  if mine != 0
-    n = mus_tag(0)
-    if n == 0
-      n = mus_name(as_get(win, MUS_INO) - 1)
-    end
-    s = slice b 0 n
-    dtf(F_H2, tx, yy, s, fit(tw, ink))
-    n = mus_tag(1)
-    if n != 0
-      b[n] = 32
-      b[n + 1] = 32
-      n += 2
-    end
-    m = 0
-    t = static SNTAG
-    for i 0 100
-      c = t[256 + i]
-      if c == 0
-        break
+  if bw != 0
+    tile(64, bx, yy, 88, PU_ROSE)
+    tx = bx + 108
+    tw = bw - 108
+    if mine != 0
+      n = mus_tag(0)
+      if n == 0
+        n = mus_name(as_get(win, MUS_INO) - 1)
       end
-      b[n + i] = c
-      m = i + 1
-    end
-    n += m
-    if n != 0
       s = slice b 0 n
+      dtf(F_H2, tx, yy, s, fit(tw, ink))
+      n = mus_tag(1)
+      if n != 0
+        b[n] = 32
+        b[n + 1] = 32
+        n += 2
+      end
+      m = 0
+      t = static SNTAG
+      for i 0 100
+        c = t[256 + i]
+        if c == 0
+          break
+        end
+        b[n + i] = c
+        m = i + 1
+      end
+      n += m
+      if n != 0
+        s = slice b 0 n
+        dtf(F_BODY, tx, yy + 38, s, fit(tw, mut))
+      end
+      ; what kind of file, how many a second, how many channels
+      fx = tx
+      fx += dk(F_SMALL, fx, yy + 62, AT_MUS_K1 + clamp(as_get(win, MUS_KIND), 1, 4) - 1, mut) + 12
+      n = uw_itoa(b, 0, as_get(win, MUS_RATE))
+      s = slice b 0 n
+      fx += dt(F_SMALL, fx, yy + 62, s, mut) + 4
+      fx += dk(F_SMALL, fx, yy + 62, AT_MUS_HZ, mut) + 12
+      k = AT_MUS_STEREO
+      if as_get(win, MUS_CH) == 1
+        k = AT_MUS_MONO
+      end
+      dk(F_SMALL, fx, yy + 62, k, mut)
+      mus_level(bx + bw - 150, yy + 66, 150, 0)
+      mus_level(bx + bw - 150, yy + 76, 150, 1)
+    else
+      fm_word(F_H2, tx, yy, AT_MUS_NONE, fit(tw, ink))
+      k = AT_MUS_PICK
+      if as_get(win, MUS_ERR) != 0
+        k = AT_MUS_BAD
+      end
+      b2 = static ATB
+      n = atext(k)
+      s = slice b2 0 n
       dtf(F_BODY, tx, yy + 38, s, fit(tw, mut))
     end
-    ; what kind of file, how many a second, how many channels
-    fx = tx
-    fx += dk(F_SMALL, fx, yy + 62, AT_MUS_K1 + clamp(as_get(win, MUS_KIND), 1, 4) - 1, mut) + 12
-    n = uw_itoa(b, 0, as_get(win, MUS_RATE))
-    s = slice b 0 n
-    fx += dt(F_SMALL, fx, yy + 62, s, mut) + 4
-    fx += dk(F_SMALL, fx, yy + 62, AT_MUS_HZ, mut) + 12
-    k = AT_MUS_STEREO
-    if as_get(win, MUS_CH) == 1
-      k = AT_MUS_MONO
-    end
-    dk(F_SMALL, fx, yy + 62, k, mut)
-    mus_level(bx + bw - 150, yy + 66, 150, 0)
-    mus_level(bx + bw - 150, yy + 76, 150, 1)
-  else
-    dk(F_H2, tx, yy, AT_MUS_NONE, ink)
-    k = AT_MUS_PICK
-    if as_get(win, MUS_ERR) != 0
-      k = AT_MUS_BAD
-    end
-    b2 = static ATB
-    n = atext(k)
-    s = slice b2 0 n
-    dtf(F_BODY, tx, yy + 38, s, fit(tw, mut))
   end
   ; ---- where in the song
-  sy = yy + 104
   pos = 0
   tot = 0
   rate = imax(as_get(win, MUS_RATE), 1)
@@ -608,50 +649,68 @@ fn mus_draw win:i64 x:i64 y:i64 w:i64 h:i64
     pos = as_get(win, MUS_POS)
     tot = as_get(win, MUS_TOTAL)
   end
-  n = mus_time(0, pos / rate)
-  s = slice b 0 n
-  dt(F_SMALL, bx, sy + 3, s, mut)
-  if tot != 0
-    n = mus_time(0, tot / rate)
+  i = fm_at(2)
+  bx = fm_x(i)
+  sy = fm_y(i)
+  bw = fm_w(i)
+  if bw != 0
+    n = mus_time(0, pos / rate)
     s = slice b 0 n
-    dsr(F_SMALL, bx + bw, sy + 3, s, mut)
+    dt(F_SMALL, bx, sy + 3, s, mut)
+    if tot != 0
+      n = mus_time(0, tot / rate)
+      s = slice b 0 n
+      dsr(F_SMALL, bx + bw, sy + 3, s, mut)
+    end
+    sx = bx + 52
+    sw = bw - 104
+    as_set(win, MUS_SX, sx)
+    as_set(win, MUS_SW, sw)
+    v = 0
+    if tot != 0
+      v = clamp(pos * 100 / tot, 0, 100)
+    end
+    slider(10, sx, sy, sw, v)
   end
-  sx = bx + 52
-  sw = bw - 104
-  as_set(win, MUS_SX, sx)
-  as_set(win, MUS_SW, sw)
-  v = 0
-  if tot != 0
-    v = clamp(pos * 100 / tot, 0, 100)
-  end
-  slider(10, sx, sy, sw, v)
   ; ---- the buttons
-  by = yy + 144
-  mus_ibtn(1, bx, by, 100, 0)
   g = 42
   if st == 1
     g = 41
   end
-  mus_ibtn(2, bx + 54, by, g, 1)
-  mus_ibtn(3, bx + 108, by, 101, 0)
-  mus_ibtn(4, bx + 178, by, 51, as_get(win, MUS_REP))
+  mus_part(3, 1, 100, 0)
+  mus_part(4, 2, g, 1)
+  mus_part(5, 3, 101, 0)
+  mus_part(6, 4, 51, as_get(win, MUS_REP))
+  i = fm_at(6)
   if as_get(win, MUS_REP) == 2
-    dnum(F_SMALL, bx + 178 + 33, by + 2, 1, 0xffffff)
+    if fm_w(i) != 0
+      dnum(F_SMALL, fm_x(i) + 33, fm_y(i) + 2, 1, 0xffffff)
+    end
   end
-  mus_ibtn(5, bx + 232, by, 102, as_get(win, MUS_SHUF))
-  vw = 150
-  vx = bx + bw - vw - 8
-  ic(11, vx - 36, by + 8, 20, mut)
-  as_set(win, MUS_VX, vx)
-  as_set(win, MUS_VW, vw)
-  slider(11, vx, by + 6, vw, as_get(win, MUS_VOL))
+  mus_part(7, 5, 102, as_get(win, MUS_SHUF))
+  i = fm_at(8)
+  if fm_w(i) != 0
+    ic(11, fm_x(i), fm_y(i) + 8, 20, mut)
+    vx = fm_x(i) + 36
+    vw = imax(fm_w(i) - 44, 20)
+    as_set(win, MUS_VX, vx)
+    as_set(win, MUS_VW, vw)
+    slider(11, vx, fm_y(i) + 6, vw, as_get(win, MUS_VOL))
+  end
+  i = fm_at(9)
+  bx = fm_x(i)
+  ly = fm_y(i) + 8
+  bw = fm_w(i)
+  if bw == 0
+    ret
+  end
+  low = fm_y(i) + fm_h(i)
   if mine != 0
     if as_get(win, MUS_LIVE) == 0
-      dk(F_SMALL, bx, by + 46, AT_MUS_SILENT, mut)
+      dk(F_SMALL, bx, ly - 30, AT_MUS_SILENT, mut)
     end
   end
   ; ---- the list
-  ly = by + 72
   sep(bx, ly - 8, bw)
   n = as_get(win, MUS_N)
   if n == 0
@@ -671,7 +730,7 @@ fn mus_draw win:i64 x:i64 y:i64 w:i64 h:i64
   s = slice b 0 m
   dsr(F_SMALL, bx + bw - 12, ly, s, mut)
   ry = ly + 26
-  vis = clamp((y + h - 40 - ry) / 30, 1, 40)
+  vis = clamp((low - 28 - ry) / 30, 1, 40)
   as_set(win, MUS_VIS, vis)
   top = uw_scroll_to(as_get(win, MUS_TOP), as_get(win, MUS_SEL), vis, n)
   as_set(win, MUS_TOP, top)
@@ -705,7 +764,7 @@ fn mus_draw win:i64 x:i64 y:i64 w:i64 h:i64
       hit(100 + i, bx, row, bw, 28)
     end
   end
-  dk(F_SMALL, bx, y + h - 30, AT_MUS_KEYS, mut)
+  fm_word(F_SMALL, bx, low - 18, AT_MUS_KEYS, fit(bw, mut))
 endfn
 
 fn mus_click win:i64 hit:i64 x:i64 y:i64

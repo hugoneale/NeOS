@@ -473,15 +473,61 @@ fn rec_time s:i64 -> i64
   ret n + 3
 endfn
 
+; where everything is (apps/frame.p): 1 the red button, the time and what goes on, the quality with 2 what it stands for, 3 the wave,
+; 4 the recordings, then play and delete, or 5 the question before one goes, and 6 the keys
+fn rec_tree win:i64
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 6, 4, 4)
+  i = fm_part(1, 200, 400, 80)
+  el(i, EC_GROW, 1)
+  i = fm_tools()
+  i = fm_word_tool(2, 110, 79 << 16 | AT_REC_VOICE, 1 - as_get(win, REC_MODE))
+  i = fm_word_tool(3, 110, 84 << 16 | AT_REC_MUSICQ, as_get(win, REC_MODE))
+  i = fm_part(2, 150, 200, 36)
+  el(i, EC_GROW, 1)
+  el(i, EC_RANK, 6)
+  el_close()
+  i = fm_part(3, 200, 400, 64)
+  el(i, EC_GROW, 1)
+  i = fm_part(4, 200, 400, 60)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  if as_get(win, REC_CNT) != 0
+    i = fm_tools()
+    if as_get(win, REC_ASK) != 0
+      i = fm_part(5, 96, 104, 36)
+      ; Keep stands where Delete stood: a second press on the same place deletes nothing
+      i = fm_tool(7, 100, AT_REC_NO)
+      hot_set(1)
+      i = fm_tool(6, 100, AT_REC_YES)
+    else
+      k = AT_REC_PLAY
+      if as_get(win, REC_ST) == 2
+        k = AT_REC_STOP
+      end
+      i = fm_tool(4, 100, k)
+      i = fm_tool(5, 100, AT_REC_DEL)
+    end
+    el_close()
+  end
+  i = fm_part(6, 180, 400, 20)
+  el(i, EC_GROW, 1)
+  el_close()
+endfn
 fn rec_draw win:i64 x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
   mut = th_muted()
   b = static REC_B
   l = static REC_LIST
-  bx = x + 24
-  bw = w - 48
-  yy = y + TITLEH + 18
   st = as_get(win, REC_ST)
+  rec_tree(win)
+  fm_solve(A_RECORDER, x, y + TITLEH, w, h - TITLEH)
+  fm_draw(A_RECORDER, win)
+  i = fm_at(1)
+  bx = fm_x(i)
+  bw = imax(fm_w(i), 180)
+  yy = fm_y(i)
   ; ---- the red button: a dot to start, a square to stop
   red = 0xd92d3a
   rrect(bx, yy, 76, 76, pk(38, red, 60))
@@ -517,50 +563,60 @@ fn rec_draw win:i64 x:i64 y:i64 w:i64 h:i64
   n = atext(k)
   s = slice b2 0 n
   dtf(F_BODY, tx, yy + 50, s, fit(bw - 100, col))
-  ; ---- voice or music
-  qy = yy + 96
-  hot_set(1 - as_get(win, REC_MODE))
-  btn(2, bx, qy, 110, AT_REC_VOICE)
-  hot_set(as_get(win, REC_MODE))
-  btn(3, bx + 118, qy, 110, AT_REC_MUSICQ)
-  k = AT_REC_VOICE2
-  if as_get(win, REC_MODE) != 0
-    k = AT_REC_MUSIC2
+  ; ---- what voice or music stands for
+  i = fm_at(2)
+  if fm_w(i) != 0
+    k = AT_REC_VOICE2
+    if as_get(win, REC_MODE) != 0
+      k = AT_REC_MUSIC2
+    end
+    fm_word(F_SMALL, fm_x(i) + 8, fm_y(i) + 9, k, fit(fm_w(i) - 8, mut))
   end
-  dk(F_SMALL, bx + 244, qy + 9, k, mut)
   ; ---- the wave: how loud each of the last ticks was
-  wy = qy + 52
+  i = fm_at(3)
+  vx = fm_x(i)
+  vw = imax(fm_w(i), 40)
+  wy = fm_y(i)
   wh = 64
-  rrect(bx, wy, bw, wh, pk(10, th_ink(), 14))
-  if st == 1
-    wv = static REC_WAVE
-    wp = as_get(win, REC_WPOS)
-    nb = imin((bw - 16) / 4, 250)
-    for i 0 nb
-      j = wp - nb + i
-      if j >= 0
-        v = wv.u64[j & 255]
-        ; the bar grows with the root of the level
-        r = 0
-        loop
-          if (r + 1) * (r + 1) > v
-            break
+  if fm_w(i) != 0
+    rrect(vx, wy, vw, wh, pk(10, th_ink(), 14))
+    if st == 1
+      wv = static REC_WAVE
+      wp = as_get(win, REC_WPOS)
+      nb = imin((vw - 16) / 4, 250)
+      for i 0 nb
+        j = wp - nb + i
+        if j >= 0
+          v = wv.u64[j & 255]
+          ; the bar grows with the root of the level
+          r = 0
+          loop
+            if (r + 1) * (r + 1) > v
+              break
+            end
+            r += 1
           end
-          r += 1
+          bh = clamp(r * (wh - 12) / 181, 2, wh - 12)
+          rrect(vx + 8 + i * 4, wy + (wh - bh) / 2, 3, bh, pk(1, red, 256))
         end
-        bh = clamp(r * (wh - 12) / 181, 2, wh - 12)
-        rrect(bx + 8 + i * 4, wy + (wh - bh) / 2, 3, bh, pk(1, red, 256))
+      end
+    end
+    if st == 2
+      tot = as_get(win, REC_TOTAL)
+      if tot != 0
+        bar(vx + 12, wy + 28, vw - 24, clamp(as_get(win, REC_POS) * 100 / tot, 0, 100), th_far())
       end
     end
   end
-  if st == 2
-    tot = as_get(win, REC_TOTAL)
-    if tot != 0
-      bar(bx + 12, wy + 28, bw - 24, clamp(as_get(win, REC_POS) * 100 / tot, 0, 100), th_far())
-    end
-  end
   ; ---- the recordings
-  ly = wy + wh + 18
+  i = fm_at(4)
+  bx = fm_x(i)
+  bw = fm_w(i)
+  ly = fm_y(i) + 6
+  low = fm_y(i) + fm_h(i)
+  if bw == 0
+    ret
+  end
   n = as_get(win, REC_CNT)
   if n == 0
     n2 = atext(AT_REC_NONE)
@@ -576,7 +632,7 @@ fn rec_draw win:i64 x:i64 y:i64 w:i64 h:i64
     s = slice b 0 m
     dsr(F_SMALL, bx + bw - 12, ly, s, mut)
     ry = ly + 26
-    vis = clamp((y + h - 92 - ry) / 30, 1, 40)
+    vis = clamp((low - ry) / 30, 1, 40)
     as_set(win, REC_VIS, vis)
     top = uw_scroll_to(as_get(win, REC_TOP), as_get(win, REC_SEL), vis, n)
     as_set(win, REC_TOP, top)
@@ -614,24 +670,16 @@ fn rec_draw win:i64 x:i64 y:i64 w:i64 h:i64
         hit(100 + i, bx, row, bw, 28)
       end
     end
-    ; ---- play and delete, for the one that is chosen
-    by = y + h - 78
-    if as_get(win, REC_ASK) != 0
-      dk(F_BODY, bx, by + 8, AT_REC_SURE, ink)
-      ; Keep stands where Delete stood: a second press on the same place deletes nothing
-      btn(7, bx + 110, by, 100, AT_REC_NO)
-      hot_set(1)
-      btn(6, bx + 218, by, 100, AT_REC_YES)
-    else
-      k = AT_REC_PLAY
-      if st == 2
-        k = AT_REC_STOP
-      end
-      btn(4, bx, by, 100, k)
-      btn(5, bx + 108, by, 100, AT_REC_DEL)
+    ; ---- what was chosen, before it goes
+    i = fm_at(5)
+    if fm_w(i) != 0
+      dk(F_BODY, fm_x(i), fm_y(i) + 8, AT_REC_SURE, ink)
     end
   end
-  dk(F_SMALL, bx, y + h - 30, AT_REC_KEYS, mut)
+  i = fm_at(6)
+  if fm_w(i) != 0
+    fm_word(F_SMALL, fm_x(i), fm_y(i), AT_REC_KEYS, fit(fm_w(i), mut))
+  end
 endfn
 
 fn rec_click win:i64 hit:i64 x:i64 y:i64

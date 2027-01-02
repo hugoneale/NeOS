@@ -665,7 +665,7 @@ fn dct_draw win:i64 x:i64 y:i64 w:i64 h:i64
       dct_show(win, dct_row(win, as_get(win, DCT_SEL)), px, y, pw)
     else
       dk(F_ROWT, px, y + TITLEH + 18, AT_DCT_NONE, th_ink())
-      dk(F_BODY, px, y + TITLEH + 58, AT_DCT_NONE2, mut)
+      fm_word(F_BODY, px, y + TITLEH + 58, AT_DCT_NONE2, fit(pw, mut))
     end
     btni(2, px, y + h - 92, 140, 28 << 16 | AT_DCT_ADD)
   end
@@ -673,7 +673,7 @@ fn dct_draw win:i64 x:i64 y:i64 w:i64 h:i64
     dkr(F_SMALL, px + pw, y + h - 82, as_get(win, DCT_MSG), th_acc_text())
   end
   sep(px, y + h - 46, pw)
-  dk(F_TINY, px, y + h - 34, AT_DCT_CREDIT, mut)
+  fm_word(F_TINY, px, y + h - 34, AT_DCT_CREDIT, fit(pw, mut))
 endfn
 
 ; what is there again when it is opened the next time (apps/keep.p): what was looked up, and a word that is being added

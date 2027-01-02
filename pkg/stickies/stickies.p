@@ -667,6 +667,27 @@ fn stk_arrow x:i64 y:i64 down:i64 col:i64
   end
 endfn
 
+; where everything is (apps/frame.p): the tools with 3 the colours and 4 what it has to say, and 1 the board
+fn stk_tree win:i64
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 0, 0, 0)
+  i = fm_tools()
+  el_pad(i, 4, 3, 2)
+  i = fm_tool(1, 132, 28 << 16 | AT_STK_NEW)
+  i = fm_part(3, 206, 206, 36)
+  i = fm_tool(3, 90, 29 << 16 | AT_STK_COPY)
+  el(i, EC_RANK, 4)
+  i = fm_tool(2, 102, 31 << 16 | AT_STK_DEL)
+  i = fm_part(4, 84, 120, 36)
+  el(i, EC_GROW, 1)
+  el(i, EC_RANK, 5)
+  el_close()
+  i = fm_part(1, 200, 600, 100)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  el_close()
+endfn
 fn stk_draw win:i64 x:i64 y:i64 w:i64 h:i64
   appcard(x, y, w, h)
   ink = th_ink()
@@ -674,35 +695,50 @@ fn stk_draw win:i64 x:i64 y:i64 w:i64 h:i64
   top = y + TITLEH + 12
   cnt = stk_g(0)
   sel = as_get(win, STK_SEL) - 1
-  btni(1, x + 16, top, 132, 28 << 16 | AT_STK_NEW)
-  ; the colours
-  for c 0 6
-    cx = x + 168 + c * 34
-    if sel >= 0
-      if stk_col(sel) == c
-        rrect(cx - 3, top + 3, 30, 30, pk(15, ink, 256))
-        rrect(cx - 1, top + 5, 26, 26, pk(13, th_card(), 256))
-      end
-    end
-    rrect(cx + 1, top + 7, 22, 22, pk(11, stk_paper(c, 1), 256))
-    rrect(cx + 3, top + 9, 18, 18, pk(9, stk_paper(c, 0), 256))
-    hit(10 + c, cx - 3, top + 3, 30, 30)
-  end
-  btni(3, x + 384, top, 90, 29 << 16 | AT_STK_COPY)
-  btni(2, x + 482, top, 102, 31 << 16 | AT_STK_DEL)
+  stk_tree(win)
+  fm_solve(A_STICKIES, x, y + TITLEH, w, h - TITLEH)
+  fm_draw(A_STICKIES, win)
   if sel < 0
-    ux_off(x + 164, top, 208, 36, T_W_NONOTE)
-    ux_off(x + 384, top, 200, 36, T_W_NONOTE)
+    fm_off(3, T_W_NONOTE)
+    fm_off(2, T_W_NONOTE)
   end
+  ; the colours
+  i = fm_at(3)
+  if fm_w(i) != 0
+    top = fm_y(i)
+    for c 0 6
+      cx = fm_x(i) + 3 + c * 34
+      if sel >= 0
+        if stk_col(sel) == c
+          rrect(cx - 3, top + 3, 30, 30, pk(15, ink, 256))
+          rrect(cx - 1, top + 5, 26, 26, pk(13, th_card(), 256))
+        end
+      end
+      rrect(cx + 1, top + 7, 22, 22, pk(11, stk_paper(c, 1), 256))
+      rrect(cx + 3, top + 9, 18, 18, pk(9, stk_paper(c, 0), 256))
+      hit(10 + c, cx - 3, top + 3, 30, 30)
+    end
+    if sel < 0
+      ux_off(fm_x(i), top, fm_w(i), 36, T_W_NONOTE)
+    end
+  end
+  i = fm_at(4)
+  mx = fm_x(i) + fm_w(i)
+  mw = fm_w(i)
+  my = fm_y(i)
   if as_get(win, STK_MSGT) > 0
-    dkr(F_SMALL, x + w - 20, top + 9, as_get(win, STK_MSG), mut)
+    if mw != 0
+      dkr(F_SMALL, mx, my + 9, as_get(win, STK_MSG), mut)
+    end
   end
+  i = fm_at(1)
+  top = fm_y(i) - 48
   sep(x + 1, top + 47, w - 2)
   ; the board
-  bx = x + 22
+  bx = fm_x(i) + 22
   by = top + 64
-  cols = imax((w - 44 + 16) / 260, 1)
-  vis = imax((y + h - 8 - by) / 232, 1)
+  cols = imax((fm_w(i) - 44 + 16) / 260, 1)
+  vis = imax((fm_y(i) + fm_h(i) - 8 - by) / 232, 1)
   rows = (cnt + cols - 1) / cols
   as_set(win, STK_COLS, cols)
   as_set(win, STK_VIS, vis)
@@ -723,12 +759,13 @@ fn stk_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
   end
   if cnt == 0
-    dk(F_BODY, bx, by + 8, AT_STK_NONE, mut)
+    fm_word(F_BODY, bx, by + 8, AT_STK_NONE, fit(w - 44, mut))
   end
   ; more rows than fit: arrows at the right of the bar, when no message stands there
   if rows > vis
-    if as_get(win, STK_MSGT) == 0
-      ax = x + w - 100
+    if mw >= 84
+      ax = mx - 82
+      top = my
       btn_box(ax, top, 38, 36, 0)
       stk_arrow(ax + 10, top + 9, 0, ink)
       hit(4, ax, top, 38, 36)

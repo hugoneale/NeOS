@@ -887,66 +887,107 @@ fn pnt_key win:i64 c:i64 mods:i64
   end
 endfn
 
+; where everything is (apps/frame.p): the file's tools with 1 how large it is shown and 2 its name; what is painted with, 3 how wide,
+; 4 filled or not, beside 5 the picture; below 6 the colour, 7 the palette and 8 what there is to say
+fn pnt_tree win:i64 h:i64
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 4, 3, 3)
+  i = fm_tools()
+  el_pad(i, 0, 0, 1)
+  i = fm_word_tool(1, 70, 5 << 16 | AT_PNT_NEW, 0)
+  i = fm_word_tool(2, 76, 1 << 16 | AT_PNT_OPEN, as_get(win, PNT_MODE))
+  i = fm_word_tool(3, 70, 34 << 16 | AT_PNT_SAVE, 0)
+  i = fm_word_tool(4, 74, 192 << 16 | AT_PNT_UNDO, 0)
+  fm_gap(1)
+  i = fm_tool(5, 40, 58 << 16)
+  el(i, EC_RANK, 4)
+  i = fm_tool(6, 40, 83 << 16)
+  el(i, EC_RANK, 4)
+  i = fm_part(1, 48, 48, 36)
+  el(i, EC_RANK, 5)
+  i = fm_part(2, 90, 160, 36)
+  el(i, EC_GROW, 1)
+  el(i, EC_RANK, 6)
+  el_close()
+  i = el_open(EK_ROW, 9)
+  el_pad(i, 0, 0, 4)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  i = el_open(EK_COL, 10)
+  el_pad(i, 0, 0, 1)
+  for k 0 8
+    hot_set(sel_flag(as_get(win, PNT_TOOL), k))
+    i = fm_tool(10 + k, 92, AT_PNT_T0 + k)
+  end
+  i = fm_part(3, 92, 92, 78)
+  i = fm_part(4, 92, 92, 34)
+  el_close()
+  i = fm_part(5, 200, 600, 100)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  el_close()
+  i = el_open(EK_ROW, 11)
+  el_pad(i, 0, 0, 4)
+  el(i, EC_GROW, 1)
+  i = fm_part(6, 92, 92, 52)
+  i = fm_part(7, 224, 392, 52)
+  i = fm_part(8, 80, 300, 52)
+  el(i, EC_GROW, 1)
+  el(i, EC_RANK, 5)
+  el_close()
+  el_close()
+endfn
 fn pnt_draw win:i64 x:i64 y:i64 w:i64 h:i64
   ink = th_ink()
   mut = th_muted()
   b = static PNT_B
-  top = y + TITLEH + 10
-  btn(1, x + 16, top, 70, AT_PNT_NEW)
-  if as_get(win, PNT_MODE) != 0
-    hot_set(1)
+  pnt_tree(win, h)
+  fm_solve(A_PAINT, x, y + TITLEH, w, h - TITLEH)
+  fm_draw(A_PAINT, win)
+  i = fm_at(1)
+  if fm_w(i) != 0
+    n = uw_utoa(b, 0, as_get(win, PNT_ZOOM))
+    b[n] = 37
+    n1 = n + 1
+    zs = slice b 0 n1
+    dt(F_SMALL, fm_x(i) + 4, fm_y(i) + 10, zs, mut)
   end
-  btn(2, x + 92, top, 76, AT_PNT_OPEN)
-  btn(3, x + 174, top, 70, AT_PNT_SAVE)
-  btn(4, x + 250, top, 74, AT_PNT_UNDO)
-  b[0] = 142
-  m1 = slice b 0 1
-  btns(5, x + 344, top, 40, m1)
-  b[0] = 43
-  btns(6, x + 388, top, 40, m1)
-  n = uw_utoa(b, 0, as_get(win, PNT_ZOOM))
-  b[n] = 37
-  n1 = n + 1
-  zs = slice b 0 n1
-  zw = dt(F_SMALL, x + 440, top + 10, zs, mut)
   ; the file's name, or that there is none yet
-  ino = as_get(win, PNT_INO)
-  if ino != 0
-    nn = vfs_name(ino, b)
-    ns = slice b 0 nn
-    dsr(F_SMALL, x + w - 20, top + 10, ns, mut)
-  else
-    dkr(F_SMALL, x + w - 20, top + 10, AT_PNT_UNTITLED, mut)
-  end
-  ; tools, widths and whether shapes are filled, down the left side
-  ly = top + 48
-  for i 0 8
-    if as_get(win, PNT_TOOL) == i
-      hot_set(1)
+  i = fm_at(2)
+  if fm_w(i) != 0
+    ino = as_get(win, PNT_INO)
+    if ino != 0
+      nn = vfs_name(ino, b)
+      ns = slice b 0 nn
+      dsr(F_SMALL, fm_x(i) + fm_w(i), fm_y(i) + 10, ns, mut)
+    else
+      dkr(F_SMALL, fm_x(i) + fm_w(i), fm_y(i) + 10, AT_PNT_UNTITLED, mut)
     end
-    btn(10 + i, x + 16, ly + i * 40, 92, AT_PNT_T0 + i)
   end
-  ly += 328
-  for i 0 4
-    bx = x + 16 + (i % 2) * 48
-    by = ly + (i / 2) * 40
-    sel = 0
-    if as_get(win, PNT_SIZE) == i
-      sel = 1
+  ; how wide the brush is, and whether shapes are filled
+  i = fm_at(3)
+  if fm_w(i) != 0
+    for k 0 4
+      bx = fm_x(i) + (k % 2) * 48
+      by = fm_y(i) + (k / 2) * 40
+      row_bg(bx, by, 44, 36, sel_flag(as_get(win, PNT_SIZE), k))
+      d = 2 + k * 5
+      rrect(bx + 22 - d / 2, by + 18 - d / 2, d, d, pk(d / 2, ink, 256))
+      hit(20 + k, bx, by, 44, 36)
     end
-    row_bg(bx, by, 44, 36, sel)
-    d = 2 + i * 5
-    rrect(bx + 22 - d / 2, by + 18 - d / 2, d, d, pk(d / 2, ink, 256))
-    hit(20 + i, bx, by, 44, 36)
   end
-  ly += 88
-  toggle(24, x + 16, ly, as_get(win, PNT_FILL))
-  dk(F_SMALL, x + 68, ly + 6, AT_PNT_FILLED, mut)
+  i = fm_at(4)
+  if fm_w(i) != 0
+    toggle(24, fm_x(i), fm_y(i) + 2, as_get(win, PNT_FILL))
+    dk(F_SMALL, fm_x(i) + 52, fm_y(i) + 8, AT_PNT_FILLED, mut)
+  end
   ; the stage
-  sx = x + 124
-  sy = top + 48
-  sw = w - 124 - 16
-  sh = y + h - 84 - sy
+  i = fm_at(5)
+  sx = fm_x(i)
+  sy = fm_y(i)
+  sw = imax(fm_w(i), 20)
+  sh = imax(fm_h(i), 20)
   as_set(win, PNT_SW, sw)
   as_set(win, PNT_SH, sh)
   rrect(sx, sy, sw, sh, pk(8, th_deep(), 235))
@@ -1003,21 +1044,29 @@ fn pnt_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
   end
   ; the colour in use, the palette, and what there is to say
-  py = y + h - 70
-  rrect(x + 16, py, 92, 52, pk(8, th_line(), 256))
-  rrect(x + 18, py + 2, 88, 48, pk(7, as_get(win, PNT_COL), 256))
-  for i 0 28
-    bx = sx + (i % 14) * 28
-    by = py + (i / 14) * 28
-    c = pnt_pal(i)
-    rrect(bx, by, 24, 24, pk(6, th_line(), 256))
-    rrect(bx + 1, by + 1, 22, 22, pk(5, c, 256))
-    if c == as_get(win, PNT_COL)
-      rrect(bx + 8, by + 8, 8, 8, pk(4, c ^ 0xffffff, 256))
-    end
-    hit(40 + i, bx, by, 24, 24)
+  i = fm_at(6)
+  if fm_w(i) != 0
+    px = fm_x(i)
+    py = fm_y(i)
+    rrect(px, py, 92, 52, pk(8, th_line(), 256))
+    rrect(px + 2, py + 2, 88, 48, pk(7, as_get(win, PNT_COL), 256))
   end
-  tx = sx + 14 * 28 + 16
+  i = fm_at(7)
+  if fm_w(i) != 0
+    ; fourteen beside each other where there is room
+    g = clamp(fm_w(i) / 14, 16, 28)
+    for k 0 28
+      bx = fm_x(i) + (k % 14) * g
+      by = fm_y(i) + (k / 14) * 28
+      c = pnt_pal(k)
+      rrect(bx, by, g - 4, 24, pk(6, th_line(), 256))
+      rrect(bx + 1, by + 1, g - 6, 22, pk(5, c, 256))
+      if c == as_get(win, PNT_COL)
+        rrect(bx + g / 2 - 6, by + 8, 8, 8, pk(4, c ^ 0xffffff, 256))
+      end
+      hit(40 + k, bx, by, g - 4, 24)
+    end
+  end
   k = AT_PNT_KEYS
   col = mut
   if msg == 1
@@ -1036,11 +1085,9 @@ fn pnt_draw win:i64 x:i64 y:i64 w:i64 h:i64
     k = AT_PNT_BAD
     col = 0xff8a99
   end
-  if x + w - 16 - tx > 80
-    b2 = static ATB
-    kn = atext(k)
-    ks = slice b2 0 kn
-    kw = dtf(F_SMALL, tx, py + 16, ks, fit(x + w - 16 - tx, col))
+  i = fm_at(8)
+  if fm_w(i) != 0
+    fm_word(F_SMALL, fm_x(i), fm_y(i) + 16, k, fit(fm_w(i), col))
   end
 endfn
 

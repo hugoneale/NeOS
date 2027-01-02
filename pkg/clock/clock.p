@@ -1116,20 +1116,27 @@ fn clk_world win:i64 x:i64 y:i64 w:i64 h:i64
     end
     dk(F_ROWT, x, y + 2, k, ink)
     btn(52, x + w - 100, y, 100, AT_CLK_CANCEL)
-    bw = (w - 30) / 4
+    cols = clamp(w / 120, 2, 4)
+    bw = (w + 10) / cols - 10
     for i 0 CLK_CITIES
       if pick == 2
         if i == clk_g(0)
           hot_set(1)
         end
       end
-      btn(100 + i, x + i % 4 * (bw + 10), y + 50 + i / 4 * 42, bw, AT_CLK_C0 + i)
+      btn(100 + i, x + i % cols * (bw + 10), y + 50 + i / cols * 42, bw, AT_CLK_C0 + i)
     end
     ret
   end
   n = evd_hm(b, 0, evd_now())
   s = slice b 0 n
-  wd = dt(F_TITLE, x, y, s, ink)
+  ; large where it fits beside where you are
+  wd = 0
+  if tbuf_w(F_TITLE, s) + 166 > w
+    wd = dt(F_H1, x, y + 30, s, ink)
+  else
+    wd = dt(F_TITLE, x, y, s, ink)
+  end
   day = evd_today()
   if day != 0
     v = evd_ymd(day)
@@ -1140,7 +1147,8 @@ fn clk_world win:i64 x:i64 y:i64 w:i64 h:i64
     a += dnum(F_BODY, x + a, y + 104, v / 10000, mut)
   end
   dkr(F_SMALL, x + w, y + 22, AT_CLK_HOME, mut)
-  btn(50, x + w - 150, y + 46, 150, AT_CLK_C0 + clk_g(0))
+  hw = imin(150, w - wd - 16)
+  btn(50, x + w - hw, y + 46, hw, AT_CLK_C0 + clk_g(0))
   sep(x, y + 138, w)
   nc = clk_g(1)
   for i 0 nc
@@ -1151,7 +1159,7 @@ fn clk_world win:i64 x:i64 y:i64 w:i64 h:i64
     rrect(x, ry + 44, w, 1, pk(0, th_line(), 256))
   end
   if nc == 0
-    dk(F_BODY, x, y + 160, AT_CLK_NOCITY, mut)
+    fm_word(F_BODY, x, y + 160, AT_CLK_NOCITY, fit(w, mut))
   end
   btni(51, x, y + h - 40, 150, 28 << 16 | AT_CLK_ADDCITY)
   if as_get(win, CLK_MSGT) > 0
@@ -1330,10 +1338,22 @@ fn clk_draw win:i64 x:i64 y:i64 w:i64 h:i64
   tip_page(as_get(win, CLK_TAB) + 1)
   appcard(x, y, w, h)
   l = static CLK_L
-  top = y + TITLEH + 12
   tab = as_get(win, CLK_TAB)
-  px = x + 24
-  pw = w - 48
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 6, 3, 5)
+  i = fm_part(1, 200, 600, 36)      ; the pages, or what rings
+  el(i, EC_GROW, 1)
+  i = fm_part(2, 200, 600, 100)     ; the page
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  el_close()
+  fm_solve(A_CLOCK, x, y + TITLEH, w, h - TITLEH)
+  fm_draw(A_CLOCK, win)
+  i = fm_at(1)
+  px = fm_x(i)
+  pw = imax(fm_w(i), 60)
+  top = fm_y(i)
   ring = as_get(win, CLK_RING)
   if ring != 0
     ; what rings stands where the pages are chosen, until it is stopped or put off
@@ -1352,10 +1372,18 @@ fn clk_draw win:i64 x:i64 y:i64 w:i64 h:i64
     hot_set(1)
     btn(3, px + pw - 90, top, 90, AT_CLK_STOP)
   else
-    segs(40, px, top, 4 << 32 | (pw / 4), AT_CLK_T0 << 8 | tab)
+    if fm_w(i) != 0
+      segs(40, px, top, 4 << 32 | (pw / 4), AT_CLK_T0 << 8 | tab)
+    end
   end
-  cy = top + 56
-  ch = y + h - 12 - cy
+  i = fm_at(2)
+  px = fm_x(i)
+  pw = fm_w(i)
+  cy = fm_y(i)
+  ch = fm_h(i)
+  if pw == 0
+    ret
+  end
   if tab == 0
     clk_world(win, px, cy, pw, ch)
   end

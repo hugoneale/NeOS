@@ -1018,13 +1018,13 @@ fn ctc_draw win:i64 x:i64 y:i64 w:i64 h:i64
     if ctc_g(0) == 0
       k = AT_CTC_NONE
     end
-    dk(F_BODY, px, y + TITLEH + 30, k, mut)
+    fm_word(F_BODY, px, y + TITLEH + 30, k, fit(pw, mut))
   end
   if as_get(win, CTC_MSGT) > 0
     dk(F_SMALL, px, y + h - 34, as_get(win, CTC_MSG), th_acc_text())
   else
     if i >= 0
-      dk(F_SMALL, px, y + h - 34, AT_CTC_KEYS, mut)
+      fm_word(F_SMALL, px, y + h - 34, AT_CTC_KEYS, fit(pw, mut))
     end
   end
 endfn
