@@ -299,6 +299,17 @@ fn th_from n:i64 -> i64
   end
   ret mix(v, th_ink(), n)
 endfn
+; the look's corners: what is r round by itself (buttons, fields, cards), in a box h high; and a window's sheet, 14 by itself
+fn th_r r:i64 h:i64 -> i64
+  c = lk(LK_CORNER)
+  if c < 0
+    ret r
+  end
+  ret imin(r * c / 8, h / 2)
+endfn
+fn th_wr -> i64
+  ret clamp(th_r(14, 48), 0, 16)
+endfn
 ; the one filled button: the accent, or the look's own colour for it
 fn th_btn -> i64
   v = lk(LK_BUTTON)
@@ -1098,21 +1109,23 @@ endfn
 
 ; a filled box with a thin edge; r = radius
 fn edged x:i64 y:i64 w:i64 h:i64 r:i64
+  r = th_r(r, h)
   rrect(x, y, w, h, pk(r, th_edge(), 256))
-  rrect(x + 1, y + 1, w - 2, h - 2, pk(r - 1, th_field(), 256))
+  rrect(x + 1, y + 1, w - 2, h - 2, pk(imax(r - 1, 0), th_field(), 256))
 endfn
 
 ; the same with a soft edge of shadow under it, for something to press
 fn lifted x:i64 y:i64 w:i64 h:i64 r:i64
-  rrect(x, y + 1, w, h, pk(r, 0x30121a, 26))
+  rrect(x, y + 1, w, h, pk(th_r(r, h), 0x30121a, 26))
   edged(x, y, w, h, r)
 endfn
 
 ; one of several choices: a grey track with a raised pill behind the chosen one
 fn track x:i64 y:i64 w:i64 h:i64 r:i64
-  rrect(x, y, w, h, pk(r, th_ink(), 22))
+  rrect(x, y, w, h, pk(th_r(r, h), th_ink(), 22))
 endfn
 fn pill x:i64 y:i64 w:i64 h:i64 r:i64
+  r = th_r(r, h)
   rrect(x, y + 1, w, h, pk(r, 0x30121a, 26))
   c = lc_tint(0xfffdfd)
   if ss_get(S_DARK) != 0
@@ -1129,8 +1142,8 @@ endfn
 
 fn btn_box x:i64 y:i64 w:i64 h:i64 hot:i64
   if hot != 0
-    rrect(x, y + 1, w, h, pk(8, 0x30121a, 40))
-    rrect(x, y, w, h, pk(8, th_btn(), 256))
+    rrect(x, y + 1, w, h, pk(th_r(8, h), 0x30121a, 40))
+    rrect(x, y, w, h, pk(th_r(8, h), th_btn(), 256))
   else
     lifted(x, y, w, h, 8)
   end
@@ -1431,9 +1444,9 @@ endfn
 fn row_bg x:i64 y:i64 w:i64 h:i64 sel:i64
   if sel != 0
     if ss_get(S_DARK) != 0
-      rrect(x, y, w, h, pk(8, th_sel(), 256))
+      rrect(x, y, w, h, pk(th_r(8, h), th_sel(), 256))
     else
-      rrect(x, y, w, h, pk(8, th_ink(), 30))
+      rrect(x, y, w, h, pk(th_r(8, h), th_ink(), 30))
     end
     if ss_get(S_CONTRAST) != 0
       rrect(x, y + 6, 3, h - 12, pk(1, th_acc_text(), 256))
@@ -1472,8 +1485,8 @@ endfn
 fn field_box x:i64 y:i64 w:i64 focus:i64
   cur_area(x, y, w, 36, CU_TEXT)
   if focus != 0
-    rrect(x, y, w, 36, pk(8, th_soft(), 256))
-    rrect(x + 2, y + 2, w - 4, 32, pk(6, th_field(), 256))
+    rrect(x, y, w, 36, pk(th_r(8, 36), th_soft(), 256))
+    rrect(x + 2, y + 2, w - 4, 32, pk(th_r(6, 32), th_field(), 256))
   else
     edged(x, y, w, 36, 8)
   end

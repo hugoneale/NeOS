@@ -758,7 +758,7 @@ fn vt_ends w:i64 x:i64 y:i64 ww:i64 h:i64
   rrect(x + 1, y + TITLEH, side - 1, top - TITLEH - 2, pk(0, c, 256))
   fy = y + h - TV_FOOT
   rrect(x + 1, fy, side - 1, TV_FOOT - 18, pk(0, c, 256))
-  rrect(x + 1, fy + 4, side - 1, TV_FOOT - 5, pk(13, c, 256))
+  rrect(x + 1, fy + 4, side - 1, TV_FOOT - 5, pk(imax(th_wr() - 1, 0), c, 256))
   rrect(x + side - 20, y + h - 21, 20, 20, pk(0, c, 256))
   if tw(w, TW_PLUST) - tbr_start(w) > tbr_room(w) * 256
     rrect(x + 12, fy, side - 24, 1, pk(0, th_ink(), 34))
@@ -825,11 +825,11 @@ fn vt_draw w:i64 x:i64 y:i64 ww:i64 h:i64
   side = ts_side(w)
   c = tc_row()
   wl_set(0, c + 1)
-  rrect(x + 1, y + 1, ww - 2, 40, pk(13, c, 256))
+  rrect(x + 1, y + 1, ww - 2, 40, pk(imax(th_wr() - 1, 0), c, 256))
   rrect(x + 1, y + 20, ww - 2, TITLEH - 20, pk(0, c, 256))
   c = tc_side()
   rrect(x + 1, y + TITLEH, side - 1, h - TITLEH - 20, pk(0, c, 256))
-  rrect(x + 1, y + h - 40, side - 1, 39, pk(13, c, 256))
+  rrect(x + 1, y + h - 40, side - 1, 39, pk(imax(th_wr() - 1, 0), c, 256))
   rrect(x + side - 20, y + h - 21, 20, 20, pk(0, c, 256))
   n = tw(w, TW_CNT)
   act = tw(w, TW_ACT)

@@ -269,7 +269,8 @@ fn draw_window fb:buf id:i64
   end
   sy = add y un
   sh = sub h un
-  call raise_at x sy w sh 14 mv
+  wr = call th_wr
+  call raise_at x sy w sh wr mv
   ; frost: the window in front is nearly opaque, the ones behind let more through, panels are lighter glass
   ma = 230
   lead = call win_lead
@@ -282,7 +283,7 @@ fn draw_window fb:buf id:i64
     ma = 238
   end
   call fxset FX_STR 300
-  call material surf ma 16 3 14
+  call material surf ma 16 3 wr
   call glass fb x sy w sh
   call sheet_depth x sy w sh ma
   base = shl id 12
@@ -344,7 +345,9 @@ fn draw_window fb:buf id:i64
         tx = add x 1
         ty = add y 1
         tw = sub w 2
-        sty_ = call pk 13 tc 256
+        wr = sub wr 1
+        wr = call imax wr 0
+        sty_ = call pk wr tc 256
         call rrect tx ty tw 32 sty_
         ty = add y 20
         th = sub TITLEH 20

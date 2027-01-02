@@ -783,7 +783,7 @@ fn ts_draw w:i64 x:i64 y:i64 ww:i64 h:i64
     ret
   end
   c = tc_row()
-  rrect(x + 1, y + 1, ww - 2, 32, pk(13, c, 256))
+  rrect(x + 1, y + 1, ww - 2, 32, pk(imax(th_wr() - 1, 0), c, 256))
   rrect(x + 1, y + 20, ww - 2, TITLEH - 20, pk(0, c, 256))
   wl_set(0, c + 1)
   ic_ = wl_read(th_ink(), c)

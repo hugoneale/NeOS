@@ -130,6 +130,15 @@ def front():
         strip = lambda r: im[r[1] + 12:r[1] + 20, r[0] - 170:r[0] - 110]
         f, g = sat(strip(b)), sat(strip(a))
         check('`%s`: the title bar in use has more colour than the one behind it' % look, f >= g + least, (f, g))
+    # the corners of a window go with the look's number: square ones are filled up to the edge
+    at = []
+    for n in (0, 8):
+        s = Sc().app('term').t(4); say(s, 'look front 100'); say(s, 'look keep'); say(s, 'look corner %d' % n); say(s, 'look keep')
+        b = where(s.c, (2 << 12) | 3001); s.c += ['T', 'R'] * 16 + ['S']
+        _, im = run(s)
+        bar, edge = im[b[1] + 4, b[0] - 150], im[b[1] + 1, b[0] + b[2] - 2]
+        at.append(int(np.abs(bar - edge).sum()))
+    check('`look corner 0` makes windows square, 8 leaves them round', at[0] < 40 < at[1], at)
 def buttons():
     def one(i):
         s = Sc().app('calc').t(4)
