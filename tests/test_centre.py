@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Signs and words stand in the middle of their buttons, measured on the drawn picture and not by the boxes the code adds up: the cross
-of the red Close button, and
-the cross on a card of the window switcher. Simulator. Run: python3 tests/test_centre.py   (needs build/neos-sim)"""
-import os, sys
+of the red Close button, the cross on a card of the window switcher, and the letters of every font that
+buttons are written in. Simulator. Run: python3 tests/test_centre.py   (needs build/neos-sim)"""
+import os, re, struct, sys
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT); sys.path.insert(0, 'tools')
 from shotlib import Sc
@@ -36,4 +36,13 @@ cross(picture(Sc().app('files'), 'win'), 'window')
 s = Sc().app('files').app('calc'); s.c += ['R', 'K 9 6', 'T', 'T', 'T']
 cross(picture(s, 'switch'), 'window switcher', 2)
 
+# the letters: a button is 36 high and its word is drawn 8 down, a line of small words 20 high in the same way; what the eye sees as the
+# middle of a word lies between the middle of a capital and the middle of a small letter
+gen = dict(re.findall(r'^const (\w+) (\w+)', open('build/assets_gen.p').read(), re.M)); pack = open('build/assets.bin', 'rb').read()
+def part(f, ch):
+    off, w, h, bx, by, adv, _ = struct.unpack_from('<IHHhhHH', pack, int(gen[f], 0) + ord(ch) * 16)
+    return int(gen[f + '_ASC'], 0) + by + h / 2
+for f, down, high in (('F_BTN', 8, 36), ('F_BODY', 8, 36), ('F_SMALL', 7, 30), ('F_TINY', 2, 20)):
+    a, b = down + part(f, 'H') - high / 2, down + part(f, 'x') - high / 2
+    check('%s: words stand in the middle of a button' % f, -1 <= a <= 1 and a + b <= 3, 'a capital %.1f, a small letter %.1f below it' % (a, b))
 print('centre: all passed' if not fails else 'centre: %d failed' % fails); sys.exit(fails > 0)
