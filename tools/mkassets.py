@@ -24,10 +24,12 @@ FONTS = [  # name, file, px
     ('F_MONO', MONO % 'Regular', 15), ('F_MONO2', MONO % 'Regular', 18), ('F_H2', INTER % 'Medium', 28),
     ('F_BTN', INTER % 'Medium', 16), ('F_CLOCK', INTER % 'Light', 132), ('F_CLOCKX', INTER % 'Light', 260), ('F_WORD', OUTFIT % '500', 58), ('F_TINY', INTER % 'Medium', 13),
     ('F_H1', '/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf', 36),
+    # what the four small sizes are drawn with while the text is set to Large (txt_big in boot/gfx.p)
+    ('F_BODYL', INTER % 'Regular', 18), ('F_SMALLL', INTER % 'Regular', 17), ('F_BTNL', INTER % 'Medium', 18), ('F_TINYL', INTER % 'Medium', 15),
 ]
 # px added above the baseline, so that Inter's letters, and not the lines they stand in, are in the middle of buttons and fields
 # (tests/test_centre.py measures it). The sizes that share a row move together, or their baselines would part
-DROP = {'F_BODY': 0, 'F_SMALL': -1, 'F_ROWT': 1, 'F_H2': 1, 'F_BTN': 0, 'F_TINY': 0}
+DROP = {'F_BODY': 0, 'F_SMALL': -1, 'F_ROWT': 1, 'F_H2': 1, 'F_BTN': 0, 'F_TINY': 0, 'F_BODYL': 0, 'F_SMALLL': -1, 'F_BTNL': 0, 'F_TINYL': 0}
 BG = (253, 246, 246)
 
 # the letters behind the 144 of every font: with marks (Latin-1 and Latin Extended-A), then these, by their Unicode numbers. tools/mkassets.py

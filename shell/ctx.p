@@ -157,8 +157,8 @@ fn ctx_open id:i64 x:i64 y:i64
   for i 0 64
     o.u64[i] = b.u64[i]
   end
-  q.u64[2] = LS_MENU + chg(8)
-  if chg(8) == PT_WIN + 1
+  q.u64[2] = LS_MENU + chg(0)
+  if chg(0) == PT_WIN + 1
     if id != 0
       q.u64[2] = LS_MENUA + wget(id, W_APP)
     end

@@ -435,10 +435,15 @@ fn bars_now
   s = static BRS
   lt_kept()
   bars_read()
-  if tab_on() != 0
+  txt_big(ss_get(S_BIGTEXT) & 1)
+  ; going to the Tablet and back ends the editing: what it has hold of is not there any more
+  if s.u64[13] != tab_on()
+    s.u64[13] = tab_on()
     if lt_on() != 0
       lt_edit(0)
     end
+  end
+  if tab_on() != 0
     ret
   end
   for b 0 2

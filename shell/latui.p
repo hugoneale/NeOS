@@ -391,7 +391,7 @@ fn lt_over s:i64 win:i64
       if many != 0
         lt_frame(x, y, w, h, 1 << 40 | pk(0, line, 70))
       end
-      if lte(3) == base + i + 1
+      if (lte(3) - base - i - 1) | (1 - many) | el_ge(0, i) == 0
         rrect(x, y, w, h, pk(4, line, 40))
       end
     end
@@ -480,6 +480,10 @@ fn lt_down x:i64 y:i64 -> i64
     ret 0
   end
   k = ux_key(x, y)
+  ; the pencil in the bar stays what it is: it closes the editor
+  if k == UX_LTON
+    ret 0
+  end
   if ey_is(k) != 0
     if ey_down(k, x) != 0
       lte_set(4, 3)
@@ -508,6 +512,15 @@ fn lt_down x:i64 y:i64 -> i64
   end
   if i < 0
     ret 0
+  end
+  if how == 1
+    if ltr(i, 7) < 0
+      ; all that is laid out there: then the bar, the window or the menu itself is meant
+      w = ey_whole(i)
+      if w >= 0
+        i = w
+      end
+    end
   end
   s = ltr(i, 0)
   new = (s ^ lte(1)) | (ltr(i, 1) ^ lte(2))

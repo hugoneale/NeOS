@@ -90,8 +90,8 @@ fn sty_grow c:i64 dark:i64 -> i64
   ml = 0
   if dark != 0
     cl = clamp(L, 170, 235)
-    card = gn_fit(cl, imin(C / 3, 45), H)
-    glass = gn_fit(cl - 8, imin(C / 3, 45), H)
+    card = gn_fit(cl, imin(C / 2, 60), H)
+    glass = gn_fit(cl - 8, imin(C / 2, 60), H)
     field = gn_fit(cl + 75, q, H)
     line = gn_fit(cl + 130, q, H)
     il = gn_read(955, q / 3, H, field, 110, 6)

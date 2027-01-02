@@ -289,7 +289,36 @@ fn letter_adv fnt:i64 g:i64 -> i64
   ret adv
 endfn
 
+; text one step larger: the four small sizes are drawn and measured with their large ones, on the same baseline. The desktop says which
+; (bars_now in shell/desk.p)
+static TXBIG 8
+fn txt_big v:i64
+  t = static TXBIG
+  st64 t 0 v
+endfn
+fn big_of fnt:i64 -> i64
+  t = static TXBIG
+  b = ld64 t 0
+  if eq b 0
+    ret fnt
+  end
+  if eq fnt F_BODY
+    ret F_BODYL
+  end
+  if eq fnt F_SMALL
+    ret F_SMALLL
+  end
+  if eq fnt F_BTN
+    ret F_BTNL
+  end
+  if eq fnt F_TINY
+    ret F_TINYL
+  end
+  ret fnt
+endfn
+
 fn glyph fnt:i64 code:i64 x:i64 y:i64 col:i64 -> i64
+  fnt = call big_of fnt
   gw = call gfx_w
   gh = call gfx_h
   fb = static FB
@@ -350,6 +379,7 @@ fn glyph fnt:i64 code:i64 x:i64 y:i64 col:i64 -> i64
 endfn
 
 fn glyph_adv fnt:i64 code:i64 -> i64
+  fnt = call big_of fnt
   a = static ASSETS
   r = call glyph_ok code
   r = mul r 16

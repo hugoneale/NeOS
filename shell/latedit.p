@@ -224,6 +224,17 @@ fn le_clear s:i64 key:i64
   end
   lec_set(4, was)
 endfn
+; whether there is any change at all
+fn le_any -> i64
+  t = static LET
+  n = lec(6)
+  for j 0 n
+    if t.u64[j * 4] != 0
+      ret 1
+    end
+  end
+  ret 0
+endfn
 ; whether anything at all has a look of its own: nearly always not, and then nobody has to ask further
 fn le_looks -> i64
   ret lec(7)

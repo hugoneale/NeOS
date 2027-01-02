@@ -447,7 +447,7 @@ fn ey_why t:i64 -> i64
     end
   end
   if t == 2
-    if lec(6) + lks(2) + ey(17) == 0
+    if le_any() + el_ge(lk(LK_HUE), 0) + el_ge(lk(LK_CORNER), 0) + ss_get(S_BIGTEXT) == 0
       ret AT_LT_NONE
     end
   end
@@ -1654,7 +1654,7 @@ fn ey_face -> i64
   if k == EC_BARS
     ret 191 - (lte(2) - 1) * 3
   end
-  if k == EC_WINS
+  if (k - EC_WINS) * (k - EC_MENUS) == 0
     ret 189
   end
   if k == EC_BTNS
