@@ -69,6 +69,9 @@ at a restart, its path does not). What is done only when it is back stands after
 same length both ways, so a condition may hang only on what was listed before it. `kp_none()` says there is nothing to keep. Never list a
 password or a key.
 
+**Where things are.** Do not add up widths by hand: say what there is with `apps/frame.p` and draw where it says ([LATTICE.md](LATTICE.md), "An app"). Then
+the app fits a narrow window and every part of it can be edited. The app that `genapps.py new` makes shows how.
+
 **One name space.** In the simulator all apps are one program, so an app keeps to its prefix: functions `clk_…`, constants and statics
 `CLK_…`, strings `CLK_…` (used as `AT_CLK_…`). The generator refuses a name outside the prefix, a prefix or a number that is taken, and
 a prefix the desktop itself uses (`files`, `set`, `cal` …). The app's number is the constant `A_<NAME>` everywhere (`A_CLOCK`), so one

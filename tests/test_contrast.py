@@ -18,7 +18,7 @@ SCREENS = {
     'desktop': ([], dict(BARS, **{'window title': (685, 347, 810, 369), 'window text': (704, 460, 1060, 482)})),
     'settings': (app('sett'), {'section': (426, 450, 541, 470), 'label': (441, 494, 540, 513), 'description': (441, 626, 610, 645), 'say it': (481, 794, 750, 813), 'button': (1052, 795, 1130, 813)}),
     'settings: look': (STATES['settings 4'], {'theme name': (435, 381, 519, 400), 'label': (491, 443, 628, 460), 'description': (491, 464, 700, 482), 'end': (1160, 454, 1235, 470)}),
-    'settings: waits': (STATES['settings: sound'], {'what it waits for': (460, 375, 729, 391)}),
+    'settings: waits': (STATES['settings: sound'], {'what it waits for': (470, 352, 738, 368)}),
     'files': (app('files'), {'places': (174, 154, 220, 170), 'place': (212, 222, 303, 242), 'button': (1230, 529, 1274, 549),
                              'column head': (426, 216, 470, 234), 'file name': (426, 302, 512, 322), 'kind': (1073, 407, 1120, 424), 'drive': (174, 747, 240, 767)}),
     'quick settings': (go([], CTL), {'title': (1462, 101, 1610, 123), 'card': (1525, 155, 1586, 175), 'state': (1525, 177, 1650, 193), 'value': (1846, 277, 1874, 294),

@@ -841,11 +841,15 @@ fn wri_tree
   el_pad(i, 0, 0, 1)
   i = fm_part(4, 110, 150, 36)
   i = fm_tool(21, 32, 58 << 16)
+  el(i, EC_RANK, 4)
   i = fm_part(5, 32, 32, 36)
+  el(i, EC_RANK, 4)
   i = fm_tool(22, 32, 83 << 16)
+  el(i, EC_RANK, 4)
   fm_gap(5)
   for k 0 4
     i = fm_word_tool(23 + k, 36, AT_WRI_BB + k, (a >> (12 + k)) & 1)
+    el(i, EC_RANK, 2)
   end
   i = fm_part(6, 44, 44, 36)
   fm_gap(6)

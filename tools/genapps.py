@@ -300,11 +300,37 @@ fn %(p)s_init win:i64
   as_set(win, %(P)s_COUNT, 0)
 endfn
 
+; where everything is: a row of tools, 1 the greeting, 2 the number. In Edit layout the person moves, resizes and hides these (apps/frame.p)
+fn %(p)s_frame
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 6, 4, 4)
+  i = fm_tools()
+  hot_set(1)
+  i = fm_tool(1, 130, 83 << 16 | AT_%(P)s_MORE)
+  el_close()
+  i = fm_part(1, 200, 500, 76)
+  el(i, EC_GROW, 1)
+  i = fm_part(2, 200, 500, 60)
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  el_close()
+endfn
+
 fn %(p)s_draw win:i64 x:i64 y:i64 w:i64 h:i64
-  dk(F_H2, x + 32, y + 60, AT_%(P)s_HELLO, th_ink())
-  dk(F_BODY, x + 32, y + 108, AT_%(P)s_HINT, th_muted())
-  nw = dnum(F_H1, x + 32, y + 144, as_get(win, %(P)s_COUNT), th_ink())
-  btn(1, x + 32, y + 208, 120, AT_%(P)s_MORE)
+  appcard(x, y, w, h)
+  %(p)s_frame()
+  fm_solve(A_%(N2)s, x, y + TITLEH, w, h - TITLEH)
+  fm_draw(A_%(N2)s, win)
+  i = fm_at(1)
+  if fm_w(i) != 0
+    dk(F_H2, fm_x(i), fm_y(i), AT_%(P)s_HELLO, th_ink())
+    fm_word(F_BODY, fm_x(i), fm_y(i) + 48, AT_%(P)s_HINT, fit(fm_w(i), th_muted()))
+  end
+  i = fm_at(2)
+  if fm_w(i) != 0
+    nw = dnum(F_H1, fm_x(i), fm_y(i), as_get(win, %(P)s_COUNT), th_ink())
+  end
 endfn
 
 fn %(p)s_click win:i64 hit:i64 x:i64 y:i64
@@ -328,7 +354,7 @@ def new(name, i, p=None):
     if p in taken() or any(a['prefix'] == p for a in apps): die('names that start with %s_ exist already: give another prefix, `genapps.py new %s %s <prefix>`' % (p, name, i))
     if any(a['id'] == int(i) for a in apps) or not FIRST <= int(i) < MAX: die('number %s is taken or not in %d..%d' % (i, FIRST, MAX - 1))
     os.makedirs(d)
-    v = {'n': name, 'N': name.capitalize(), 'p': p, 'P': p.upper()}
+    v = {'n': name, 'N': name.capitalize(), 'p': p, 'P': p.upper(), 'N2': name.upper()}
     open(os.path.join(d, 'app.txt'), 'w').write('id %d\nname %s\nsize 640 420\nicon 70 slate\nprefix %s\nrights -\nfolder -\ntick 0\n' % (int(i), v['N'], p))
     open(os.path.join(d, name + '.p'), 'w').write(SAMPLE % v)
     open(os.path.join(d, 'strings.txt'), 'w').write('%(P)s_HELLO|%(N)s\n%(P)s_HINT|Press the button, or Enter.\n%(P)s_MORE|One more\n' % v)

@@ -5,6 +5,7 @@ again when something else has written it, whatever stands in it.
 Run: python3 tests/test_edit_layout.py [parts]   (build the simulator first: tools/build_sim.sh; 10 11 runs only those parts)"""
 import io, os, re, subprocess, sys, time
 from PIL import Image
+from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); sys.path.insert(0, 'tools')
 import shot
 data = open('build/assets.bin', 'rb').read(); fails = 0
@@ -195,6 +196,22 @@ def part13():
     w = hits(ed + drag(x, y, x, SLIDE(q)[1] - 20) + DONE); say('Night light dragged above Brightness stands there', ARROW(w) and ARROW(w) < SLIDE(w)[1], (ARROW(w), SLIDE(w)))
     gone = ed + click(x, y) + ['K 208 0'] + F(20); w = hits(gone + DONE); say('hidden with Delete it is not on the page', ARROW(w) is None and SLIDE(w) == SLIDE(q), (ARROW(w), SLIDE(w)))
     w = hits(gone + UNDO + DONE); say('Undo brings it back to its place', ARROW(w) == ARROW(q), (ARROW(w), ARROW(q)))
+def part14():
+    """the tools and parts of an app (apps/frame.p): in Notes one is hidden, moved, and there again; in a narrow window nothing stands outside it"""
+    own = lambda steps: {k & 4095: v for k, v in hits(steps).items() if k >> 12}      # the places to press in windows; 999 is the window itself
+    s = start + app(b'notes'); q = own(s); ok = all(k in q for k in (2, 3, 6)); say('Notes has its row of tools', ok, q)
+    if not ok: return
+    ed = s + pen + F(10); gone = ed + click(*mid(q[2])) + ['K 208 0'] + F(20)
+    w = own(gone + DONE); say('the first tool hidden with Delete is gone, the others stay', 2 not in w and 3 in w and 6 in w, sorted(w))
+    w = own(gone + UNDO + DONE); say('Undo brings it back to its place', w.get(2) == q[2], (w.get(2), q[2]))
+    w = own(ed + drag(*mid(q[2]), q[6][0] + q[6][2] - 4, mid(q[6])[1]) + DONE); say('dragged past the others it stands after them', w[2][0] > w[6][0] and w[3][0] < q[3][0], (w[2], w[3], w[6]))
+    def narrow(name):
+        o = start + app(name); x, y, wd, h = own(o)[999]
+        t = own(o + drag(x + wd - 1, y + h - 60, x + 300, y + h - 60)); bx, by, bw, bh = t[999]
+        return name.decode(), bw, wd, {k: v for k, v in t.items() if v[0] < bx - 8 or v[0] + v[2] > bx + bw + 8}
+    with ThreadPoolExecutor(4) as ex:
+        for name, bw, wd, out in ex.map(narrow, (b'notes', b'files', b'calc', b'paint', b'calendar', b'writer', b'music', b'pdf reader')):
+            say(f'{name}: in the narrowest window every control stands inside it', bw < wd - 60 and not out, (bw, wd, out))
 # every part starts from the same few screens, so they are looked at once and the parts run side by side
 def run(f):
     global fails; r, w = os.pipe(); pid = os.fork()
@@ -205,7 +222,7 @@ def run(f):
     except Exception as x: say(f'{f.__doc__}: went through', False, repr(x))
     print(f'  {f.__doc__}: {time.time() - t:.0f} s'); sys.stdout.flush(); os._exit(min(fails, 99))
 busy = []
-todo = [part4, part5, part13, part9, part8, part10, part11, part12, part0, part1, part2, part3, part6, part7]
+todo = [part4, part5, part14, part13, part9, part8, part10, part11, part12, part0, part1, part2, part3, part6, part7]
 only = [a for a in sys.argv[1:]]
 if only: todo = [f for f in todo if f.__name__[4:] in only]
 while todo or busy:

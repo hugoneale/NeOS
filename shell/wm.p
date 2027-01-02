@@ -186,7 +186,7 @@ fn wipe_now
 endfn
 const TITLEH 44
 const BTNW 46
-const MINW 260
+const MINW 360
 const MINH 160
 ; hit regions
 const H_NONE 0

@@ -150,9 +150,46 @@ each other, and they keep clear of the edge of their control. What is written al
 controls in a row have like gaps, and no control lies half over another. `tests/test_ground.py map` runs these rules over every screen it
 reads, `tests/test_space.py` over every packaged app at 1920 by 1080 and at 1280 by 720. Cards and tiles of games are left out.
 
+## An app
+
+`apps/frame.p` is what an app needs to be laid out: it says what there is, `fm_solve` finds every place, and the app draws its own parts there.
+`python3 tools/genapps.py new` makes an app that is written this way.
+
+```
+fn hello_frame
+  fm_begin()
+  r = el_open(EK_COL, 255)
+  el_pad(r, 6, 4, 4)                                   ; room at the sides, above and below, and between, in steps (el_sp)
+  i = fm_tools()                                       ; a row of tools
+  i = fm_word_tool(1, 70, 34 << 16 | AT_HELLO_SAVE, 0) ; region 1, 70 wide, its picture and its word, not lit
+  fm_gap(1)
+  i = fm_tool(2, 40, 192 << 16)                        ; a picture alone
+  el(i, EC_RANK, 4)                                    ; leaves before others where it is narrow
+  el_close()
+  i = fm_part(1, 200, 600, 100)                        ; what the app draws itself: key 1, 200 wide at least, 600 if there is room
+  el(i, EC_GROW, 1)
+  el(i, EC_GROWY, 1)
+  el_close()
+endfn
+```
+
+In `draw`: `hello_frame()`, `fm_solve(A_HELLO, x, y + TITLEH, w, h - TITLEH)`, `fm_draw(A_HELLO, win)`, and then for each part `i = fm_at(1)` and
+`fm_x(i)`, `fm_y(i)`, `fm_w(i)`, `fm_h(i)`. **A width of 0 means that the part is not to be seen**: hidden by the person, or left out for want of
+room. Clicks come with the region's number as they always did. `fm_off(id, why)` after `fm_draw` dims a tool and says why, `fm_word` writes an app's string
+cut to a width, and `fm_beside` is the whole frame of an app that is a list at the left and what is chosen beside it.
+
+What the app gets for it: a tool shows its picture alone when its word has no room (and says the word when it is pointed at), nothing stands on
+anything else, and in Edit layout each tool and part is moved, resized and hidden. The keys of parts and tools are what an edit is kept under, so a
+number that was used for one thing is not given to another.
+
+The same source runs in the desktop and as a program of its own: `prog/lay.p` asks the desktop for the edits of its window (`d_lay`) and, while the layout
+is being edited, tells it where its parts are.
+
+Written this way: Notes, Files, Text Editor, Calculator, Calendar, Images, Sheets, Writer, Slides, PDF Reader, Photos, Contacts, Reminders,
+Dictionary, Font Book, Music, Video, Paint, Recorder, Sticky Notes, Clock, Zip, USB drive, Backup, and the pages of Settings (`apps/setpages.p`).
+
 ## What is not there yet
 
-On Lattice now: the top bar, the dock, window title bars, menus, the Getting Started window, the places of tips and of the volume list and the bar of Edit layout. In the shell everything else still places itself by hand.
-The dock is as wide as what is on it, and an app taken off it shows there again while it runs. The order from here: Settings; then the
-apps. Apps that run as programs of their own (`prog/PROGS`) need the list to travel over `prog/sdk.p` first. A screen that moves
-takes its off-scale distances with it: the audit before this work found 315 of 889 gaps beside the scale.
+In the shell: Start, the panels at the right edge, the Notification Centre, widgets and sign-in still place themselves by hand. Of the apps: the Browser, the
+Terminal, Task Manager, Theme Maker, the games and the three modes. All of them take the colours and shapes of the editor already. The dock is as
+wide as what is on it, and an app taken off it shows there again while it runs. A window is never narrower than 360 (`MINW`).

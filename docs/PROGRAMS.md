@@ -527,7 +527,8 @@ program handed over (`d_pic_put`), 18 a file's icon, 19 the user's portrait, 20 
 Numbers are given out in fours so that work going on side by side does not collide: 24 is what the mouse carries, 25 drawn art, 26 and 27 a part that privacy mode hides whole and its end (`docs/PRIVACY.md`), 28 to 31 belong to pictures (28 a piece of one of the program's own
 pictures, extra: slot, zoom percent << 8, word 4: the picture's pixel at the corner of the box, x << 32 | y; 29 an area that follows
 the held pointer, extra: region),
-32 to 35 to the browser, 36 to 39 to documents, 40 to 43 to music and video.
+32 to 35 to the browser, 36 to 39 to documents, 40 to 43 to music and video. 51 to 53 are for Edit layout: where a button stands, and what was
+laid out (`prog/lay.p`), sent only while the layout is being edited.
 Fonts: 1 body, 2 small, 3 row title, 4 fixed width, 5 heading, 6 button, 7 title, 8 word, 9 tiny, 10 fixed width large, 11 large
 heading, 12 and 13 subtitles.
 Colours: `0xRRGGBB`, or `0x1000000 + n` for one of the theme: 1 ink, 2 muted, 3 accent, 4 line, 5 card, 6 accent as text.
