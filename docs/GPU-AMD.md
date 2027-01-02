@@ -67,9 +67,13 @@ settings went through in under half a millisecond each. The first rectangle did 
 The registers at the first rectangle were then compared one by one with what Mesa sends for the same thing: only addresses, and the last digit of two rounded numbers, differ.
 
 **2 January 2027, the same laptop, third version: all 16 steps finished.** Wallpaper, windows, text and glass came out as on the stand-in (mean difference under 0.3 of 255), a whole
-picture in 3 to 6 ms. But what was drawn into two of the six picture buffers never arrived: the first blur's (`4fb0000`) and the copy for the screen (`83b0000`). Everything that
-reads them found the old content. Leaving those passes out on the stand-in gives the laptop's numbers to the third digit. The cause is **not known yet**; version four of
-`replay.py` tries about 25 variations (other addresses, other memory, without sorting into tiles, without RB+) and lists which memory pages the chip changed.
+picture in 3 to 6 ms. But some of what is drawn never arrived, and everything that reads it found the old content. Leaving those passes out on the stand-in gives the laptop's numbers
+to the third digit.
+
+**The same day, fourth version: all 43 steps finished, and the losses turned out to be random.** The same commands lose one pass in one run and another in the next, always a whole one, and
+nothing lands anywhere else in memory. A pass drawn alone always arrives. Other addresses, other memory, no sorting into tiles, no RB+ and no fast-clear addresses make no difference.
+So it looks like timing between passes, not a wrong setting, but the cause is **not known yet**. Version five of `replay.py` repeats the first four passes 100 times for each of about 25
+possible remedies, counts the losses, and reads the chip's own counters (corners, triangles, pixels) to see where a lost pass ends.
 
 ## Towards a real chip, in this order
 

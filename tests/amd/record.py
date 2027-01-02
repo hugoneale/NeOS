@@ -74,29 +74,56 @@ def change(w, regs):
 CUT = {0x311: lambda v: v & ~0x7ff | 0x40003}                                                          # no sorting into tiles
 PLAIN = {0x202: lambda v: v | 1, 0x1d5: lambda v: 0, 0x1d6: lambda v: 0, 0x1d7: lambda v: 0, 0x1d8: lambda v: 0}      # two pixels at a time, without the shortcuts of "RB+"
 def moved(w, old, new): return change(w, {r: lambda v: (BASE + new) >> 8 if v == (BASE + old) >> 8 else v for r in (0x318, 0x31f, 0x321)})
+def anew(w, which):
+    """before each thing drawn, everything set so far is set again; "clear": after clearing it all first, as if each were the first"""
+    R, C = recipe(); w = list(w); reg, r, last = {}, [], 0
+    for i, op, b in packets(w):
+        if op in (0x69, 0x76, 0x79, 0x7a):
+            for j, v in enumerate(b[2:]): reg[op, (b[1] & 0xffff) + j] = b[1] >> 28, v
+        if op == 0x2d:
+            r += w[last:i] + (R['PRE'] if which == 'clear' else [])
+            for (o, a), (x, v) in reg.items():
+                if which == 'clear' or o == which: r += [0xc0010000 | o << 8, a | x << 28, v]
+            last = i
+    return r + w[last:]
 def trials(p, out, mark, base):
-    """variations on two things whose pixels did not arrive on the laptop: the fourth (the first blur) and the last (the copy for the screen)"""
-    S = {n: (w, o, k) for n, w, o, k in base}; R, C = recipe(); r = []; last = len(out); full = S['the whole picture, %d things' % last][0]
-    import functools; e = functools.partial(steps, p, out, mark, True); upto, end, pad = e()
-    four, one = upto(4) + end(20), upto(4, 3) + end(21); copy = upto(last, last - 1) + end(22); d4, d9 = out[3], out[-1]
-    wait = lambda k, only=None: upto(k, only, None, end(90)) + end(23)
-    def add(name, w, d, k, like=None, **more): r.append((name, pad(w), d, k, dict(more, like=pad(like or w), look=1)))
-    for n in range(2): add('thing 4 again (%d)' % (n + 1), four, d4, 4)
-    add('thing 4 alone', one, d4, 4)
-    for x in (0x10000, 0x40000, 0x50000, -0x10000): add('thing 4 into %x' % (d4['picture'] + x), moved(four, d4['picture'], d4['picture'] + x), dict(d4, picture=d4['picture'] + x), 4)
-    add('thing 4 into the next buffer', moved(four, d4['picture'], out[4]['picture']), dict(d4, picture=out[4]['picture']), 4)
-    add('thing 4, a full wait right before it', wait(4), d4, 4)
-    for n, c in (('without sorting into tiles', CUT), ('without RB+', PLAIN), ('without the overwrite combiner', {0x109: lambda v: v | 3, 0x31e: lambda v: v | 1}), ('without addresses for compression', {0x31f: lambda v: 0, 0x321: lambda v: 0})): add('thing 4, ' + n, change(four, c), d4, 4, four)
-    add('the last copy alone', copy, d9, last); add('the last copy alone, into the third buffer', moved(copy, d9['picture'], out[2]['picture']), dict(d9, picture=out[2]['picture']), last)
-    add('the last copy alone, without sorting into tiles', change(copy, CUT), d9, last, copy); add('the last copy alone, without RB+', change(copy, PLAIN), d9, last, copy)
-    for n, m in (('cached memory', 'cached'), ('the chip\'s own memory', 'own')): add('thing 4, ' + n, four, d4, 4, memory=m); add('the last copy alone, ' + n, copy, d9, last, memory=m); add('the whole picture, ' + n, full, d9, last, memory=m)
-    for n, c in (('without sorting into tiles', CUT), ('without RB+', PLAIN), ('without both', {**CUT, **PLAIN})): add('the whole picture, ' + n, change(full, c), d9, last, full)
-    add('the whole picture again', full, d9, last); return r
+    """the first four things, which lose the third or the fourth at random on the laptop, with one change each. To be done many times over"""
+    R, C = recipe(); upto, end, pad = steps(p, out, mark, True); four = upto(4) + end(20); r = []
+    num = lambda w, f: [x for i, op, b in packets(w) for x in f(op, b)]                                                     # each packet through f
+    add = lambda n, w: r.append((n, pad(list(w))))
+    S = R['SETTLE']; before = lambda x: num(four, lambda op, b: x + b if op == 0x2d else b); drop = lambda q: num(four, lambda op, b: [] if q(op, b) else b)
+    add('as it is', four)
+    add('without the first', num(four, (lambda n=[0]: lambda op, b: (n.__setitem__(0, n[0] + 1), [] if n[0] == 1 else b)[1] if op == 0x2d else b)()))
+    add('without the second', num(four, (lambda n=[0]: lambda op, b: (n.__setitem__(0, n[0] + 1), [] if n[0] == 2 else b)[1] if op == 0x2d else b)()))
+    add('the second with one rectangle', num(four, lambda op, b: [b[0], 1] if op == 0x2f else b))
+    add('all state again', anew(four, 0x69)); add('all shader registers again', anew(four, 0x76)); add('cleared and all again', anew(four, 'clear'))
+    add('how to count again', num(four, lambda op, b: [0xc0017a00, 0x10000242, 6, 0xc0017a00, 0x40000258, 0x70007f] + b if op == 0x2d else b))
+    add('each drawn twice', num(four, lambda op, b: b + b if op == 0x2d else b))
+    add('a pause before each', before([0xc0ff1000] + [0] * 256 + [0xc0ff1000] + [0] * 256)); add('a long pause before each', before(([0xc0ff1000] + [0] * 256) * 12))
+    add('a wait for the corners before each', before([0xc0004600, 0x40f])); add('a wait for the pixels before each', before([0xc0004600, 0x410]))
+    add('without packing rectangles', num(four, lambda op, b: [b[0], b[1], b[2] & ~0x600000] if op == 0x7a and b[1] & 0xffff == 0x258 else b))
+    add('without late room', num(four, lambda op, b: [0 if b[1] + j - 2 == 0x47 and j > 1 else v for j, v in enumerate(b)] if op == 0x76 else b))
+    add('all units for corners', num(four, lambda op, b: [0x3fffff if b[1] + j - 2 == 0x46 and j > 1 else v for j, v in enumerate(b)] if op == 0x76 else b))
+    add('without tile batches', change(four, {0x311: lambda v: v & ~0x7ff | 0x40003})); add('without the filter for small things', change(four, {0x20c: lambda v: 0}))
+    add('without the batch marks', drop(lambda op, b: op == 0x46 and b[1] == 0xe)); add('without the count event', drop(lambda op, b: op == 0x46 and b[1] == 0x115)); add('without the colour event', drop(lambda op, b: op == 0x46 and b[1] == 0x2e))
+    add('without emptying the texture cache', drop(lambda op, b: op == 0x58 and b[1] == 0x400000)); add('emptying all caches', num(four, lambda op, b: [b[0], 0x28c40000] + b[2:] if op == 0x58 else b))
+    add('without waiting in between', drop(lambda op, b: op == 0x42 or op == 0x49 and b[5] != 20 or op == 0x3c and b[4] != 20))
+    add('with DISABLE_DUAL_QUAD', change(four, {0x202: lambda v: v | 1})); add('with pixel counting', change(four, {1: lambda v: 0x11000102}))
+    # the chip's own counters after each thing: corners, triangles, pixels
+    def look(wait):
+        r, n = [0xc0004600, 0x19], 0
+        for i, op, b in packets(four):
+            r += b
+            if op == 0x2d: n += 1; q = mark + COUNTERS + 128 * n; r += wait + [0xc0024600, 0x21e, q & 0xffffffff, q >> 32]
+        return r
+    add('with the counters', look([])); add('with the counters, waiting', look([0xc0004600, 0x2e, 0xc0004600, 0x410]))
+    return sorted(r, key=lambda x: (not x[0].startswith(('as it is', 'with the counters')), x[0].startswith(('without w', 'without the c', 'each', 'cleared'))))       # one that stops the chip ends the test: the useful first, the daring last
+COUNTERS = 0x900
 def ranges(b): return (np.flatnonzero(np.diff(np.concatenate([[0], b, [0]]))).reshape(-1, 2) * 4096).tolist()
 def main(vram, path, check=False):
     V, at, p, out, clear, G = frame(vram); w, h = out[-1]['width'], out[-1]['height']; end = max([x['picture'] + x['pitch'] * x['height'] for x in out] + [at + G['AMG_TEX']])
-    size = (max(end, int(np.flatnonzero(V[at:at + 0x10000000:4096])[-1]) * 4096 + at + 4096) + 0xffff) & ~0xffff; mk = BASE + at + G['AMG_MARK']; todo = [x + ({},) for x in steps(p, out, mk)]; todo += trials(p, out, mk, [x[:4] for x in todo]); orders = size
-    size += sum((len(s[1]) * 4 + 255 & ~255) for s in todo) + 0xffff & ~0xffff; mem = mmap.mmap(-1, size); m = np.frombuffer(mem, 'u1'); m[at:orders] = V[at:orders]
+    size = (max(end, int(np.flatnonzero(V[at:at + 0x10000000:4096])[-1]) * 4096 + at + 4096) + 0xffff) & ~0xffff; mk = BASE + at + G['AMG_MARK']; todo = [x + ({},) for x in steps(p, out, mk)]; many = trials(p, out, mk, None); orders = size
+    size += sum((len(s[1]) * 4 + 255 & ~255) for s in todo + many) + 0xffff & ~0xffff; mem = mmap.mmap(-1, size); m = np.frombuffer(mem, 'u1'); m[at:orders] = V[at:orders]
     fw, tmr = at + G['AMG_FW'], at + G['AMG_TEX']; m[fw:tmr] = 0; m[at:at + G['AMG_MARK'] + 4096] = 0                                           # neither firmware nor the security processor's part
     c = np.frombuffer(mem, '<u4', (G['AMG_VERT'] - G['AMG_CODE']) // 4, at + G['AMG_CODE']); n = int(np.flatnonzero(c)[-1]) + 1; c[n:] = 0xbf810000       # behind the shaders "end": one that runs on stops there
     for x in out:                                                                                                                           # what is drawn starts as grey noise: an old picture cannot pass for a new one
@@ -104,6 +131,10 @@ def main(vram, path, check=False):
     spec = importlib.util.spec_from_file_location('replay', HERE + '/replay.py'); rp = importlib.util.module_from_spec(spec); spec.loader.exec_module(rp)
     head = dict(base=BASE, size=size, progress=at + G['AMG_MARK'] + PROGRESS, done=at + G['AMG_MARK'] + DONE, steps=[], parts=[]); o = orders
     for n, x, d, k, more in todo: m[o:o + len(x) * 4] = np.array(x, '<u4').view('u1'); head['steps'].append(dict(name=n, commands=BASE + o, words=len(x), things=k, **(dict({q: d[q] for q in ('picture', 'width', 'height', 'pitch')}, fill=255 if n.startswith('one see') else 0xaa if more else -1) if d else {}), **{a: b for a, b in more.items() if a != 'like'})); o += len(x) * 4 + 255 & ~255
+    head['trials'] = []
+    for n, x in many: m[o:o + len(x) * 4] = np.array(x, '<u4').view('u1'); head['trials'].append(dict(name=n, commands=BASE + o, words=len(x))); o += len(x) * 4 + 255 & ~255
+    head['mark'] = at + G['AMG_MARK']; head['counters'] = at + G['AMG_MARK'] + COUNTERS; mid = lambda d, x, y: d['picture'] + d['pitch'] * y + x * 4
+    head['spots'] = [[mid(out[2], 960, 540), mid(out[2], 650, 330), mid(out[2], 1290, 760)], [mid(out[3], 87, 57), mid(out[3], 5, 5), mid(out[3], 170, 110)]]        # a pixel each in the middle and near two corners of the third and the fourth thing
     start = m.copy(); used = start.reshape(-1, 65536).any(1); edge = np.flatnonzero(np.diff(np.concatenate([[0], used, [0]]))).reshape(-1, 2) * 65536; head['parts'] = [(int(s), int(e - s)) for s, e in edge]; want, known = [], {}
     for s, t in zip(head['steps'], todo):
         do = dict(head, **s)
@@ -156,12 +187,12 @@ def pretend(rp, path, clear, hang=0, lazy=0, lossy=0):
         raise AssertionError('%x' % op)
     rp.fcntl = type('F', (), {'ioctl': staticmethod(ioctl)}); rp.__file__ = os.path.join(tempfile.mkdtemp(), 'x'); name = tempfile.mkstemp()[1]; real = os.open
     rp.os.open = lambda *a: os.dup(f.fileno()) if a[0] == name else real(*a)
-    try: rp.main([path], ask=lambda s: 'y', cards=[name])
+    try: rp.main([path], ask=lambda s: 'y', cards=[name], times=2)
     finally: os.open = real
     text = open(os.path.dirname(rp.__file__) + '/neos-report.txt').read()
-    if lossy: ok = 'the first 4 things\n' in text and 'memory changed' in text and text.count('NOT THE SAME') > 9 and 'thing 4 into %x\n   finished' % (lossy + 0x50000) in text
+    if lossy: ok = 'the first 4 things\n' in text and 'memory changed' in text and 'NOT THE SAME' in text and text.count('third lost   0, fourth lost   2') == text.count('fourth lost') > 20
     elif lazy: ok = text.count('NOT THE SAME') == text.count('mean difference') > 9 and 'pictures not the same' in text
     elif hang: ok = 'step %d of' % hang in text and 'DID NOT FINISH: ETIME' in text and 'step %d of' % (hang + 1) not in text and 'THE CHIP STOPPED' in text
-    else: ok = 'THE SAME PICTURE' in text
+    else: ok = 'THE SAME PICTURE' in text and text.count('third lost   0, fourth lost   0') > 20
     print('PASS' if ok else 'FAIL', 'replay.py on a pretended Linux ' + ('that restarts the chip at step %d says so and stops' % hang if hang else 'whose chip draws nothing says so at every step' if lazy else 'whose chip loses one buffer says where' if lossy else 'draws every step as recorded')); return not ok
 if __name__ == '__main__': sys.exit(main(sys.argv[1], sys.argv[2], sys.argv[3:] == ['check']))

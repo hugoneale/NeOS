@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One picture of the NeOS desktop, drawn in small steps by the real graphics chip of a laptop with a Ryzen 4000 or 5000 processor (Renoir, Lucienne),
-under Linux. Fourth version. In the first two the chip stopped; the third drew all there was, but what went into two of the picture buffers never
-arrived. This one draws the same picture and then tries those two in many ways.
+under Linux. Fifth version. In the first two the chip stopped; since the third it draws, but some things get lost at random. This one draws the picture
+once more and then repeats the first four things with one change after the other, and counts the losses.
 
 NeOS's own driver has only ever run on a stand-in. This takes the commands, tables, shaders and pictures the driver left in the stand-in's memory
 (the file record.py makes), hands them to the chip through Linux's amdgpu driver, the way every game does, and compares what comes out. It starts
@@ -60,6 +60,8 @@ class Chip:
         for o in range(0, self.size, 1 << 20): self.mem[o:o + (1 << 20)] = bytes(1 << 20) if o + (1 << 20) <= self.size else bytes(self.size - o)
         for o, d in self.body: self.mem[o:o + len(d)] = d
         if s.get('fill', -1) >= 0: self.mem[s['picture']:s['picture'] + s['pitch'] * s['height']] = bytes([s['fill']]) * (s['pitch'] * s['height'])
+        return self.run(s, limit)
+    def run(self, s, limit):
         ib = ctypes.create_string_buffer(struct.pack('<IIQIIII', 0, 0, s['commands'], s['words'] * 4, 0, 0, 0))
         use = ctypes.create_string_buffer(struct.pack('<II', self.h, 0)); bo = ctypes.create_string_buffer(struct.pack('<4IQ', 0, 0, 1, 8, ctypes.addressof(use)))
         chunks = [ctypes.create_string_buffer(struct.pack('<IIQ', k, n, ctypes.addressof(b))) for k, n, b in ((6, 6, bo), (1, 8, ib))]
@@ -111,7 +113,27 @@ def compare(a, b):
     for x, y in zip(a, b): n[abs(x - y)] += 1
     return sum(i * k for i, k in enumerate(n)) / len(a), max(i for i, k in enumerate(n) if k), sum(n[9:]) / len(a) * 100
 
-def main(args, ask=input, cards=None):
+class Hung(Exception): pass
+def many(say, chip, head, times):
+    """each variation over and over: how often did the third and the fourth thing arrive?"""
+    say('now %d variations, %d times each: how often the third and the fourth thing got lost' % (len(head['trials']), times)); mark = b'\x5a\xa5\x5a\xa5'
+    for o, d in chip.body: chip.mem[o:o + len(d)] = d
+    for t in head['trials']:
+        lost, part, seen, total = [0, 0], 0, [], 0; say('trial: ' + t['name'], False)
+        for k in range(times):
+            for g in head['spots']:
+                for o in g: chip.mem[o:o + 4] = mark
+            chip.mem[head['mark']:head['mark'] + 4096] = bytes(4096)                  # the chip's notes from the last time would end every wait at once
+            why, ms, state, hung = chip.run(t, 30); total += ms
+            if why: raise Hung('%s in %s, the %d. time. While it hung: %s' % (why, t['name'], k + 1, hung))
+            gone = [[chip.mem[o:o + 4] == mark for o in g] for g in head['spots']]; code = ''
+            for i, g in enumerate(gone): lost[i] += all(g); part += any(g) and not all(g); code += 'x' if all(g) else '?' if any(g) else '.'
+            if 'the counters' in t['name']: now = [struct.unpack('<11Q', chip.mem[head['counters'] + 128 * n:head['counters'] + 128 * n + 88]) for n in range(5)]; code += ' ' + ' | '.join(','.join('%d' % (b - a) for a, b in zip(*p)) for p in zip(now, now[1:]))
+            if code not in seen and len(seen) < 8: seen.append(code)
+        say('   %-40s third lost %3d, fourth lost %3d, in part %3d of %d, %.2f ms' % (t['name'], lost[0], lost[1], part, times, total / times))
+        if 'the counters' in t['name']:
+            for c in seen: say('      ' + c)
+def main(args, ask=input, cards=None, times=100):
     here = os.path.dirname(os.path.abspath(__file__)); lines, path = [], os.path.join(here, 'neos-report.txt')
     def say(s, show=True):
         """on the screen, and on the disk before anything else happens"""
@@ -128,7 +150,7 @@ def main(args, ask=input, cards=None):
     else: say('No Renoir or Lucienne graphics chip with the amdgpu driver here.'); return 1
     if not args or args[0] == '--info': print('Written: neos-report.txt'); return 0
     head, body, want = load(args[0]); n = len(head['steps']); same = drawn = 0; stopped = False
-    if ask('Draw NeOS pictures on this chip now, in %d steps? Save your work first. [y/N] ' % n).strip().lower() not in ('y', 'yes'): print('Nothing was drawn.'); return 0
+    if ask('Draw NeOS pictures on this chip now, in %d steps, and then many times over? Save your work first. [y/N] ' % n).strip().lower() not in ('y', 'yes'): print('Nothing was drawn.'); return 0
     try:
         chips = {'': Chip(fd, head, body)}; say('ready            ' + watch(fd), False)
         for i, s in enumerate(head['steps'], 1):
@@ -153,6 +175,8 @@ def main(args, ask=input, cards=None):
                     hexes = lambda r: ' '.join('%x-%x' % tuple(x) for x in r[:40]); t = chip.touched(s)
                     if not ok or t != s['pages']: say('   memory changed: %s' % hexes(t)); say('   should be:      %s' % hexes(s['pages']))
                 if not ok and not s.get('look') or i == n: png(os.path.join(here, 'neos-picture.png' if i == n else 'neos-picture-%d.png' % i), w, h, got)
+        if 'trials' in head and not stopped: many(say, chips[''], head, times)
+    except Hung as e: stopped = True; say('   DID NOT FINISH: %s' % e)
     except Exception as e: stopped = True; say('   the test itself failed: %s: %s' % (type(e).__name__, e))
     say('result           ' + ('THE CHIP STOPPED, see the last step' if stopped else 'THE SAME PICTURE' if same == drawn else 'finished, %d of %d pictures not the same' % (drawn - same, drawn)))
     if stopped:
