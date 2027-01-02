@@ -113,7 +113,7 @@ one does not open them by itself: each app has its tabs when it is opened.
 
 An app with tabs answers wish 10 through `apps/tabs.p`: `ap_keep` leaves out what has no place on the drive, `ap_file` says which numbers in
 it are files. An app without tabs has one function that names what it keeps, `<prefix>_kept(win)` in `pkg/` ([APPS.md](APPS.md)); the same lines write and
-read (`apps/keep.p`). Tests: `tests/test_session.py`, `tests/test_session_apps.py` (simulator), `tests/test_os_session.py` (the whole system, with the power cut).
+read (`apps/keep.p`). Tests: `tests/test_session.py`, `tests/test_session_apps.py` (simulator), `tests/test_session_web.py` (what the Browser hands over, and what never), `tests/test_os_session.py` (the whole system, with the power cut).
 
 ## Underneath
 
