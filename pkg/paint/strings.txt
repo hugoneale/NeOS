@@ -21,4 +21,4 @@ PNT_BAD|This file is not a picture Paint can read
 PNT_PICK|Pictures in your Pictures folder
 PNT_NONE|No pictures there yet
 PNT_BACK|Back to the canvas
-PNT_KEYS|Ctrl+Z undo  Ctrl+S save  + and - zoom  arrows move
+PNT_KEYS|Ctrl+Z undo  Ctrl+S save  + and - zoom

@@ -14,6 +14,7 @@ Windows are handled as Windows 11 handles them. `Win` is the Super or Windows ke
 | Rest on the maximise button | Snap layouts (six on screens 1600 wide or more, four below) |
 | Right-click anything | A menu of what can be done there, see below |
 | Right-click a title bar | Restore, move, size, minimise, maximise, always on top, on all desktops, close |
+| Super+B | Shows the bars that hide, and takes them away again (`docs/LATTICE.md`, "The two bars") |
 | Rest on an open app in the dock | Previews of its windows and of its snap group |
 | Drag a window past the side or the bottom of the screen | It hangs over the edge; let go, its title stays within reach |
 | Dock: the two sheets at its right end | Task View |

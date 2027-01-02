@@ -2163,9 +2163,26 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
     off = win * 32
     qn = as_get(win, F_QLEN)
     qs = slice qb off qn
-    sfield(qx, top, qw, qs, as_get(win, F_QFOC))
+    if fw < 420
+      ; no room for both: the search is a button, and takes the path's place while it is used
+      qx = vx - 48
+      qw = 40
+      if qn + as_get(win, F_QFOC) != 0
+        qx = fx
+        qw = vx - 8 - fx
+      end
+    end
+    if qw == 40
+      btn_box(qx, top, 40, 36, 0)
+      ic(19, qx + 11, top + 9, 18, ink)
+      ux_hint(qx, top, 40, 36, 512 + AT_FILES_SEARCH)
+    else
+      sfield(qx, top, qw, qs, as_get(win, F_QFOC))
+    end
     hit(30, qx, top, qw, 36)
-    files_path_bar(win, top, fx << 16 | imax(qx - 8 - fx, 40))
+    if qx - 8 - fx > 40
+      files_path_bar(win, top, fx << 16 | (qx - 8 - fx))
+    end
   end
   if mode >= 1
    if mode <= 3
@@ -2213,8 +2230,14 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
       r3 = 96
       r4 = 112
     end
-    bx = files_tool(3, mx, ry, 132, 1 << 16 | AT_FILES_NEWDIR)
-    bx = files_tool(4, bx, ry, 116, 5 << 16 | AT_FILES_NEWFILE)
+    r5 = 132
+    r6 = 116
+    if mw < 560
+      r5 = 40
+      r6 = 40
+    end
+    bx = files_tool(3, mx, ry, r5, 1 << 16 | AT_FILES_NEWDIR)
+    bx = files_tool(4, bx, ry, r6, 5 << 16 | AT_FILES_NEWFILE)
     bx = files_tool(18, bx, ry, r1, 78 << 16 | AT_FILES_CUTB)
     bx = files_tool(6, bx, ry, r2, 29 << 16 | AT_FILES_COPY)
     px = bx
@@ -2223,8 +2246,10 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
       ux_off(px, ry, r3, 36, T_W_NOPASTE)
     end
     bx = files_tool(5, bx, ry, r4, 28 << 16 | AT_FILES_RENAME)
-    bx = files_tool(8, bx, ry, 102, 31 << 16 | AT_FILES_DELETE)
-    bx = files_tool(19, bx, ry, 76, 91 << 16 | AT_FILES_ZIP)
+    r5 = imin(r5, 102)
+    r6 = imin(r6, 76)
+    bx = files_tool(8, bx, ry, r5, 31 << 16 | AT_FILES_DELETE)
+    bx = files_tool(19, bx, ry, r6, 91 << 16 | AT_FILES_ZIP)
   end
   ; list
   if wide == 0
@@ -2234,6 +2259,11 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   how = as_get(win, F_SORT)
   c2 = mx + mw - 236
   c3 = mx + mw - 126
+  if mw < 440
+    ; a narrow window: the name keeps its room, and what kind of file it is goes
+    c2 = mx + mw - 96
+    c3 = 0
+  end
   dk(F_SMALL, mx + 44, hy, AT_FILES_NAME, mut)
   if how < 2
     sort_mark(c2 - 32, hy + 4, 1 - how, mut)
@@ -2249,8 +2279,10 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
   if as_get(win, F_QLEN) > 0
     khead = AT_FILES_IN
   end
-  rrect(c3 - 12, hy - 1, 1, 24, pk(0, th_line(), 256))
-  dk(F_SMALL, c3, hy, khead, mut)
+  if c3 != 0
+    rrect(c3 - 12, hy - 1, 1, 24, pk(0, th_line(), 256))
+    dk(F_SMALL, c3, hy, khead, mut)
+  end
   sep(lx, hy + 28, lw)
   ly = hy + 29
   view = as_get(win, F_VIEW)
@@ -2331,9 +2363,9 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
         if found != 0
           ny = 3
         end
-        dtf(F_BODY, mx + 44, ry2 + ny, ns2, fit(mw - 300, nc))
+        dtf(F_BODY, mx + 44, ry2 + ny, ns2, fit(c2 - mx - 64, nc))
         if found != 0
-          seek_show(found - 1, mx + 44, ry2 + 24, mw - 300)
+          seek_show(found - 1, mx + 44, ry2 + 24, c2 - mx - 64)
         end
         kk = AT_FILES_KFOLDER
         if kd == VKIND_FILE
@@ -2350,14 +2382,19 @@ fn files_draw win:i64 x:i64 y:i64 w:i64 h:i64
           ss = slice sb 0 sn
           dt(F_SMALL, c2, ry2 + 12, ss, mut)
         end
-        if as_get(win, F_QLEN) > 0
+        if c3 == 0
+          kk = 0
+        end
+        if kk * as_get(win, F_QLEN) > 0
           ; a search result says which folder it is in
           fb2 = static FTMP
           fl = vfs_name(vget(ino, V_PARENT), fb2)
           fs2 = slice fb2 0 fl
           dtf(F_SMALL, c3, ry2 + 12, fs2, fit(126, mut))
         else
-          dk(F_SMALL, c3, ry2 + 12, kk, mut)
+          if kk != 0
+            dk(F_SMALL, c3, ry2 + 12, kk, mut)
+          end
         end
         hit(100 + i, lx, ry2, lw, 44)
       end

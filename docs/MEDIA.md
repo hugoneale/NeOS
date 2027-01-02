@@ -169,3 +169,73 @@ output goes to a file and whose microphone is fed from one, and checks that Reco
 plays its MP3 and Video shows an MPEG-1 and an MP4 film and plays all their sound. It needs ffmpeg and QEMU's SDL audio; an emulator without hardware
 help is about fifty times slower than a real machine, so there the film shows about a picture a second. Films cannot yet be brought
 into a booted system from outside: the test writes its files with small apps made for it.
+
+## NeoMedia
+
+![The first page of NeoMedia](img/neomedia-home.png)
+
+The shell of the mode Media ([MODES.md](MODES.md)): every film, show and song of this PC on the whole screen, for the keys, a
+mouse or a controller. It is the program `pkg/modemedia` (app 241). Nothing it does leaves the PC, and it never changes a file of yours.
+
+| Page | |
+|---|---|
+| Home | what you have begun and where you stopped, the new films, albums to go on with |
+| Films | all by title, or only those not watched, your own videos, and those kept for later |
+| Shows | each show once; its page has the seasons, and Play goes on with the episode that is next |
+| Music | albums, songs, artists, what you love, and recordings |
+| Settings | the folders to look in, whether written words are shown, a dark room or as the desktop is, where its notes are kept |
+| A film | its picture, length and size, Play from where you stopped or from the start, Keep for later, its chapters |
+| A film that plays | the picture alone; any key brings its controls, which go again after three seconds |
+| A song that plays | its cover, the next songs, shuffle, repeat, love; after a minute without a key only the cover, the names and the line stay |
+
+| | Keys | Controller |
+|---|---|---|
+| About | arrows | the cross or the left stick |
+| Choose | Enter | A |
+| Back | Esc | B |
+| More about it, or love a song | Space | X |
+| Another page; the next or the last one of what plays | Tab | the two shoulder buttons |
+| Search | begin to write | Y |
+| In a film: rest | Space | A |
+| In a film: ten seconds back or on | left, right | the same |
+| In a film: chapters, written words, a sleep timer | M | X |
+| In a film: written words on or off, louder and softer | S, + and - | |
+
+### How a folder becomes a library
+
+`media/medlib.p` looks through Videos and Music, or the folders chosen in Settings, a little in every turn of the program, so the screen
+never waits. It is looked at again each time the shell opens, and with "Look again".
+
+- **Films and shows** go by the names of their files (`media/medname.p`): `The Glass Harbour (2021).mp4` is a film,
+  `Harbour Lights/S01E02 Fog.mp4` an episode, `VID_20240612_181500.mp4` your own video. What only says how a file was made (1080p, x264) is
+  left out of the title.
+- **Songs** go by their tags (`media/medtag.p`: ID3, Vorbis comments, MP4), and by their names and folders when they have none.
+- **Pictures**: one beside a film with its name, `poster.jpg`, `cover.jpg` or `folder.jpg` in its folder, or the one inside a song. With none
+  the card is drawn with its title.
+- **Written words**: a `.srt` or `.vtt` file beside the film with its name (`media/subs.p`). **Chapters**: those of an MP4 file.
+
+### What it keeps
+
+Text in `Documents/Media`, to be read and changed with any editor:
+
+| | |
+|---|---|
+| `watched.txt` | a line for each thing: how far in seconds, its length, how often to the end, when last, loved 1 and kept for later 2, its path. A file that was moved is found again by its name and size |
+| `folders.txt` | the folders to look in, when they are not Videos and Music |
+| `settings.txt` | five numbers: light as the desktop, written words, how loud, shuffle, and repeat |
+
+### How it is made
+
+Its pages say what is on them and Lattice ([LATTICE.md](LATTICE.md)) finds the places, so the same page fits 1280 x 720 and 1920 x 1080
+(`e_view.p`); `f_paint.p` draws each kind of element, `g_hand.p` has the lists and every key. Covers come in one at a time and stay in the
+desktop's sheet of pictures while there is room (`d_cover.p`); forty are kept. A film's picture is at most 640 x 480 dots, shown larger.
+
+In another mode a song goes on, and a film waits where it was. When the shell is let go the song ends.
+
+Not built: playlists, a picture taken from a film that has none, sharper films on the whole screen, and anything from the
+internet (posters, descriptions, an account elsewhere).
+
+`python3 tests/test_neomedia.py` goes through all of it in the simulator with a library made for it (`tests/medialib.py`);
+`python3 tests/test_os_neomedia.py` brings that library into the booted system on a USB stick and plays from it. It has not been tried with a
+real controller or on a real PC. The parts have tests of their own: `test_media_names.py`, `test_media_tags.py`, `test_media_subs.py`,
+`test_media_library.py`.

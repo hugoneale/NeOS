@@ -2,6 +2,7 @@
 import math
 from lib import *
 from icons import P, W, spark_pts
+from hero import moon
 DK = '#4A4454'
 T = 0.0                                               # how far the picture's own movement has gone, 0 (still) to 1: animall.py sets it
 def M(c, **k): return mat(c, **k)
@@ -220,5 +221,5 @@ NEW = dict(usb_drive=(80, usbdrive), solitaire=(100, solitaire), spider=(101, sp
            minesweeper=(105, mines), mahjong=(106, mahjong), games=(107, gamepad), lantern=(108, lantern), program_check=(109, progcheck),
            dictionary=(110, dictionary), writer=(111, writer), sheets=(112, sheets), slides=(113, slides), pdf_reader=(114, pdf), fonts=(115, fonts),
            sticky_notes=(116, stickies), video=(117, video), photos=(118, photos), contacts=(119, contacts), reminders=(120, reminders),
-           recorder=(121, recorder), backup=(122, backup), paint=(123, paint), zip=(124, zipbox), sealed_box=(125, sealedbox))
+           recorder=(121, recorder), backup=(122, backup), paint=(123, paint), zip=(124, zipbox), sealed_box=(125, sealedbox), moon=(126, moon))
 CATS = {'more': {k: v[1] for k, v in NEW.items()}}

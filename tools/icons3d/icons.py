@@ -44,18 +44,9 @@ def spark_pts(r=1.0, pinch=.3, n=96):
     return pts
 
 def vega():
-    l, m, d = P['violet']
-    shape([spark_pts(.95)], .26, .09, mat(m, rough=.28, coat=.6), x=-.16, z=-.14)
-    shape([spark_pts(.42)], .16, .05, mat(l, rough=.28, coat=.6), x=.7, y=-.1, z=.7)
-    ball(.72, -.05, -.7, .09, mat(d))
-
+    import hero; hero.vega()
 def browser():
-    l, m, d = P['blue']
-    ball(0, 0, 0, .86, mat(m, rough=.3, coat=.6))
-    k = mat(d, rough=.35)
-    torus(0, 0, 0, .87, .035, k)
-    for z in (-.48, .48): torus(0, 0, z, math.sqrt(.87 ** 2 - z * z), .032, k)
-    for a in (0, 60, 120): torus(0, 0, 0, .87, .032, k, rot=(90, 0, a))
+    import hero; hero.browser()
 
 def calculator():
     l, m, d = P['teal']

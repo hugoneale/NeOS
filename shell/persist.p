@@ -1366,6 +1366,7 @@ endfn
 static SYW 32
 ; the counters as they were a second ago: 0 to 3 bytes, 4 processor clock, 5 ticks; then the cycles of each process's thread and of the two system threads
 static SYL 512
+const SYL_IDLE 60
 
 ; the host loop (boot/main.p) reports every round: how long it took and whether it had anything to do
 fn sys_round cyc:i64 busy:i64
@@ -1553,8 +1554,16 @@ fn sys_read !hw
     ret
   end
   st64 w 2 now
-  b = ld64 w 0
   t = ld64 w 1
+  ; work is the time in which the processor did not halt, whichever thread it was
+  th = call cpu_get 0 CF_IDLE
+  tc = static TCYC
+  b = ld64 tc th
+  b = call sys_moved SYL_IDLE b
+  b = sub t b
+  if lt b 0
+    b = 0
+  end
   st64 w 0 0
   st64 w 1 0
   if ne t 0

@@ -606,14 +606,14 @@ fn wri_tools1 x:i64 y:i64 w:i64
   tx += 84
   wri_tb(19, tx, y, 64, AT_WRI_FIND, 0)
   tx += 80
-  wri_tb(16, tx, y, 36, AT_WRI_MINUS, 0)
+  btnv(16, tx, y, 36, 58)
   n = uw_itoa(b, 0, wri_g(WRI_ZOOM))
   b[n] = 37
   n += 1
   s = slice b 0 n
   dsc(F_BTN, tx + 36, y + 8, s, fit(56, th_ink()))
   tx += 92
-  wri_tb(17, tx, y, 36, AT_WRI_PLUS, 0)
+  btnv(17, tx, y, 36, 83)
   tx += 52
   wri_tb(18, tx, y, 72, AT_WRI_A4 + wri_g(WRI_PAPER), 0)
 endfn
@@ -636,12 +636,12 @@ fn wri_tools2 x:i64 y:i64 w:i64
   hot_set(on)
   btns(20, tx, y, 150, s)
   tx += 156
-  wri_tb(21, tx, y, 32, AT_WRI_MINUS, 0)
+  btnv(21, tx, y, 32, 58)
   n = uw_itoa(b, 0, (a >> 4) & 255)
   s = slice b 0 n
   dsc(F_BTN, tx + 32, y + 8, s, fit(40, th_ink()))
   tx += 72
-  wri_tb(22, tx, y, 32, AT_WRI_PLUS, 0)
+  btnv(22, tx, y, 32, 83)
   tx += 44
   wri_tb(23, tx, y, 36, AT_WRI_BB, (a >> 12) & 1)
   tx += 40
@@ -685,9 +685,9 @@ fn wri_tools2 x:i64 y:i64 w:i64
   tx += 52
   wri_tb(36, tx, y, 52, AT_WRI_SP0 + ((pa >> 28) & 3), 0)
   tx += 60
-  wri_tb(37, tx, y, 84, AT_WRI_OUT, 0)
+  btni(37, tx, y, 84, 85 << 16 | AT_WRI_OUT)
   tx += 88
-  wri_tb(38, tx, y, 84, AT_WRI_IN, 0)
+  btni(38, tx, y, 84, 86 << 16 | AT_WRI_IN)
 endfn
 
 ; the lists that drop from the tools

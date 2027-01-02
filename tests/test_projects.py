@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The shell "AI and projects" (pkg/modeai, docs/MODES.md), checked in the simulator by what it leaves in the user's folders: words become
+"""The shell of the mode Project (pkg/modeai, docs/MODES.md), checked in the simulator by what it leaves in the user's folders: words become
 a project with its plan, tasks are lines of notes that a tick changes and nothing else, a folder from elsewhere becomes a project and comes
 off the list again with nothing in it touched, an answer of VEGA's is kept as a note, and every control of every page says what it does.
 Run: tests/test_projects.py (builds the simulator)."""

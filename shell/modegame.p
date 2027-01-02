@@ -206,9 +206,13 @@ fn mgh_end
   end
 endfn
 
-; what NeoGames may know: 0 how many controllers there are, 1 + a whether app a has a window (1 on the desktop, 2 held here)
+; what the shells may know: 0 how many controllers there are, 1 + a whether app a has a window (1 on the desktop, 2 held here),
+; 399 the mode in front
 fn mds_info k:i64 -> i64
   s = static MDSW
+  if k == 399
+    ret mds_cur()
+  end
   if k <= 0
     ret s.u64[21]
   end
@@ -525,6 +529,7 @@ endfn
 
 ; one key of a controller for what is in front: g is the game, or 0 for a shell or the list of modes
 fn mgh_pad_key g:i64 c:i64
+  mds_typed()
   if g != 0
     if mgh_open() == 0
       ; the games know a keyboard: H is a hint, U takes a move back (docs/GAMES.md)

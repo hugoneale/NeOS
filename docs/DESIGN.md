@@ -94,7 +94,7 @@ quiet and easy to read, with soft pastels that say what a thing is for.
                  +------------------------------------------------------------+
 ```
 
-- The top bar and the dock are single floating bars with rounded ends: frosted glass with ink text and icons. The right of the top bar reads, from the left: the one Hive button (a hexagon and its state), Quick settings (two sliders), network, sound, notifications, a hairline, the account, power, and at the end the day and the time. The clock's room does not change with the time; the day is left out below 1500 px. Its icons are 22 px line icons in the bar's ink; text in both bars sits on the bar's centre line.
+- The top bar and the dock are single bars. As they ship they float, with rounded ends; in Edit layout each can be attached to its edge, from side to side and square, and can hide: frosted glass with ink text and icons. The right of the top bar reads, from the left: the one Hive button (a hexagon and its state), Quick settings (two sliders), network, sound, notifications, a hairline, the account, power, and at the end the day and the time. The clock's room does not change with the time; the day is left out below 1500 px. Its icons are 22 px line icons in the bar's ink; text in both bars sits on the bar's centre line.
 - Windows, panels and the app drawer are light frosted glass with dark text.
 - The dock is as wide as what is in it: every app, the search line, five pinned apps, the open apps that are not pinned (in the order they were opened, after a hairline) and Task View. Panels at a side of the screen are not listed.
 - An open app has a short bar under its tile, in the bar's ink; the one in front stands on a light field and has a long bar in the accent (in the bar's ink where the bar is dark).
@@ -175,6 +175,8 @@ A panel is a tool docked to a side of the screen. The same view can be a window;
 
 ## 4. Spacing, shape and depth
 
+New screens do not place things by hand: they say what they hold and [Lattice](LATTICE.md) spaces them on the scale below.
+
 A 4 px base. Only these steps: **4, 8, 12, 16, 20, 24, 32, 48**. Icon to label 8; between buttons 8; inside a button 12 to 16;
 inside a card or panel 20; between groups 24.
 
@@ -230,13 +232,13 @@ tint. Ink on tint is 5.4:1 or better in light and 7.2:1 or better in dark.
 | purpose | means | tint | bar | ink | dark tint | dark ink |
 |---|---|---|---|---|---|---|
 | violet | agents, AI, chat | #E8E2F8 | #8E87EC | #5B3FB0 | #352C52 | #C9BBFF |
-| blue | network, web, other devices | #D9EAF8 | #5B9BDD | #1D5C9E | #1F3850 | #A9D2FA |
-| green | code, running, healthy | #DAF1E3 | #4FB286 | #1B6B47 | #1D3F30 | #9EE0BD |
-| amber | files, storage, documents | #FAE6CC | #E79E5B | #8A4B08 | #4A3218 | #FFCB94 |
-| rose | media, looks; also power, delete, failure | #F9DAD9 | #D9707A | #A3283A | #432A2C | #FFB3B8 |
+| blue | network, web, other devices | #D9EAF8 | #5EA5E0 | #1D5C9E | #1F3850 | #A9D2FA |
+| green | code, running, healthy | #DAF1E3 | #6DB788 | #1B6B47 | #1D3F30 | #9EE0BD |
+| amber | files, storage, documents | #FAE6CC | #E5995D | #8A4B08 | #4A3218 | #FFCB94 |
+| rose | media, looks; also power, delete, failure | #F9DAD9 | #DA6E77 | #A3283A | #432A2C | #FFB3B8 |
 | slate | the system itself | #D9DFE6 | #7A8796 | #43505F | #323A44 | #C3CEDA |
-| teal | sums and measures | #D3EDE7 | #5AA79A | #1F5F57 | #1D3D39 | #9FDCD1 |
-| yellow | writing | #FCEBC8 | #E0A94A | #7A5208 | #463613 | #F7D48B |
+| teal | sums and measures | #D3EDE7 | #60A496 | #1F5F57 | #1D3D39 | #9FDCD1 |
+| yellow | writing | #FCEBC8 | #E4AE47 | #7A5208 | #463613 | #F7D48B |
 
 - One purpose colour per card. A screen may hold several cards of different purposes, but a colour never decorates.
 - Colour is never the only sign: a word, a number or an icon says the same thing.

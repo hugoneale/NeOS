@@ -461,7 +461,7 @@ fn pho_draw win:i64 x:i64 y:i64 w:i64 h:i64
   top = y + TITLEH + 10
   ; the albums down the left side
   d = static PHO_D
-  dk(F_SMALL, x + 20, top + 6, AT_PHO_ALBUMS, mut)
+  dk(F_SMALL, x + 16, top + 6, AT_PHO_ALBUMS, mut)
   cur = as_get(win, PHO_CUR)
   nd = as_get(win, PHO_NDIR)
   nd1 = nd + 1
@@ -475,15 +475,15 @@ fn pho_draw win:i64 x:i64 y:i64 w:i64 h:i64
     if dir == cur
       sel = 1
     end
-    row_bg(x + 12, ry, 164, 32, sel)
+    row_bg(x + 16, ry, 160, 32, sel)
     if i == 0
-      dk(F_BODY, x + 24, ry + 5, AT_PHO_ALL, ink)
+      dk(F_BODY, x + 28, ry + 5, AT_PHO_ALL, ink)
     else
       nn = vfs_name(dir, b)
       ns = slice b 0 nn
-      fw = dtf(F_BODY, x + 24, ry + 5, ns, fit(140, ink))
+      fw = dtf(F_BODY, x + 28, ry + 5, ns, fit(136, ink))
     end
-    hit(20 + i, x + 12, ry, 164, 32)
+    hit(20 + i, x + 16, ry, 160, 32)
   end
   gx = x + 196
   gw = w - 196 - 16
@@ -532,7 +532,7 @@ fn pho_draw win:i64 x:i64 y:i64 w:i64 h:i64
       z = clamp(z, 5, 400)
       dw = iw * z / 100
       dh = ih * z / 100
-      pix_draw(as_get(win, PHO_SCR), gx + (gw - dw) / 2, sy + (sh - dh) / 2, (dw << 16) | dh, 0, z)
+      pix_draw(as_get(win, PHO_SCR), gx + (gw - dw) / 2, sy + (sh - dh) / 2, (dw << 16) | dh, 0, z | 131072)
     end
     nn = vfs_name(ino, b)
     ns = slice b 0 nn

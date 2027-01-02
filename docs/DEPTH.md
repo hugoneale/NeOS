@@ -61,6 +61,24 @@ the timer chip once). It keeps a running mean.
 A slow machine gets a calmer lamp, never a slower desktop. `sc_pin(level)` sets the level by hand and `sc_pin(0 - 1)` gives the
 choice back; Settings will get this as three choices (full, light, still).
 
+## When nothing needs drawing
+
+Until NeOS 0.16.0 the desktop drew the whole screen in every round of its loop, so one processor was at 100% for as long as NeOS was on.
+Now `rs_want` (`shell/scene.p`) says each round whether a picture is wanted, and a round without one ends in a rest: the processor
+halts until the next tick, a key, the pointer or a program that asks for something (`host_nap`, `boot/os.p`).
+
+| Last key or movement | A picture every | At most this share of the time |
+|---|---|---|
+| a key, a button or the wheel under 1.5 seconds ago, the pointer with a button held, or the pointer just come onto another control | 16 ms | all of it, on a slow machine |
+| the pointer moved under 3 seconds ago | 50 ms; the pointer itself is laid over the picture and is quicker | a half |
+| up to 20 seconds | 100 ms | a third |
+| up to 2 minutes | 200 ms | a quarter |
+| longer | 500 ms, and the soda stands still | a tenth |
+
+A program that draws is shown at once, so a film keeps its speed. A game that fills the screen has every picture. Where a graphics card
+draws, only the 16 ms hold. Each picture is still drawn whole; drawing only what changed is planned for 0.18.0.
+Test: `tests/test_os_rest.py`.
+
 ## How high things float
 
 | Level | What |

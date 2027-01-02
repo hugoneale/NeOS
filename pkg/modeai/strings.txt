@@ -1,4 +1,4 @@
-MDA_NAME|AI and projects
+MDA_NAME|Project
 MDA_ROOT|/home/neo/Projects
 MDA_ROOTN|Projects
 MDA_LIST|/home/neo/Projects/Folders.txt

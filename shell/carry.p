@@ -201,6 +201,6 @@ fn cy_draw
   y = imin(gget(G_MY) + 16, gget(G_H) - 44)
   edged(x, y, w + 52, 38, 10)
   files_pic(ino, x + 9, y + 8, 22)
-  dtf(F_SMALL, x + 39, y + 9, s, fit(w, th_ink()))
+  dtf(F_SMALL, x + 39, y + 10, s, fit(w, th_ink()))
 endfn
 static CYN 96
