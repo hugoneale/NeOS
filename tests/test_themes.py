@@ -151,6 +151,15 @@ def buttons():
     check('eleven looks of the buttons, each another', not same, same)
     small = [(i, b) for i, (b, _) in enumerate(got) if b[2] < 26 or b[3] < 26]
     check('each leaves at least 26 points to press', not small, small)
+    # the cross stands in the middle of its button: turned over, left for right and top for bottom, it covers the same points
+    # (beads have no sign, words are measured by tests/test_centre.py, and the hanging panes of glass are 5 points shorter below)
+    off = []
+    for i, (b, im) in enumerate(got):
+        if i in (4, 9): continue
+        x, y = b[0] + b[2] // 2, b[1] + b[3] // 2 - 5 * (i == 6); c = im[y - 6:y + 6, x - 6:x + 6]
+        m = np.abs(c - np.median(c, (0, 1))).max(2); m = m > m.max() * .7                  # the sign without its soft edge
+        if m.sum() < 12 or (m != m[:, ::-1]).any() or (m != m[::-1]).any(): off.append((i, int(m.sum())))
+    check('the cross stands in the middle of Close in every look', not off, off)
     # pressed in the middle of Close, whatever it looks like, the window goes
     def shut(i):
         s = Sc().app('term').t(4); say(s, 'look winbtn %d' % i)

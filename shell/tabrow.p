@@ -691,7 +691,7 @@ fn tbr_words w:i64 s:i64 x:i64 y:i64 bg:i64
       ic(11, ix + room + 4, cy - 7, 14, ink)
     end
   end
-  tbr_name(w, s, ix, cy - 11, room, ink | bg << 24)
+  tbr_name(w, s, ix, cy - 9, room, ink | bg << 24)
   if close == 0
     ret
   end
@@ -888,7 +888,7 @@ fn tbr_chip w:i64 g:i64 x:i64 y:i64
     t = static TSG
     a = ((w * TSG_N + g - 1) * 16 + 4) * 8
     s = slice t a n
-    r = dtf(F_SMALL, cx + 9, y + 7, s, fit(imax(cw_ - 12, 1), pu_ink(col)))
+    r = dtf(F_SMALL, cx + 9, y + 9, s, fit(imax(cw_ - 12, 1), pu_ink(col)))
   else
     rrect(cx + cw_ / 2 - 4, y + 14, 8, 8, pk(4, pu_ink(col), 256))
   end

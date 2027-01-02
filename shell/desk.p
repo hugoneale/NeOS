@@ -1497,7 +1497,7 @@ fn dock_search x:i64 y:i64 w:i64
         end
       end
     end
-    dk(F_BODY, x + 50 - 3 * (1 - open), y + 9, k, th_muted())
+    dk(F_BODY, x + 50 - 3 * (1 - open), y + 11, k, th_muted())
   end
   if open != 0
     cur_area(x, y, w, 42, CU_TEXT)

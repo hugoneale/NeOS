@@ -195,8 +195,8 @@ fn card_x key:i64 x:i64 y:i64
   end
   rrect(x, y, 24, 24, pk(12, c, 256))
   for i 0 9
-    rrect(x + 8 + i, y + 8 + i, 2, 2, pk(0, 0xffffff, 256))
-    rrect(x + 8 + i, y + 16 - i, 2, 2, pk(0, 0xffffff, 256))
+    rrect(x + 7 + i, y + 7 + i, 2, 2, pk(0, 0xffffff, 256))
+    rrect(x + 7 + i, y + 15 - i, 2, 2, pk(0, 0xffffff, 256))
   end
   ux_hit(UX_X + key - UX_SA, x - 2, y - 2, 28, 28)
 endfn

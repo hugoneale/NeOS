@@ -96,12 +96,28 @@ fn wl_ground -> i64
 endfn
 
 ; ---------------------------------------------------------------- the three signs: r = half their size, t = how thick
+; 2 r wide and high, even as the discs and boxes it stands in are: an odd one is half a point beside the middle
 fn wb_x cx:i64 cy:i64 r:i64 t:i64 c:i64
-  n = 2 * r
+  if t == 1
+    ; a fine line, with half of the colour on both sides of it
+    n = 2 * r
+    for i 0 n
+      d = i - r
+      rrect(cx + d - 1, cy + d, 3, 1, pk(0, c, 110))
+      rrect(cx - d - 2, cy + d, 3, 1, pk(0, c, 110))
+    end
+    for i 0 n
+      d = i - r
+      rrect(cx + d, cy + d, 1, 1, pk(0, c, 256))
+      rrect(cx - d - 1, cy + d, 1, 1, pk(0, c, 256))
+    end
+    ret
+  end
+  n = 2 * r - 1
   for i 0 n
     d = i - r
     rrect(cx + d, cy + d, 2, t, pk(0, c, 256))
-    rrect(cx + d, cy - d - 1, 2, t, pk(0, c, 256))
+    rrect(cx + d, cy - d - 2, 2, t, pk(0, c, 256))
   end
 endfn
 fn wb_box cx:i64 cy:i64 r:i64 t:i64 c:i64
@@ -117,7 +133,7 @@ endfn
 ; an arrow down (up = 0) or up
 fn wb_vee cx:i64 cy:i64 up:i64 c:i64
   for i 0 5
-    y = cy - 2 + i
+    y = cy - 3 + i
     if up != 0
       y = cy + 1 - i
     end
@@ -135,7 +151,7 @@ fn wb_sign k:i64 cx:i64 cy:i64 r:i64 tc:i64
     wb_box(cx, cy, r, t, c)
   end
   if k == WB_MIN
-    rrect(cx - r, cy, 2 * r, t, pk(0, c, 256))
+    rrect(cx - r, cy - t / 2, 2 * r, t, pk(0, c, 256))
   end
 endfn
 
@@ -220,7 +236,7 @@ fn wb_draw sk:i64 cx:i64 cy:i64 bg:i64
     end
   end
   rrect(cx - 12, cy - 12, 24, 24, pk(12, c, 256))
-  wb_x(cx, cy, 4, 2, 0xffffff)
+  wb_x(cx, cy, 5, 2, 0xffffff)
 endfn
 ; red, amber and green; all three the same grey behind
 fn wb_light k:i64 on:i64 bg:i64 -> i64

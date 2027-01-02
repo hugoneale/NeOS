@@ -1087,7 +1087,7 @@ fn bb_list x:i64 w:i64
       s = slice t o a1_
       ic(95, x + 20, y + 12, 18, th_muted())
       bb_dtf(F_SMALL, x + 52, y + 11, s, fit(w - 230, th_ink()))
-      dkr(F_SMALL, x + w - 20, y + 11, AT_BR_TOTAB, th_acc_text())
+      dkr(F_SMALL, x + w - 20, y + 12, AT_BR_TOTAB, th_acc_text())
     end
     if kind == BK_LINE
       sf = r.u64[i * 4 + 2]

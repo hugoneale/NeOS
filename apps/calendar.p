@@ -575,7 +575,7 @@ fn cal_draw win:i64 x:i64 y:i64 w:i64 h:i64
     end
     n = uw_itoa(g1, 0, v % 100)
     ns = slice g1 0 n
-    dsc(F_BODY, cx + 7, cy + 9, ns, fit(28, dcol))
+    dsc(F_BODY, cx + 7, cy + 11, ns, fit(28, dcol))
     ; what is planned, one line, and how much more
     k = cal_nexti(0, d)
     cnt = 0

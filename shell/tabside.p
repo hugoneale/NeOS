@@ -593,7 +593,7 @@ fn vt_tab w:i64 s:i64 x:i64 y:i64 up:i64
       end
     end
   end
-  tbr_name(w, s, x + 38, cy - 11, room, ink | bg << 24)
+  tbr_name(w, s, x + 38, cy - 9, room, ink | bg << 24)
   if close != 0
     if hot == HT_X + s
       rrect(e, cy - 11, 22, 22, pk(7, ink, 34))
@@ -661,7 +661,7 @@ fn vt_group w:i64 g:i64 x:i64 y:i64
         n += 1
       end
       s = slice t at n
-      r = dtf(F_SMALL, x + 29 - tbuf_w(F_SMALL, s) / 2, y + 3, s, fit(28, pu_ink(col)))
+      r = dtf(F_SMALL, x + 29 - tbuf_w(F_SMALL, s) / 2, y + 5, s, fit(28, pu_ink(col)))
     else
       rrect(x + 25, y + 10, 8, 8, pk(4, pu_ink(col), 256))
     end
@@ -675,7 +675,7 @@ fn vt_group w:i64 g:i64 x:i64 y:i64
     s = slice t at n
     v = imin(tbuf_w(F_SMALL, s) + 18, 150)
     rrect(x + 21, y + 7, v, 23, pk(7, pu_tint(col), 256))
-    r = dtf(F_SMALL, x + 30, y + 7, s, fit(v - 14, pu_ink(col)))
+    r = dtf(F_SMALL, x + 30, y + 9, s, fit(v - 14, pu_ink(col)))
   else
     rrect(x + 21, y + 7, v, 23, pk(7, pu_tint(col), 256))
     rrect(x + 29, y + 14, 8, 8, pk(4, pu_ink(col), 256))
@@ -689,7 +689,7 @@ fn vt_group w:i64 g:i64 x:i64 y:i64
   b[128 + c] = 48 + k % 10
   c += 1
   s = slice b 128 c
-  r = dtf(F_SMALL, x + 21 + v + 8, y + 7, s, fit(30, th_muted()))
+  r = dtf(F_SMALL, x + 21 + v + 8, y + 9, s, fit(30, th_muted()))
   i = 147
   if tgr(w, g, 2) != 0
     i = 129
@@ -724,7 +724,7 @@ fn vt_head w:i64 x:i64 y:i64
       if k != 0
         q = static TVF
         q = slice q 0 k
-        cx += dtf(F_SMALL, cx, y + TITLEH + 9, q, fit(fw - 48, th_ink()))
+        cx += dtf(F_SMALL, cx, y + TITLEH + 11, q, fit(fw - 48, th_ink()))
       end
       if (mo_real() / 500) & 1 == 0
         rrect(cx + 1, y + TITLEH + 11, 2, 18, pk(1, th_acc(), 256))
@@ -937,7 +937,7 @@ fn vt_list w:i64
   if k != 0
     q = static TVF
     q = slice q 0 k
-    cx += dtf(F_SMALL, cx, y + 19, q, fit(VT_LW - 80, th_ink()))
+    cx += dtf(F_SMALL, cx, y + 21, q, fit(VT_LW - 80, th_ink()))
   else
     r = t_small(cx + 4, y + 19, T_TAB_FIND, th_muted())
   end
