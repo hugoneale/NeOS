@@ -1401,3 +1401,56 @@ fn sld_may_close win:i64 -> i64
   sld_s(SLD_PLAY, 0)
   ret 0
 endfn
+
+; what is there again when it is opened the next time (apps/keep.p): the deck as its file is now, or, when it was not saved, every slide; and
+; the slide that was worked on. What can be undone is not
+fn sld_kept win:i64
+  if sld_g(SLD_READY) != 1
+    kp_none()
+    ret
+  end
+  if kp_ver(1) == 0
+    ret
+  end
+  e = static SLD_D
+  nm = static SLD_NM
+  d = kp_in(sld_g(SLD_DIRTY), 0, 1)
+  ino = kp_file(sld_g(SLD_INO))
+  cur = kp_in(sld_g(SLD_CUR), 0, SLD_MAXN - 1)
+  if d == 0
+    if kp_back() == 0
+      if ino == 0
+        kp_none()
+      end
+      ret
+    end
+    if ino == 0
+      ret
+    end
+    sld_load(ino)
+  else
+    if kp_back() != 0
+      sld_fresh()
+    end
+    th = kp_in(sld_g(SLD_THEME), 0, 5)
+    s = slice nm 0 90
+    nn = kp_bytes(s, sld_g(SLD_NAMEN))
+    n = kp_in(sld_g(SLD_N), 1, SLD_MAXN)
+    kp_sparse(e, n * 256)
+    if kp_back() == 0
+      ret
+    end
+    if kp_isbad() != 0
+      sld_fresh()
+      ret
+    end
+    sld_s(SLD_N, n)
+    sld_s(SLD_THEME, th)
+    sld_s(SLD_NAMEN, nn)
+    sld_s(SLD_INO, ino)
+    sld_s(SLD_DIRTY, 1)
+  end
+  sld_s(SLD_CUR, clamp(cur, 0, sld_g(SLD_N) - 1))
+  sld_s(SLD_CAR, 0)
+  sld_mirror(win)
+endfn

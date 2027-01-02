@@ -1791,3 +1791,13 @@ fn calc_right win:i64 hit:i64
   ctx_put(AT_CX_CLEAR, 81, CT_KEY << 32 | 27, 0)
   ctx_show(win)
 endfn
+
+; what is there again when it is opened the next time (apps/keep.p): the number, the sum it stands in, the history
+fn calc_kept win:i64
+  if kp_ver(1) == 0
+    ret
+  end
+  h = static CHIST
+  kp_cells(win, 0, 27)
+  kp_sparse(h, 96)
+endfn

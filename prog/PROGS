@@ -15,15 +15,15 @@
 # pc is P-Type's own compiler: its source comes from the P-Type repository (tools/genpc.py, shell/pcrun.p).
 # sources  after apps/sdk.p; then come prog/sdk.p and prog/rt.p, and prog/<name>.p last. Its window title is in prog/<name>.txt
 # The system panels (apps/panels.p) are programs too, one each; prog/panel.p is what they share.
-calc   A_CALC  -      -  0   apps/calc.p
+calc   A_CALC  -      -  0   apps/keep.p apps/calc.p prog/tabs.p
 mixer  A_MIX   st,sy  -  30  apps/settings.p apps/mixer.p
 disk      A_DISK  fr,op  /                    60  apps/files.p apps/disk.p
-calendar  A_CAL   fr,fw  /home/neo/Documents  0   apps/files.p apps/calendar.p
-notes     A_NOTE  fr,fw  /home                15  apps/settings.p apps/editor.p apps/files.p apps/notes.p
+calendar  A_CAL   fr,fw  /home/neo/Documents  0   apps/files.p apps/keep.p apps/calendar.p prog/tabs.p
+notes     A_NOTE  fr,fw  /home                15  apps/settings.p apps/editor.p apps/files.p apps/keep.p apps/notes.p prog/tabs.p
 editor    A_EDIT  fr,fw        /   10  apps/files.p apps/editor.p apps/tabbig.p apps/tabs.p prog/tabs.p
 files     A_FILES fr,fw,op     /   10  apps/files.p pkg/zip/a_unpack.p apps/seek.p apps/tabsmall.p apps/tabs.p prog/tabs.p apps/organise.p apps/sorting.p
 taskmgr   A_TASK  fr,sy,ag,br  /   6   apps/settings.p apps/taskmgr.p
-viewer    A_IMG   fr,fw,px     /   15  apps/files.p apps/pic.p apps/viewer.p apps/pngz.p
+viewer    A_IMG   fr,fw,px     /   15  apps/files.p apps/pic.p apps/viewer.p apps/keep.p apps/pngz.p prog/tabs.p
 studio    A_STUDIO -   -       0  build/studiodata.p apps/studio.p
 settings  A_SET   st,op,ac,br  -   15  build/setmap.p apps/settings.p apps/setpages.p apps/tabsmall.p apps/tabs.p prog/tabs.p
 terminal  A_TERM  fr,fw,sy,op,ag,nx,tm  /  9  apps/files.p apps/calc.p apps/tabmid.p apps/tabs.p prog/tabs.p apps/termlook.p apps/terminal.p apps/termwin.p

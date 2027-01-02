@@ -447,3 +447,15 @@ fn fnt_open win:i64 ino:i64
     fnt_add(win, ino)
   end
 endfn
+
+; what is there again when it is opened the next time (apps/keep.p): the font, how it is shown and the words typed
+fn fnt_kept win:i64
+  if kp_ver(1) == 0
+    ret
+  end
+  kp_cell(win, FNT_SEL, 0, imax(tt_families() - 1, 0))
+  kp_cell(win, FNT_VIEW, 0, 1)
+  kp_cell(win, FNT_SIZE, 0, 5)
+  b = static FNT_S
+  as_set(win, FNT_SLEN, kp_bytes(b, as_get(win, FNT_SLEN)))
+endfn

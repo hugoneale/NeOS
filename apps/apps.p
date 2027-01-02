@@ -577,7 +577,9 @@ fn app_open_file a:i64 ino:i64
   if id == 0
     ; opening an app to show a file is one step of the user's work, the file's (apps/traces.p)
     tr_hush(1)
+    sev_set(12, 1)
     id = wm_open(a)
+    sev_set(12, 0)
     tr_hush(0)
   else
     wm_restore(id)
@@ -778,6 +780,10 @@ fn apps_tab win:i64 op:i64 s:i64 t:i64
     term_tab(win, op, s, t)
     ret
   end
+  if se_keeps(a) != 0
+    kp_ev(win, op, s, t)
+    ret
+  end
   ; an app that is not here: there is nothing in its tabs
   if op == 5
     ts_took(win, t)
@@ -796,6 +802,29 @@ fn apps_tab win:i64 op:i64 s:i64 t:i64
   end
   if op == 10
     ts_given(win, t, 0)
+  end
+endfn
+; an app without tabs names what it keeps (apps/keep.p)
+fn kp_app win:i64
+  a = wget(win, W_APP)
+  if a == A_CALC
+    calc_kept(win)
+    ret
+  end
+  if a == A_NOTE
+    nt_kept(win)
+    ret
+  end
+  if a == A_CAL
+    cal_kept(win)
+    ret
+  end
+  if a == A_IMG
+    view_kept(win)
+    ret
+  end
+  if pkg_kept(win, a) == 0
+    kp_none()
   end
 endfn
 ; what of it is kept, and where files are named in it (apps/tabs.p)

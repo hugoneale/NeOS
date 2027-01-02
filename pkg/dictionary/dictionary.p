@@ -665,3 +665,19 @@ fn dct_draw win:i64 x:i64 y:i64 w:i64 h:i64
   sep(px, y + h - 46, pw)
   dk(F_TINY, px, y + h - 34, AT_DCT_CREDIT, mut)
 endfn
+
+; what is there again when it is opened the next time (apps/keep.p): what was looked up, and a word that is being added
+fn dct_kept win:i64
+  if kp_ver(1) == 0
+    ret
+  end
+  kp_cells(win, 0, 10)
+  b = static DCT_Q
+  at = win * 40
+  s = slice b at 40
+  n = kp_bytes(s, 40)
+  b = static DCT_E
+  at = win * 160
+  s = slice b at 160
+  n = kp_bytes(s, 160)
+endfn

@@ -92,7 +92,7 @@ static TXW 320       ; since when each has been on its way
 const TC_N 32
 const TC_W 56
 static TSC 14336
-const TC_MAX 700000   ; the largest tab that is kept after it closed
+const TC_MAX 960000   ; the largest tab that is kept after it closed
 ; tx 6: what becomes of it, 0 it goes to another window
 const TXK_CLOSE 1     ; it is kept for Ctrl+Shift+T; above bit 8 the number of what was closed in one go
 const TXK_KEEP 2      ; it is kept in case the window or the machine goes (shell/session.p)

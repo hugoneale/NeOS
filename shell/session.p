@@ -702,6 +702,12 @@ fn se_pick a:i64 -> i64
   if wm_find(a) != 0
     ret 0
   end
+  ; it opens to show a file, and has one place for it: what it had before waits
+  if sev(12) != 0
+    if se_keeps(a) != 0
+      ret 0
+    end
+  end
   ret se_closed(a) + 1
 endfn
 ; its place k (0 x, 1 y, 2 width, 3 height) from record r, on the screen there is now; else is what the window would have without it
@@ -966,7 +972,19 @@ endfn
 
 ; 1 when app a has no tabs but hands over what it shows, the same way, as if that stood in slot 0 (apps/keep.p)
 fn se_keeps a:i64 -> i64
-  ret 0
+  if a == A_CALC
+    ret 1
+  end
+  if a == A_NOTE
+    ret 1
+  end
+  if a == A_CAL
+    ret 1
+  end
+  if a == A_IMG
+    ret 1
+  end
+  ret pkg_keeps(a)
 endfn
 ; the records as they are after a start: what was open is to come back (shell/sesskeep.p)
 fn se_start

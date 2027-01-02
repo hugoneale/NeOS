@@ -1043,3 +1043,174 @@ fn pnt_draw win:i64 x:i64 y:i64 w:i64 h:i64
     kw = dtf(F_SMALL, tx, py + 16, ks, fit(x + w - 16 - tx, col))
   end
 endfn
+
+; a row of the canvas as it is kept: the runs of one colour, or, where that would be longer, 8 pixels in 3 numbers
+fn pnt_row row:i64 w:i64
+  im = static VIMG
+  n = 0
+  if kp_back() == 0
+    last = 0 - 1
+    for x 0 w
+      c = im.u32[row + x]
+      if c != last
+        n += 1
+        last = c
+      end
+    end
+    if n > (w + 7) / 8 * 3
+      n = 0
+    end
+  end
+  n = kp_in(n, 0, w)
+  if n != 0
+    x = 0
+    for k 0 n
+      e = x
+      v = 0
+      if kp_back() == 0
+        c = im.u32[row + x]
+        while e < w
+          if im.u32[row + e] != c
+            break
+          end
+          e += 1
+        end
+        v = c | (e - x) << 32
+      end
+      v = kp_word(v)
+      if kp_back() != 0
+        e = imin(x + (v >> 32 & 0xffff), w)
+        for i x e
+          im.u32[row + i] = v & 0xffffff
+        end
+      end
+      x = e
+    end
+    ret
+  end
+  x = 0
+  while x < w
+    a = 0
+    b = 0
+    c = 0
+    if kp_back() == 0
+      for i 0 8
+        p = 0
+        if x + i < w
+          p = im.u32[row + x + i] & 0xffffff
+        end
+        if i < 3
+          a = a | p << (i * 24)
+        end
+        if i == 2
+          b = p >> 16
+        end
+        if i > 2
+          if i < 6
+            b = b | p << (i * 24 - 64)
+          end
+        end
+        if i == 5
+          c = p >> 8
+        end
+        if i > 5
+          c = c | p << (i * 24 - 128)
+        end
+      end
+    end
+    a = kp_word(a)
+    b = kp_word(b)
+    c = kp_word(c)
+    if kp_back() != 0
+      for i 0 8
+        if x + i < w
+          if i < 2
+            p = a >> (i * 24)
+          end
+          if i == 2
+            p = (a >> 48) & 0xffff | b << 16
+          end
+          if i > 2
+            if i < 5
+              p = b >> (i * 24 - 64)
+            end
+          end
+          if i == 5
+            p = (b >> 56) & 255 | c << 8
+          end
+          if i > 5
+            p = c >> (i * 24 - 128)
+          end
+          im.u32[row + x + i] = p & 0xffffff
+        end
+      end
+    end
+    x += 8
+  end
+endfn
+; what is there again when it is opened the next time (apps/keep.p): the picture as its file is now, or, when it was not saved, every pixel;
+; the tool, the colour and the place. The step that can be undone is not
+fn pnt_kept win:i64
+  if kp_ver(1) == 0
+    ret
+  end
+  s = as_get(win, PNT_SLOT)
+  d = as_get(win, PNT_DIRTY)
+  if s == 0
+    d = 0
+  end
+  if kp_less() != 0
+    d = 0
+  end
+  d = kp_in(d, 0, 1)
+  ino = kp_file(as_get(win, PNT_INO))
+  tool = kp_in(as_get(win, PNT_TOOL), 0, 20)
+  col = kp_in(as_get(win, PNT_COL), 0, 0xffffff)
+  size = kp_in(as_get(win, PNT_SIZE), 0, 3)
+  fill = kp_in(as_get(win, PNT_FILL), 0, 1)
+  z = kp_in(as_get(win, PNT_ZOOM), 25, 800)
+  ox = kp_in(as_get(win, PNT_OX), 0, PNT_CW)
+  oy = kp_in(as_get(win, PNT_OY), 0, PNT_CH)
+  if d != 0
+    w = kp_in(pnt_w(win), 1, PNT_CW)
+    h = kp_in(pnt_h(win), 1, PNT_CH)
+    if kp_back() != 0
+      if s != 0
+        pix_free(s)
+      end
+      s = pix_new(win, w, h)
+      as_set(win, PNT_SLOT, s)
+      if s == 0
+        as_set(win, PNT_MSG, 3)
+        ret
+      end
+    end
+    base = pix_at(s)
+    for y 0 h
+      pnt_row(base + y * PIX_W, w)
+    end
+  end
+  if kp_back() == 0
+    ret
+  end
+  if kp_isbad() != 0
+    pnt_blank(win)
+    ret
+  end
+  if d != 0
+    as_set(win, PNT_INO, ino)
+    as_set(win, PNT_DIRTY, 1)
+    pnt_rows(win, 0, pnt_h(win))
+  else
+    if ino != 0
+      pnt_open(win, ino)
+    end
+  end
+  as_set(win, PNT_TOOL, tool)
+  as_set(win, PNT_COL, col)
+  as_set(win, PNT_SIZE, size)
+  as_set(win, PNT_FILL, fill)
+  as_set(win, PNT_ZOOM, z)
+  as_set(win, PNT_OX, ox)
+  as_set(win, PNT_OY, oy)
+endfn
