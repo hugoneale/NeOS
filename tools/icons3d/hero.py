@@ -64,12 +64,15 @@ SEA = [(0, '#6FA6EE'), (1, '#A6DBFF')]
 PEACH = [(0, '#F58FB0'), (1, '#FFD3A0')]
 S = lambda a: math.sin(2 * math.pi * a)
 # h: how far the picture has answered the pointer, 0 to 1. a: where the loop of the window in front is, 0 to 1, when on
+VEGA_SIZE = .76
 def vega(h=0, a=0, on=False):
     """a plump violet star that turns rose at the top, and a small peach one beside it"""
     k = 1 + .05 * h + (.035 * S(a) if on else 0)
-    group([star(1.18, .36, fade(VIO), waist=.54, tip=7)], rot=(-10, 0, -13 - 8 * h), loc=(-.14, 0, -.12), scale=k)
+    big = group([star(1.18, .36, fade(VIO), waist=.54, tip=7)], rot=(-10, 0, -13 - 8 * h), loc=(-.14, 0, -.12), scale=k)
     t = 1 + .22 * h + (.2 * S(a + .25) if on else 0)
-    group([star(.44, .2, fade(PEACH, lo=(-.3, -.3), hi=(.3, .3)))], rot=(-10, 28 * h + (16 * S(a) if on else 0), -13), loc=(.78 - .03 * h, -.2, .74 - .03 * h), scale=t)
+    small = group([star(.44, .2, fade(PEACH, lo=(-.3, -.3), hi=(.3, .3)))], rot=(-10, 28 * h + (16 * S(a) if on else 0), -13), loc=(.78 - .03 * h, -.2, .74 - .03 * h), scale=t)
+    # the whole picture at three quarters: a star's points reach far, so at full size it stands over its neighbours in the dock
+    group([big, small], scale=VEGA_SIZE, loc=(-.02, 0, -.03))
 def browser(h=0, a=0, on=False):
     """the globe with soft land, and an amber bead going round it on a ring"""
     spin = 26 * h + (12 * S(a) if on else 0)
