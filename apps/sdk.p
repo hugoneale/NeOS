@@ -66,7 +66,8 @@ const S_WALLPIC 40  ; the picture file shown as the desktop's background, 0 for 
 const S_WALLNAME 41 ; what that file's path adds up to: file numbers are handed out anew at every start (wall_find). 43 is free for pictures
 const S_NOTILES 42  ; 1: no tiles on the desktop (shell/tiles.p)
 const S_SOON 44     ; Settings also shows what waits for something (apps/setpages.p)
-const S_KEPT 45     ; cells 0..44 are kept on the drive
+const S_PERSIST 45  ; what comes back after something was closed: 0 always, 1 only after a restart, 2 never (shell/session.p)
+const S_KEPT 46     ; cells 0..45 are kept on the drive
 const S_INIT 63
 const APP_CARD 8
 ; widget context (cells in AX): the window being drawn, a one-shot "hot" look and a one-shot key kind

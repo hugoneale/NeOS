@@ -18,3 +18,15 @@ endfn
 fn app_right win:i64 hit:i64
   calc_right(win, hit)
 endfn
+
+fn app_leave win:i64
+  kp_bye(win)
+endfn
+
+; what is there again the next time (apps/keep.p)
+fn app_tab win:i64 op:i64 s:i64 t:i64
+  kp_ev(win, op, s, t)
+endfn
+fn kp_app win:i64
+  calc_kept(win)
+endfn

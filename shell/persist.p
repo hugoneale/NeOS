@@ -1252,6 +1252,7 @@ fn pst_boot !hw
   call uw_install
   call lkf_load
   call clips_load
+  call sek_boot
   call shr_start
 endfn
 
@@ -1313,6 +1314,7 @@ endfn
 fn lkf_tick !hw
   call dv_tick
   call clips_save
+  call sek_tick
   call shr_tick
   s = static DVS
   c = ld64 s 7
@@ -2284,6 +2286,7 @@ fn pst_final !hw
   end
   call pst_settings_save
   call pst_state_save
+  call sek_final
   call dkf_final
   dirty = ld64 q 1
   if ne dirty 0

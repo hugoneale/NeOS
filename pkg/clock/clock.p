@@ -1369,3 +1369,29 @@ fn clk_draw win:i64 x:i64 y:i64 w:i64 h:i64
     clk_watch(win, px, cy, pw, ch)
   end
 endfn
+
+; what is there again when it is opened the next time (apps/keep.p): the page, the stopwatch, stopped where it was, and its laps. Alarms and a
+; timer that runs are in the Clock's own file
+fn clk_kept win:i64
+  if kp_ver(1) == 0
+    ret
+  end
+  t = kp_in(as_get(win, CLK_TAB), 0, 3)
+  a = as_get(win, CLK_ACC)
+  if as_get(win, CLK_RUN) != 0
+    a += gget(G_TICK) - as_get(win, CLK_T0)
+  end
+  a = kp_in(a, 0, 1 << 40)
+  kp_cell(win, CLK_NLAP, 0, 1000000)
+  kp_cells(win, CLK_LAP, CLK_LAPS)
+  if kp_back() != 0
+    as_set(win, CLK_ACC, a)
+  end
+  v = kp_in(as_get(win, CLK_TSET), 1, 360000)
+  if kp_back() != 0
+    if as_get(win, CLK_TST) == 0
+      as_set(win, CLK_TSET, v)
+      as_set(win, CLK_TAB, t)
+    end
+  end
+endfn

@@ -184,6 +184,8 @@ fn fl_power i:i64
     k = FL_RESTART
   end
   fl_begin(k)
+  ; what is in the windows is kept while the film plays (shell/session.p)
+  se_flush()
   c.u64[6] = i
 endfn
 

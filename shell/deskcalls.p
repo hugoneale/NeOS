@@ -296,6 +296,9 @@ fn ud_env pid:i64 b:buf -> i64
       end
     end
     f = ua_get(w, UA_FILE)
+    if se_busy(w) != 0
+      f = 0
+    end
     if f != 0
       ua_set(w, UA_FILE, 0)
       if f - 1 < VMAXINO

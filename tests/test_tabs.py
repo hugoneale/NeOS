@@ -143,7 +143,7 @@ def side(s): return s.right(X[0], Y).click(X[0] + 80, Y + 341).rest()
 def rows(sn, i=0): return [(t[3], t[4]) for t in sn[i][6]]
 case('at the side they stand below each other, and on top again', side(files(A, B, D)).look().right(300, R[1]).click(380, R[1] + 341).rest().look(), has('rows', lambda sn: rows(sn) == [(88, 38), (126, 38), (164, 38)] and front(sn[0]) == D), has('a row', lambda sn: sn[0][6][0][3] == 10 and sn[0][6][0][4] == 232))
 case('the app beside them hears the pointer where it draws', side(files(A, B)).click(255 + 264, PLACE[D]).t(4).look(), is_([A, D]))
-case('a click shows a tab, its cross closes it, the foot brings it back', side(files(A, B, D)).click(260, R[0]).t(4).look().click(391, R[1]).t(6).look().click(260, 780).t(8).look(), is_([A, B, D], fr=[A]), is_([A, D], fr=[A]), is_([A, D, B], fr=[B]))
+case('a click shows a tab, its cross closes it, the foot brings it back', side(files(A, B, D)).click(260, R[0]).t(4).look().click(391, R[1]).t(6).look().click(260, 780).t(8).look(), is_([A, B, D], fr=[A]), is_([A, D], fr=[A]), is_([A, B, D], fr=[B]))
 case('one is moved down the column', side(files(A, B, D)).pull((260, R[0]), (270, R[2] + 6)).look(), is_([B, D, A], fr=[A]))
 case('out of the column it is a window with its tabs at the side, and back into the column', side(files(A, B, D)).pull((260, R[1]), (500, 300), (1100, 500)).t(6).look().pull((1100, 500), (700, 400), (300, R[0] - 8)).t(8).look(), has('two windows, both at the side', lambda sn: sorted(map(tuple, all_(sn))) == [(A, D), (B,)] and all(w[6][0][3] == 88 for w in sn)), has('one again', lambda sn: len(sn) == 1 and sorted(names(sn[0])) == sorted([A, B, D]) and names(sn[0])[0] == B))
 case('Escape brings it back into its place in the column', side(files(A, B, D)).pull((260, R[1]), (500, 300), (1100, 500), up=False).key(27).rest().look(), is_([A, B, D]))
@@ -176,7 +176,7 @@ for name in ('files', 'editor', 'settings', 'browser', 'term'):
 case('Settings has one choice for every app', hit(hit(cmd(files(A).app('term').t(16).app('settings').t(16), 'o ' + PAGE).t(10), 121).rest().look(), 120).rest().look(),
      has('all at the side', lambda sn: [w[6][0][3] for w in sn] == [88] * 3), has('all on top', lambda sn: [w[6][0][3] for w in sn] == [10] * 3))
 
-if __name__ == '__main__':
+def main(what):
     only = [a for a in sys.argv[1:] if a[0] != '-']
     todo = [c for c in CASES if not only or any(o in c[0] for o in only)]; fails = 0
     def go(c):
@@ -191,4 +191,5 @@ if __name__ == '__main__':
                 except Exception as e: ok = False
                 if not ok: bad += '\n     look %d: wanted %s\n     got %s' % (i + 1, w.says, [(w2[:6], w2[6], w2[7]) for w2 in sn])
         fails += bool(bad); print(('FAIL ' if bad else 'PASS ') + name + bad, flush=True)
-    print('tabs: all passed' if not fails else 'tabs: %d failed' % fails); sys.exit(1 if fails else 0)
+    print(what + ': all passed' if not fails else what + ': %d failed' % fails); sys.exit(1 if fails else 0)
+if __name__ == '__main__': main('tabs')

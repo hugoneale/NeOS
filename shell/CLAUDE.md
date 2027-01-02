@@ -9,6 +9,7 @@ in seconds without a virtual machine. `docs/DESIGN.md` is the rule book for how 
 | Windows: move, resize, focus, session state | `wm.p input.p` (`docs/WINDOWS.md`) | `tests/test_windows.py`, `tests/test_shell.sh` |
 | Snapping, Alt+Tab, Task View, virtual desktops | `snap.p switch.p` | `tests/test_windows.py` |
 | Tabs in the title bar | `tabs.p tabrow.p tabhand.p`, at the side `tabside.p`, the app's end `apps/tabs.p` (`docs/TABS.md`) | `tests/test_tabs.py`, whole system `tests/test_tabs_os.py` |
+| What comes back after closing and after a restart | `session.p`, its files on the drive `sesskeep.p`, the apps' end `apps/tabs.p` and `apps/keep.p` (`docs/TABS.md`) | `tests/test_session.py`, `tests/test_session_apps.py`, whole system `tests/test_os_session.py` |
 | The menu of the right button, for the shell and every app | `ctx.p`, `ctx_*` in `apps/sdk.p` (`docs/WINDOWS.md`) | `tests/test_menus.py` |
 | "Change this": a wish in words for the part pointed at | `change.p`, `apps/bywords.p` (`docs/LOOK.md`) | `tests/test_change.py` |
 | Lattice: layout, its motion, Edit layout, contrast on glass. **A new screen is laid out with it** | `lattice.p`, `latmove.p`, `latedit.p`, `latui.p`, `ground.p` (`docs/LATTICE.md`) | `tests/test_lattice.py`, `tests/test_edit_layout.py`, `tests/test_ground.py` |

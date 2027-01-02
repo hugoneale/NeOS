@@ -34,7 +34,7 @@ UPK when asked
 BKMAP when asked
 # a program on its way to its own memory (kernel/proc.p)
 UIMG
-# tabs on their way to another window and those closed last (shell/tabs.p), and what the apps keep of tabs that do not show (apps/tabbig.p)
+# tabs on their way to another window (shell/tabs.p), what windows and tabs held, to bring them back (shell/session.p), and what the apps keep of tabs that do not show (apps/tabbig.p)
 TXB
-TSQ
+SEP
 TKS

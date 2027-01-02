@@ -397,3 +397,31 @@ fn vid_key win:i64 c:i64 mods:i64
     vid_vol(win, 0 - 5)
   end
 endfn
+
+; what is there again when it is opened the next time (apps/keep.p): the folder and the film chosen. It does not play by itself
+fn vid_kept win:i64
+  if kp_ver(1) == 0
+    ret
+  end
+  l = static VID_LIST
+  d = kp_file(as_get(win, VID_DIR))
+  ino = 0
+  if as_get(win, VID_N) > 0
+    ino = l.u64[as_get(win, VID_SEL)]
+  end
+  ino = kp_file(ino)
+  if kp_back() == 0
+    ret
+  end
+  if d == 0
+    ret
+  end
+  as_set(win, VID_DIR, d)
+  vid_scan(win)
+  n = as_get(win, VID_N)
+  for i 0 n
+    if l.u64[i] == ino
+      as_set(win, VID_SEL, i)
+    end
+  end
+endfn

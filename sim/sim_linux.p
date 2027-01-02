@@ -297,6 +297,24 @@ fn emit_tabs !os
     m = call wget w W_MIN
     if ne m 0
       on = 0
+    else
+      if eq on 0
+        u = call wget w W_USED
+        if ne u 0
+          ; one without tabs: w, and where it is
+          st8 o 0 119
+          st8 o 1 32
+          at = call emit_tnum o 2 w
+          for k W_X W_MODE
+            v = call wget w k
+            at = call emit_tnum o at v
+          end
+          st8 o at 10
+          at = add at 1
+          s = slice o 0 at
+          r = syscall 1 2 s
+        end
+      end
     end
     if ne on 0
       st8 o 0 87
@@ -901,6 +919,10 @@ fn main -> i64 !os
     if eq op 105
       ; i window slot: that tab plays sound and has a picture of its own (shell/tabside.p)
       call sim_site a bb
+    end
+    ; z n: the machine goes off and starts again, and the person is in (shell/session.p). n 0: shut down, 1: the power was cut
+    if eq op 122
+      call se_cut a
     end
     if eq op 116
       ; t: the tabs of every window

@@ -1070,3 +1070,45 @@ fn nt_right win:i64 hit:i64
   ctx_hit(AT_CX_DELNOTE, 31, 3, ctx_if(as_get(win, N_INO), T_W_NONOTE))
   ctx_show(win)
 endfn
+
+; what is there again when it is opened the next time (apps/keep.p): the note, its folder and where the caret was. The words are in its file
+fn nt_kept win:i64
+  if kp_ver(1) == 0
+    ret
+  end
+  f = static NTF
+  d = static NTD
+  nt_use(win)
+  dir = kp_file(d.u64[0])
+  ino = kp_file(as_get(win, N_INO))
+  cur = kp_word(as_get(win, N_CUR))
+  top = kp_word(as_get(win, N_TOP))
+  ltop = kp_word(as_get(win, N_LTOP))
+  if kp_back() == 0
+    ret
+  end
+  if kp_isbad() != 0
+    ret
+  end
+  n = nt_folders()
+  k = 0
+  for i 0 n
+    if f.u64[i] == dir
+      k = i + 1
+    end
+  end
+  as_set(win, N_FOLD, k)
+  nt_use(win)
+  if ino != 0
+    if vget(ino, V_PARENT) == d.u64[0]
+      nt_load(win, ino)
+      as_set(win, N_CUR, clamp(cur, 0, as_get(win, N_LEN)))
+      as_set(win, N_TOP, clamp(top, 0, 4000))
+      as_set(win, N_LTOP, clamp(ltop, 0, 200))
+      ret
+    end
+  end
+  if k != 0
+    nt_open_first(win)
+  end
+endfn

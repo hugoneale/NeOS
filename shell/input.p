@@ -1868,6 +1868,7 @@ fn shell_tick
   call wm_clients
   call wm_reap
   call ts_tick
+  call se_tick
   call tab_tick
   call vega_tick
   call vega_reflex_tick

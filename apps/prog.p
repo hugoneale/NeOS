@@ -166,9 +166,12 @@ fn ua_again win:i64
   ua_set(win, UA_EH, 0)
   ua_set(win, UA_ET, 0)
   ; what was in its tabs went with it: it begins with one
+  se_again(win)
   ts_closed(win)
   ts_open(win, wget(win, W_APP))
   ua_set(win, UA_ST, US_WANT)
+  ; or with what the desktop has kept of them (shell/session.p)
+  se_again2(win)
 endfn
 
 fn ua_key win:i64 c:i64 mods:i64 -> i64

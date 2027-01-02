@@ -1504,3 +1504,67 @@ fn sps_may_close win:i64 -> i64
   sps_s(SPS_MODE, 3)
   ret 0
 endfn
+
+; what is there again when it is opened the next time (apps/keep.p): the table as its file is now, or, when it was not saved, every cell with
+; its looks; and the chosen cell. What can be undone is not
+fn sps_kept win:i64
+  if sps_g(SPS_READY) != 1
+    kp_none()
+    ret
+  end
+  if kp_ver(1) == 0
+    ret
+  end
+  c = static SPS_C
+  h = static SPS_H
+  nm = static SPS_NM
+  d = kp_in(sps_g(SPS_DIRTY), 0, 1)
+  ino = kp_file(sps_g(SPS_INO))
+  cur = kp_in(sps_g(SPS_CUR), 0, SPS_N - 1)
+  top = kp_in(sps_g(SPS_TOP), 0, SPS_ROWS - 1)
+  left = kp_in(sps_g(SPS_LEFT), 0, SPS_COLS - 1)
+  if d == 0
+    if kp_back() == 0
+      if ino == 0
+        kp_none()
+      end
+      ret
+    end
+    if ino == 0
+      ret
+    end
+    sps_load(ino)
+  else
+    if kp_back() != 0
+      sps_empty()
+    end
+    s = slice nm 0 90
+    nn = kp_bytes(s, sps_g(SPS_NAMEN))
+    s = slice h 0 SPS_HMAX
+    n = kp_bytes(s, sps_g(SPS_HTOP))
+    kp_sparse(c, 41600)
+    if kp_back() == 0
+      ret
+    end
+    bad = kp_isbad()
+    for i 0 SPS_N
+      if (c.u64[i * 4] & 0xffffffff) + (c.u64[i * 4] >> 32) > n
+        bad = 1
+      end
+    end
+    if bad != 0
+      sps_empty()
+      ret
+    end
+    sps_s(SPS_HTOP, n)
+    sps_s(SPS_NAMEN, nn)
+    sps_s(SPS_INO, ino)
+    sps_s(SPS_DIRTY, 1)
+  end
+  sps_s(SPS_CUR, cur)
+  sps_s(SPS_ANC, cur)
+  sps_s(SPS_TOP, top)
+  sps_s(SPS_LEFT, left)
+  sps_s(SPS_STALE, 1)
+  sps_mirror(win)
+endfn

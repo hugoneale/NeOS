@@ -4,14 +4,20 @@
 ; An app brings:   ap_pack(win, o) -> bytes, -1 when o is too small; tk_short(n) says how many of them another window needs
 ;                  ap_unpack(win, s)     ap_fresh(win): an empty tab     ap_dirty(win): 1 while the tab that shows is not saved
 ;                  ap_tell(win, o) -> bytes: its name, 0, its path or address; tk_look(meta) says the rest
+;                  ap_keep(win, b) -> bytes: what of a packed tab is kept for after a restart (0: nothing); it takes out what is secret
+;                  ap_file(win, b, k) -> the word of b that has the number of its kth file or folder, -1 when there are no more: numbers
+;                  are handed out anew at every start, so those are kept as paths. tk_drove() is 1 while ap_unpack gets such a tab
 ;                  ap_ask(win) -> 1 when the tab that shows may close, 0 when the app asks first (then it calls tabs_close)
 ; and tabs_tell after it has drawn.
 ; The store (TKS) is in apps/tabbig.p, with room for 32 of the biggest texts the Editor takes, or in apps/tabsmall.p.
-; per window and slot: where, bytes (0: nothing kept), bytes another window needs. The first eight bytes say whether it is saved
+; per window and slot: where, bytes (0: nothing kept), bytes another window needs. The first eight bytes: TKF_
+const TKF_DIRTY 1    ; it is not saved
+const TKF_PATHS 256  ; files stand in it as paths, in a list behind it (tk_drive); never so in the store
+const TKF_DROVE 512  ; it stood so until just now
 static TKR 16384
 ; per window 4 words: 0 the slot that shows, -1 none; 1 what the desktop was told of it; 2 the window has been set up
 static TKC 512
-; 0 used of TKS, 1 the short length, 2 the look, 3 the window whose text the desktop's one Editor holds
+; 0 used of TKS, 1 the short length, 2 the look, 3 the window whose text the desktop's one Editor holds, 4 1: see tk_drove
 static TKV 64
 static TKB 2048
 static TKN 1024
@@ -152,10 +158,13 @@ fn tabs_in win:i64 s:i64
     ret
   end
   b = static TKS
+  v = static TKV
   a = tk_rec(win, s, 0) + 8
   n -= 8
   t = slice b a n
+  v.u64[4] = b.u64[a / 8 - 1] & TKF_DROVE
   ap_unpack(win, t)
+  v.u64[4] = 0
   tk_free(win, s)
 endfn
 fn tabs_show win:i64 s:i64 -> i64
@@ -223,7 +232,7 @@ fn tabs_unsaved win:i64 -> i64
   for s 0 32
     if tk_rec(win, s, 1) != 0
       if s != tk_cur(win)
-        if b.u64[tk_rec(win, s, 0) / 8] != 0
+        if b.u64[tk_rec(win, s, 0) / 8] & TKF_DIRTY != 0
           ret s
         end
       end
@@ -251,11 +260,14 @@ fn tk_giveall win:i64 s:i64 t:i64 -> i64
     tk_given(win, t, 0)
     ret 1
   end
+  ret tk_send(win, t, tk_rec(win, s, 0), n)
+endfn
+; n bytes of the store from a on, as transfer t
+fn tk_send win:i64 t:i64 a:i64 n:i64 -> i64
   if tk_room(win, t, n) == 0
     ret 0
   end
   b = static TKS
-  a = tk_rec(win, s, 0)
   i = 0
   while i < n
     m = imin(n - i, 3968)
@@ -269,7 +281,131 @@ fn tk_giveall win:i64 s:i64 t:i64 -> i64
   tk_given(win, t, n)
   ret 1
 endfn
-; what the desktop wants (shell/tabs.p): 1 show, 2 close, 3 new, 4 hand over, 5 take, 6 hand over a copy
+; ---------------------------------------------------------------- a tab that is to be read after a restart
+fn tk_drove -> i64
+  v = static TKV
+  if v.u64[4] != 0
+    ret 1
+  end
+  ret 0
+endfn
+; the same for what is kept of a tab, as transfer t. Behind it: how many files, then for each its word, the bytes of its path and the
+; path; the last word says where that list begins. 0 when the desktop did not take it
+fn tk_drive win:i64 s:i64 t:i64 -> i64
+  n = tk_rec(win, s, 2)
+  if tk_rec(win, s, 1) == 0
+    n = 0
+  end
+  if n == 0
+    tk_given(win, t, 0)
+    ret 1
+  end
+  ; it is made behind everything in the store
+  v = static TKV
+  if TKS_MAX - v.u64[0] < n + 12288
+    tk_pack()
+  end
+  if TKS_MAX - v.u64[0] < n + 12288
+    ret 0
+  end
+  b = static TKS
+  f = tk_rec(win, s, 0)
+  a = v.u64[0]
+  w = (n + 7) / 8
+  for i 0 w
+    b.u64[a / 8 + i] = b.u64[f / 8 + i]
+  end
+  ba = a + 8
+  bn = n - 8
+  o = slice b ba bn
+  m = ap_keep(win, o)
+  if m <= 0
+    tk_given(win, t, 0)
+    ret 1
+  end
+  e = a + 8 + (m + 7) / 8 * 8
+  list = e - a
+  c = 0
+  e += 8
+  p = static TKN
+  k = 0
+  while k < 32
+    i = ap_file(win, o, k)
+    if i < 0
+      break
+    end
+    k += 1
+    ino = o.u64[i]
+    if ino > 1
+      o.u64[i] = 0
+      q = vfs_path(ino, p)
+      if q > 0
+        if q < 1000
+          if e + q + 40 <= TKS_MAX
+            b.u64[e / 8] = i
+            b.u64[e / 8 + 1] = q
+            b.u64[e / 8 + 2 + q / 8] = 0
+            for j 0 q
+              b[e + 16 + j] = p[j]
+            end
+            e += 16 + (q + 7) / 8 * 8
+            c += 1
+          end
+        end
+      end
+    end
+  end
+  b.u64[(a + list) / 8] = c
+  b.u64[e / 8] = list
+  e += 8
+  b.u64[a / 8] = (b.u64[a / 8] & TKF_DIRTY) | TKF_PATHS
+  ret tk_send(win, t, a, e - a)
+endfn
+; and what came back that way, n bytes at a: the files have their numbers of today again. Returns its bytes without the list
+fn tk_undrive a:i64 n:i64 -> i64
+  b = static TKS
+  if b.u64[a / 8] & TKF_PATHS == 0
+    ret n
+  end
+  b.u64[a / 8] = (b.u64[a / 8] & TKF_DIRTY) | TKF_DROVE
+  n = n / 8 * 8
+  if n < 24
+    ret 8
+  end
+  list = b.u64[(a + n) / 8 - 1]
+  if list u> n - 16
+    ret 8
+  end
+  c = b.u64[(a + list) / 8]
+  e = list + 8
+  for k 0 c
+    if e + 24 > n
+      break
+    end
+    i = b.u64[(a + e) / 8]
+    q = b.u64[(a + e) / 8 + 1]
+    if q u> n - e - 24
+      break
+    end
+    pa = a + e + 16
+    p = slice b pa q
+    if i u< list / 8 - 1
+      b.u64[a / 8 + 1 + i] = afs_resolve(1, p)
+    end
+    e += 16 + (q + 7) / 8 * 8
+  end
+  ret list
+endfn
+; this program ends: what is new in its tabs goes to the desktop first
+fn tabs_bye win:i64
+  for s 0 32
+    t = tk_ask(win, s)
+    if t >= 0
+      tabs_ev(win, 10, s, t)
+    end
+  end
+endfn
+; what the desktop wants (shell/tabs.p): 1 show, 2 close, 3 new, 4 hand over, 5 take, 6 hand over a copy, 10 a copy to read after a restart
 fn tabs_ev win:i64 op:i64 s:i64 t:i64
   if s u>= 32
     ret
@@ -292,7 +428,7 @@ fn tabs_ev win:i64 op:i64 s:i64 t:i64
     b = static TKS
     if s != cur
       if tk_rec(win, s, 1) != 0
-        if b.u64[tk_rec(win, s, 0) / 8] != 0
+        if b.u64[tk_rec(win, s, 0) / 8] & TKF_DIRTY != 0
           ; it is not saved: the question is asked with the text in sight
           tabs_go(win, s)
           cur = tk_cur(win)
@@ -310,7 +446,7 @@ fn tabs_ev win:i64 op:i64 s:i64 t:i64
       c.u64[win * 4] = 0 - 1
     end
     if t >= 0
-      if tk_giveall(win, s, t) == 0
+      if tk_drive(win, s, t) == 0
         tk_given(win, t, 0)
       end
     end
@@ -353,6 +489,23 @@ fn tabs_ev win:i64 op:i64 s:i64 t:i64
       end
     end
   end
+  if op == 10
+    ; the tab stays as it is, also the one that shows: it is packed and not unpacked
+    if s == cur
+      if tabs_out(win) == 0
+        tk_given(win, t, 0 - 1)
+        ret
+      end
+    end
+    if tk_drive(win, s, t) == 0
+      tk_given(win, t, 0 - 1)
+    end
+    if s == cur
+      v = static TKV
+      v.u64[0] = tk_rec(win, s, 0)
+      tk_free(win, s)
+    end
+  end
   if op == 5
     tk_takeall(win, s, t)
     if s == cur
@@ -388,6 +541,7 @@ fn tk_takeall win:i64 s:i64 t:i64
     end
     i += g
   end
+  n = tk_undrive(a, n)
   r = static TKR
   k = (win * 32 + s) * 4
   r.u64[k] = a

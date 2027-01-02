@@ -634,9 +634,14 @@ fn wm_open app:i64 -> i64
     call full_say app
     ret 0
   end
+  ; a window that comes back takes its record (shell/session.p). One the person did not ask for is not noticed
+  sf = call sev 1
+  sr = call se_pick app
   ; what is opened is noticed, when the user has asked for that (apps/habits.p)
-  call hb_seen app
-  call tr_step 0 app 0
+  if eq sf 0
+    call hb_seen app
+    call tr_step 0 app 0
+  end
   n = 0
   for i 1 WMAXW
     u = call wget i W_USED
@@ -668,6 +673,13 @@ fn wm_open app:i64 -> i64
   end
   x = call clamp x 0 mx
   y = call clamp y top my
+  if ne sr 0
+    so = sub sr 1
+    x = call se_rect so 0 x
+    y = call se_rect so 1 y
+    aw = call se_rect so 2 aw
+    ah = call se_rect so 3 ah
+  end
   call wset id W_USED 1
   scr = call wm_screen_now
   wsc = static WSCR
@@ -712,6 +724,10 @@ fn wm_open app:i64 -> i64
     call win_born id x y aw ah
   end
   call apps_open id app
+  if ne sr 0
+    so = sub sr 1
+    call se_take id so
+  end
   ret id
 endfn
 
@@ -766,6 +782,11 @@ endfn
 fn wm_close id:i64
   ok = call apps_may_close id
   if eq ok 0
+    ret
+  end
+  ; what is in it is kept first: a program needs a moment for that (shell/session.p)
+  ok = call se_hold id
+  if ne ok 0
     ret
   end
   call apps_closed id

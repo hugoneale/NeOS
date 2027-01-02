@@ -31,3 +31,6 @@ static VIMG 3932160
 fn app_tab win:i64 op:i64 s:i64 t:i64
   tb_ev(op, s, t)
 endfn
+fn app_leave win:i64
+  tb_bye()
+endfn

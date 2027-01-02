@@ -871,6 +871,9 @@ fn sp_live win:i64 n:i64 rx:i64 cy:i64 xw:i64
       segs_t(110 + i * 2, sx, y, sw, t | imin((ss_get(S_TABSIDE) >> (i * 2)) & 3, 1))
     end
   end
+  if b == SB_PERSIST
+    segs_t(122, sx, y, sw, t | imin(ss_get(S_PERSIST), 2))
+  end
   if b == SB_RES
     segs_t(23, sx, y, sw, t | ss_get(S_RES))
   end

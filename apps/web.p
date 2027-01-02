@@ -64,6 +64,8 @@ const B_FDF 37
 const B_XHOP 60
 ; 1 after a letter was taken away in the address bar: nothing is added to what stands there
 const B_AUTO 61
+; how far down a page is to be shown that is asked for again when its tab comes back, until it is long enough for that (apps/webtab.p)
+const B_BACKY 62
 ; the most an answer can hold (boot/web.p, WPB_MAX)
 const BR_ANSMAX 8388608
 static BRF 256
@@ -3278,6 +3280,7 @@ fn br_scroll d:i64
     y = 0
   end
   bg_set(B_SY, y)
+  bg_set(B_BACKY, 0)
 endfn
 
 ; what is typed into the field for looking is looked for; jump 1: from where the page stands
@@ -3605,6 +3608,7 @@ fn br_field_next fd:i64
 endfn
 
 fn web_key win:i64 c:i64 mods:i64
+  bg_set(B_BACKY, 0)
   if bb_key(c, mods) != 0
     ret
   end
@@ -3867,6 +3871,7 @@ fn br_scroll_key c:i64 mods:i64
 endfn
 
 fn web_click win:i64 h:i64 x:i64 y:i64
+  bg_set(B_BACKY, 0)
   if bb_hit(h) != 0
     ret
   end
@@ -4124,6 +4129,12 @@ fn web_draw win:i64 w:i64 h:i64
     end
     dh = wg(G_DOCH)
     sy = bg(B_SY)
+    if bg(B_BACKY) != 0
+      sy = bg(B_BACKY)
+      if sy <= dh - vh
+        bg_set(B_BACKY, 0)
+      end
+    end
     if sy > dh - vh
       sy = dh - vh
     end

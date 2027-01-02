@@ -221,6 +221,10 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 56
     set_flip(S_VEGA)
   end
+  if hit - 122 u< 3
+    ; what comes back after something was closed (shell/session.p)
+    ss_put(S_PERSIST, hit - 122)
+  end
   if hit - 120 u< 2
     ss_put(S_TABSIDE, (hit & 1) * 0x155)
   end
