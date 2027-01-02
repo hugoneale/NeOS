@@ -149,6 +149,31 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 21
     set_flip(S_NIGHT)
   end
+  ; messages (SB_NFOCUS and on in apps/setpages.p)
+  nb = ss_get(S_NOTIF)
+  if hit - 680 u< 3
+    fo = ss_get(S_FOCUS)
+    if hit == 680
+      fo = 0
+    end
+    ss_put(S_FOCUS, (fo & ~3) | (hit - 680))
+  end
+  if hit == 683
+    ss_put(S_NOTIF, nb ^ 128)
+  end
+  if hit == 684
+    ss_put(S_NOTIF, nb ^ 4)
+  end
+  if hit == 685
+    ss_put(S_NOTIF, nb ^ 2)
+  end
+  if hit - 686 u< 3
+    ss_put(S_NOTIF, (nb & ~24) | ((hit - 686) << 3))
+  end
+  if hit == 689
+    ; the desktop opens the list of apps behind the bell (np_tick)
+    ss_put(S_FOCUS, ss_get(S_FOCUS) | (1 << 40))
+  end
   if hit == 22
     ss_put(S_VOL, slider_val(as_get(win, 100), as_get(win, 101), x))
   end

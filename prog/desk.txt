@@ -351,7 +351,7 @@ mds_leave       mds_leave          op                        -> v
 mds_play        mds_play           op     i<NAPPS               -> v
 mds_info        mds_info           op     i<400                 -> i
 # Media leaves the corner empty while a film plays and nobody touches anything (shell/mode.p)
-mds_bare        mds_bare           op     i<2                   -> v
+mds_bare        mds_bare           op     i                     -> v
 # the ground of a window in a colour of its own, and how solid it is (the Terminal)
 d_ts_paper      ts_paper           -      w i                -> v
 # the Theme Maker (pkg/thememaker, apps/themes.p): one of the six main colours tried, a theme file's text tried, the look in effect as

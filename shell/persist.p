@@ -1253,6 +1253,7 @@ fn pst_boot !hw
   call lkf_load
   call clips_load
   call sek_boot
+  call notes_load
   call shr_start
   ; what the drivers learned before this start
   call sdv_load
@@ -1317,6 +1318,7 @@ fn lkf_tick !hw
   call dv_tick
   call clips_save
   call sek_tick
+  call notes_save
   call shr_tick
   s = static DVS
   c = ld64 s 7

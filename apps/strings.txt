@@ -552,7 +552,7 @@ PN_MS| ms
 PN_PAGES| pages
 PN_PAGE1| page
 NT_TITLE|Needs you
-NT_NONE|Questions, warnings and finished work show here.
+NT_NONE|Questions and finished work show here
 NM_NONE|Nothing new
 NM_EARLY|Earlier
 NM_CLEAR|Clear
@@ -593,7 +593,88 @@ NT_3H|Delete files to make room
 NT_3P|Shut down now and they are lost
 NT_4H|NeOS keeps trying. Check the drive
 NT_7N|There was no snapshot to put files back from
-NT_7H|Click to put this note away
+NC_SYS|NeOS
+NC_SHOTS|Screenshots
+NC_TITLE|Notifications
+NC_OPEN|Open
+NC_SHOW|Show
+NC_SHOWALL|Show all
+NC_WHILE|While you were focused
+NC_MSG1| message from 
+NC_MSG2| messages from 
+NC_APP1| app
+NC_APP2| apps
+NC_IS0| pops up again
+NC_IS1| is list only
+NC_IS2| is off
+NC_ISH0|Its messages show on the screen.
+NC_ISH1|Its messages no longer pop up.
+NC_ISH2|Its messages no longer arrive.
+NC_DONE|Done
+NC_STOP|Stop
+NC_LATER|Later
+NC_KEPT|Saved
+NC_WAIT| waiting
+NC_HIDDEN|Sign in to read it
+NC_JOB|Copying
+NC_JOB2|Moving
+NC_JOB3|Deleting
+NC_JOB4|Putting back
+NC_JOB5|Deleting for good
+NC_JOB6|Emptying the Recycle bin
+NC_OF| of 
+NC_PAUSED|Paused
+NC_SEC| s left
+NC_MIN| min left
+NC_ASKS| asks
+NC_H0|Read it before it is sent
+NC_H1|Compare the six digits on both
+NC_H2|See how it looks first
+NC_H3|Delete files to make room
+NC_H4|NeOS keeps trying. Check the drive
+NC_H5|Make room before it is full
+NC_H6|Close an app you do not need
+NC_H7|Press to put this note away
+NC_WORKS| is working
+NC_WORKH|Press to see it in the Hive
+NC_NOW|Happening now
+NC_TODAY|Today
+NC_YEST|Yesterday
+NC_MORE| more
+NC_FOLD|Fold
+NC_F0|Off
+NC_F1|People
+NC_F2|Silent
+NC_FH0|Everything pops up
+NC_FH1|Messages from the people you pick
+NC_FH2|Only alarms and a drive that is failing
+NC_UNTIL|Until
+NC_MYSELF|I turn it off
+NC_WUNTIL|Choose People or Silent first
+NC_LET|Let through
+NC_PAIR|Pair a device
+NC_AUTO|Turn on for films and games
+NC_AUTOH|Only alarms and people you let through
+NC_L0|Pop up
+NC_L1|List only
+NC_L2|Off
+NC_LH0|Shows on screen, then waits in the list
+NC_LH1|No pop-up and no sound
+NC_LH2|Nothing from this app
+NC_SOUND|Sound
+NC_HIDE|Hide words on the sign-in screen
+NC_WPOP|Only what pops up makes a sound
+NC_WLOCK|Messages do not show there. Settings can change that
+NC_ALLS|All notification settings
+NC_ALLH|Who may interrupt you
+NC_FOCUS|Focus
+NC_EVERY|Everything
+NC_CLEARALL|Clear all
+NC_BACK|Back
+NC_KDEL|Del
+NC_KESC|Esc
+NC_NEEDNO|Nothing needs you
+NC_NEEDNOH|Questions and running work show here.
 PN_CPUC|CPU: 
 PN_MEMC|Memory: 
 PN_NETC|Network: ↓ 
@@ -1606,10 +1687,9 @@ CAL_RFILE|Reminders.txt
 CAL_REMSET|It is in Reminders too.
 DUE_RPATH|/home/neo/Documents/Reminders.txt
 DUE_CPATH|/home/neo/Documents/Clock.txt
-DUE_R|Reminder. Press to open Reminders
-DUE_A|Alarm. Press to open the Clock
-DUE_TM|Timer. Press to open the Clock
-DUE_MORE|, and more waiting: 
+DUE_R|Reminder
+DUE_A|Alarm
+DUE_TM|Timer
 DUE_TDONE|The timer has run out
 VIEW_TURNL|Turn left
 VIEW_TURNR|Turn right
@@ -1623,7 +1703,7 @@ VIEW_HOWCROP|Pull a box on the picture, then press Crop
 VIEW_EDITED| edited
 SHOT_DIR|Screenshots
 SHOT_NAME|Screenshot
-NT_SHOT|Screenshot saved in Pictures
+NT_SHOT|Screenshot saved
 NT_NOSHOT|The screenshot could not be saved
 SN_AREA|Window or area
 SN_HAND|Freehand
@@ -1717,6 +1797,7 @@ CI_T_FORGOT|the usage log was deleted, on the drive and in memory
 CI_T_NOLOG|the usage log is empty. It is the file Agents/usage.txt
 TERM_CANNOT|it cannot go there (no room, or a file over 2 MB leaving the home folder): 
 BRS_FILE|bridge.bin
+ST_CHOOSE|Choose
 ST_BR_REMOVE|Remove
 ST_BR_FIRST|Choose a service first
 ST_BR_SAVED|Saved on the sealed drive.

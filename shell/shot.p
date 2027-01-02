@@ -1,10 +1,7 @@
 ; shell/shot.p: screenshots as files. Taking them is shell/snip.p, which keeps them in the Paste History only; the Save button of its card
-; puts a copy here, in /home/neo/Pictures/Screenshots ("Screenshot.png", "Screenshot 2.png" ...). The bell says for twenty seconds that
-; it was saved, or that it could not be; its line opens the picture.
-; 0: 0, 1 saved, 2 could not; 1 the tick it happened at; 2 the file
-static SHS 64
+; puts a copy here, in /home/neo/Pictures/Screenshots ("Screenshot.png", "Screenshot 2.png" ...). A message says that it was saved, or that
+; it could not be (msg_shot in shell/notes.p), and opens the picture.
 static SHN 64
-const SHOT_TICKS 600
 
 ; Pictures/Screenshots, made when it is not there: its number, or 0
 fn shot_dir -> i64
@@ -50,12 +47,9 @@ fn shot_new dir:i64 -> i64
   ret 0
 endfn
 
-; picture number no of the Paste History as a file there (0: the one that was taken last, straight from SNA): 1, or 0. The bell says so too, and its line opens it
-fn shot_keep no:i64 -> i64
-  st = static SHS
-  st.u64[0] = 2
-  st.u64[1] = gget(G_TICK)
-  st.u64[2] = 0
+; picture number no of the Paste History as a file there (0: the one that was taken last, straight from SNA): 1 | the length of its name in
+; SHN << 32, or 0
+fn shot_write no:i64 -> i64
   dir = shot_dir()
   if dir == 0
     ret 0
@@ -77,40 +71,19 @@ fn shot_keep no:i64 -> i64
     r = vfs_remove(f)
     ret 0
   end
-  st.u64[0] = 1
-  st.u64[2] = f
-  ret 1
+  b = static SHN
+  ret 1 | (vfs_name(f, b) << 32)
 endfn
 
-; for the bell: 0 nothing to say, 1 saved, 2 could not be saved
-fn shot_note -> i64
-  st = static SHS
-  if st.u64[0] == 0
-    ret 0
+; the same, and the message about it: 1, or 0
+fn shot_keep no:i64 -> i64
+  r = shot_write(no)
+  if r != 0
+    np_thumb()
   end
-  if gget(G_TICK) - st.u64[1] > SHOT_TICKS
-    st.u64[0] = 0
-    ret 0
-  end
-  ret st.u64[0]
-endfn
-
-fn shot_text -> i64
-  st = static SHS
-  if st.u64[0] == 1
-    ret AT_NT_SHOT
-  end
-  ret AT_NT_NOSHOT
-endfn
-
-; the bell's line was pressed: the Image Viewer shows the screenshot
-fn shot_show
-  st = static SHS
-  gset(G_MENU, 0)
-  if st.u64[0] == 1
-    if st.u64[2] != 0
-      app_open_file(A_IMG, st.u64[2])
-    end
-  end
-  st.u64[0] = 0
+  b = static SHN
+  n = r >> 32
+  s = slice b 0 n
+  msg_shot(2 - (r & 1), s)
+  ret r & 1
 endfn

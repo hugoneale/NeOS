@@ -21,7 +21,7 @@ in seconds without a virtual machine. `docs/DESIGN.md` is the rule book for how 
 | The screen for a program that shows or records it | `apps/share.p` (`docs/SHARE.md`) | `tests/test_privacy.py --only sharing`, whole system `tests/test_share_os.py` |
 | Paste History (Super+V) and the emoji keyboard (Super and full stop) | `clips.p emoji.p`, pictures `clippic.p`, saved by `clipkeep.p` (`docs/WINDOWS.md`) | `tests/test_clips.py`, `tests/test_emoji.py`, whole system `tests/test_os_clips.py` |
 | Screenshots (Print Screen): taking them, the card and pictures on top, drawing on them | `snip.p`, `snipcard.p`, `snipmark.p`, memory `snipmem_*.p`, saving `shot.p` (`docs/WINDOWS.md`) | `tests/test_snip.py`, `tests/test_shot.py`, whole system `tests/test_os_snip.py` |
-| Messages behind the bell | `notes.p` | `tests/test_ux.py`, `tests/test_hive.py` |
+| The Notification Centre: what it keeps, the list, the cards and Focus, on the drive | `notes.p`, `notelist.p`, `notepop.p`, `notekeep.p` (`docs/DESIGN.md`, "Quick settings and messages") | `tests/test_notes.py`, `tests/test_ux.py`, `tests/test_hive.py` |
 | Live tiles, in Start, on the desktop and at sign-in | `tiles.p` | `tests/test_tiles.py` |
 | Setup and sign-in | `welcome.p` | `tests/test_tiles.py`, `tests/test_flow.py`, `tests/test_contrast.py` |
 | Rules every control follows | `ux.p` | `tests/test_ux.py`, `tests/test_controls.py` |

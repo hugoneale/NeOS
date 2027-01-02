@@ -126,7 +126,7 @@ in the simulator, `tests/test_os_pictures.py` in the booted system.
 
 **Screenshots** are the desktop's own (`shell/snip.p`, `docs/WINDOWS.md`): no program is given a right to read the screen. They go to the
 Paste History only. Save on the card that follows puts a PNG in `/home/neo/Pictures/Screenshots` ("Screenshot.png",
-"Screenshot 2.png" ..., `shell/shot.p`); the bell then says for twenty seconds that it was saved, or that it could not be, and its line
+"Screenshot 2.png" ..., `shell/shot.p`); a message with a small picture says that it was saved, or that it could not be, and a press on it
 opens the picture.
 
 **A picture as the background.** Setting 40 (`S_WALLPIC`) names a picture file; `wall_set(ino)` and `wall_off()` set and clear it

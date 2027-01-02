@@ -214,7 +214,8 @@ fn mds_hush w:i64 -> i64
   if mds_still(w) != 0
     ret 1
   end
-  if mgh_open() != 0
+  ; while its menu or the messages are open over it
+  if mgh_open() + gget(G_MENU) != 0
     if mgh_on() == w
       ret 1
     end
@@ -296,6 +297,7 @@ endfn
 fn mds_go m:i64
   s = static MDSW
   s.u64[24] = 0
+  gset(G_MENU, 0)
   cur = mds_cur()
   s.u64[1] = 0
   if m == mds_front()
@@ -523,6 +525,12 @@ endfn
 ; shell takes it back with the next move of the pointer (pkg/modemedia/g_hand.p)
 fn mds_bare on:i64
   s = static MDSW
+  if mds_cur() == 3
+    ; the mode Project says which folder is open, for the messages (np_project in shell/notepop.p)
+    np_set(9, on)
+    ret
+  end
+  on = imin(on, 1)
   s.u64[24] = on
   if on != 0
     mds_typed()

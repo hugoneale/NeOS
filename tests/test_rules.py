@@ -143,8 +143,8 @@ ok(7, 'an image built as usual goes to the services\' own names and trusts no ce
 low = users(r'\bag_approve\b', skip=('ai/agent.p',))
 ok(6, 'the harness takes an approval from one place only, the desktop bridge (%s)' % ', '.join(low), low == ['shell/agentui.p'])
 high = users(r'\bagx_approve\b', skip=('shell/agentui.p', 'shell/agentui_stub.p'))
-ok(6, 'the bridge is called only from the windows where the user presses Allow or Deny (%s)' % ', '.join(high), set(high) <= {'apps/taskmgr.p', 'apps/panels.p', 'shell/notes.p'} and high)
-note = src('shell/notes.p')
+ok(6, 'the bridge is called only from the windows where the user presses Allow or Deny (%s)' % ', '.join(high), set(high) <= {'apps/taskmgr.p', 'apps/panels.p', 'shell/notelist.p'} and high)
+note = src('shell/notelist.p')
 ok(6, 'in the list behind the bell only a press on one of the two buttons answers (notes_click)',
    note.count('agx_approve(') == 2 == note[note.index('fn notes_click'):].split('endfn')[0].count('agx_approve('))
 rx = users(r'\brx_get\b')
