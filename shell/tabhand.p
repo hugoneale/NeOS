@@ -828,6 +828,10 @@ fn ts_pressed w:i64 id:i64 -> i64
     vt_press(w, HT_OWN + id - UX_TABO)
     ret 1
   end
+  if id == UX_TABV
+    vt_press(w, HT_VERT)
+    ret 1
+  end
   if id - UX_TABF u< 4
     vt_press(w, HT_FOLD + id - UX_TABF)
     ret 1

@@ -49,9 +49,9 @@ about|Everything you can change about this PC: how it looks and sounds, your acc
 105|Your key for the online service. It stays on this PC, sealed, and is never shown again.
 106|Removes the key from this PC.
 107|The name of the model to use at the online service. Leave it empty for the usual one.
-118|Your tabs, and what was in them, come back when you open an app again and after a restart.
-119|They come back after a restart only. An app you open again starts empty.
-120|Nothing comes back by itself, and nothing about it stays on the drive.
+122|Your tabs, and what was in them, come back when you open an app again and after a restart.
+123|They come back after a restart only. An app you open again starts empty.
+124|Nothing comes back by itself, and nothing about it stays on the drive.
 130-299|Opens this page.
 300-599|Opens the app where this works.
 600-663|More|Shows or hides the finer settings that belong to this one.

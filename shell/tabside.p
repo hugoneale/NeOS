@@ -790,7 +790,7 @@ fn vt_ends w:i64 x:i64 y:i64 ww:i64 h:i64
   if act >= 0
     if tt(w, act, TT_USED) != 0
       vt_pic(w, act, x + 8 + wt_left(w), y + 13, th_ink())
-      tbr_name(w, act, x + 36 + wt_left(w), y + 11, ww - 36 - wt_left(w) - wt_right(w) - ts_own(w) - 20, th_ink() | c << 24)
+      tbr_name(w, act, x + 36 + wt_left(w), y + 11, ww - 36 - wt_left(w) - wt_right(w) - ts_vbtn(w) - ts_own(w) - 20, th_ink() | c << 24)
     end
   end
   ts_owndraw(w, x + ww, y)
@@ -895,6 +895,14 @@ endfn
 fn vt_press w:i64 k:i64
   if k - HT_OWN u< 2
     ts_send(w, 7 + k - HT_OWN, 0, 0)
+    ret
+  end
+  if k == HT_VERT
+    m = 1
+    if tw(w, TW_VERT) != 0
+      m = 0
+    end
+    r = ts_vert(w, m)
     ret
   end
   if k == HT_LIST

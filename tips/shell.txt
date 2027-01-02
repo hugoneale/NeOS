@@ -64,6 +64,7 @@ UX_TABF+2|Brings back the tab you closed last. (Ctrl+Shift+T)
 UX_TABF+3|All tabs|Lists every tab of this window, with a search.
 UX_TGB-UX_TGB+7|Gives the group this colour.
 UX_TGI-UX_TGI+15|Gives the group this picture. Press it again to take it away.
+UX_TABV|Tabs at the side|Puts the tabs of this app in a column at the left, or back on top.
 UX_TABO|Split the window|Puts a second Terminal beside this one, or closes it again. (Ctrl+Shift+D)
 UX_TABO+1|Terminal style|Classic or new, the colours, the size of the text and the cursor.
 UX_TGB+8|Opens an empty tab in this group.
