@@ -460,7 +460,7 @@ fn cm_network win:i64
       if i > 0
         out_c(58)
       end
-      b = m >> ((5 - i) * 8) & 255
+      b = m >> (i * 8) & 255
       out_c(cm_hexdigit(b >> 4))
       out_c(cm_hexdigit(b))
     end
