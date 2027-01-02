@@ -1,6 +1,6 @@
 # The Terminal's commands
 
-The Terminal has 177 commands of its own. They cover the kinds of job the command lines of Windows and Linux do, with names and code of
+The Terminal has 178 commands of its own. They cover the kinds of job the command lines of Windows and Linux do, with names and code of
 NeOS: a name is a plain word that says what happens (`list`, `sift`, `order`, `tally`). Who knows a Windows or Linux name types it all the
 same: the Terminal says what it is called here and how it is written, and runs nothing. `help grep` and `which dir` say the same. The names the
 Terminal had before (`ls`, `cd`, `cat`, `mkdir`, `rm`, `cp`, `mv`, `echo` and so on) still work.
@@ -123,6 +123,7 @@ wrong. Then `tools/gencmds.py doc > docs/COMMANDS.md` and a line in `tests/test_
 | Command | What it does | On Windows | On Linux |
 |---|---|---|---|
 | `say <words>` (also `echo`) | Say words, or put them into a file with > or >>. \n begins a new line | echo, write-output, msg, wall | echo, printf, wall, logger |
+| `exact <text> [> file]` | Says a line exactly as it stands: the bar ; $ # and quotes are letters like all others |  |  |
 | `sift <words or pattern> [files] [-not] [-case] [-count] [-numbers] [-names] [-pattern]` | Only the lines that hold the words | find, findstr, select-string | grep, egrep, fgrep, rgrep, rg, ack |
 | `swap <old> <new> [files] [-save]` | Put other words in the place of words. -save writes the files again |  | sed |
 | `first [how many] [files]` | The first lines, ten if you do not say | select-object | head |

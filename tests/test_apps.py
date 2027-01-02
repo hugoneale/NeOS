@@ -40,7 +40,7 @@ run('calculator: overflow does not trap', s)
 s = Sc().app('term').t(8)
 for c in ['echo hi > t.txt', 'mkdir d', 'cp t.txt d', 'cd d', 'ls', 'cd ..', 'rm t.txt', 'echo more >> d/t.txt']:
     s.typ(c, 1).key(13, 0, 2)
-s.check(12, NEW + 2, 7)      # d/t.txt (a copy of t.txt) got 'more' appended: 2 + 4 + newline
+s.check(12, NEW + 2, 8)      # d/t.txt (a copy of t.txt) got 'more' on a line of its own: 2 + 1 + 5
 run('terminal: echo, mkdir, cp, cd, rm', s)
 
 s = Sc().app('term').t(8)
@@ -80,7 +80,7 @@ print(('PASS ' if p.returncode == 0 and n > 200000 else 'FAIL ') + "terminal: a 
 # cell 2 of a terminal: how many lines it holds, cell 3: how many lines it is scrolled back
 s = Sc().app('term').t(8)
 for c in ['clear', 'help pwd']: s.typ(c, 1).key(13, 0, 2)
-s.check(11, 2 * 128 + 2, 2)
+s.check(11, 2 * 128 + 2, 3)      # the command, how it is written, what it does
 for c in ['clear', 'ls nosuch']: s.typ(c, 1).key(13, 0, 2)
 s.check(11, 2 * 128 + 2, 2)
 s.typ('help all', 1).key(13, 0, 2).key(212, 2 << 8, 3).check(11, 2 * 128 + 3, 6).key(213, 1 << 8, 3).check(11, 2 * 128 + 3, 3)
@@ -210,14 +210,14 @@ s = program('setup.exe', exe).check(6, 3, 1).check(11, 3 * 128 + 3, 2).check(11,
 run('program check: a Windows program opens there: files, network, keys and windows; rewritable code, asks for administrator', s)
 # the buttons are at the bottom of the window (apps/check.p): Run is greyed out, Move to Quarantine moves the file
 s.click(452, 340).t(6).check(11, 3 * 128 + 1, 1).click(770, 842).t(6).check(11, 3 * 128 + 6, 1).click(770, 842).t(6).check(11, 3 * 128 + 6, 1)
-s.app('term').t(8).typ('cd Quarantine', 1).key(13, 0, 3).typ('echo y >> setup.exe', 1).key(13, 0, 3).check(12, NEW, len(exe) + 2)
+s.app('term').t(8).typ('cd Quarantine', 1).key(13, 0, 3).typ('echo y >> setup.exe', 1).key(13, 0, 3).check(12, NEW, len(exe) + 3)
 run('program check: the second tab, then the program is moved to Quarantine, once', s)
 # what a program may have is off, is switched on for exactly this file, and is off again when the file has changed by one byte (apps/perm.p)
 con = build(64, sub=3, imports=[('KERNEL32.dll', ['CreateFileW', 'ExitProcess'])])
 M, LINE = 3 * 128 + 7, 64 + len(' files tool.exe\n')
 s = program('tool.exe', con).click(612, 340).t(6).r().check(11, M, 1).click(845, 437).t(6).r().check(11, M, 2).check(12, NEW + 3, LINE)
 s.click(845, 437).t(6).r().check(11, M, 1).check(12, NEW + 3, 0).click(845, 437).t(6).r().check(11, M, 2).check(12, NEW + 3, LINE)
-s.app('term').t(8).typ('echo y >> tool.exe', 1).key(13, 0, 3).check(12, NEW, len(con) + 2).app('tool.exe').t(30)
+s.app('term').t(8).typ('echo y >> tool.exe', 1).key(13, 0, 3).check(12, NEW, len(con) + 3).app('tool.exe').t(30)
 run('program check: files are allowed for exactly one file, and not once it has changed', s.click(300, 160).t(4).click(612, 340).t(8).r().check(11, M, 1))
 run('program check: a file that only starts like a program is told apart (MS-DOS)', program('old.exe', b'MZ' + b'\x90' * 90).check(11, 3 * 128 + 3, 3))
 run('program check: a Linux program is told apart', program('tool', b'\x7fELF' + b'\0' * 90).check(11, 3 * 128 + 3, 6))

@@ -48,6 +48,7 @@ import||files|old:import|import|Bring in the files of a transfer drive|import|mo
 export||files|old:export|export <file>|Put a file on the transfer drive|export|
 
 say|echo|text||say <words>|Say words, or put them into a file with > or >>. \n begins a new line|echo write-output msg wall|echo printf wall logger
+exact||text|raw:echo|exact <text> [> file]|Says a line exactly as it stands: the bar ; $ # and quotes are letters like all others||
 sift||text||sift <words or pattern> [files] [-not] [-case] [-count] [-numbers] [-names] [-pattern]|Only the lines that hold the words|find findstr select-string|grep egrep fgrep rgrep rg ack
 swap||text||swap <old> <new> [files] [-save]|Put other words in the place of words. -save writes the files again||sed
 first||text||first [how many] [files]|The first lines, ten if you do not say|select-object|head

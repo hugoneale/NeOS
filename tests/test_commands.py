@@ -119,7 +119,7 @@ GROUPS['language'] = SET + [
   ("say 'stop' >> s.neo", None), ("say 'say never' >> s.neo", None), ('show s.neo', W('if $1 = tea then', 'say yes $1', 'else', 'say no', 'end', 'repeat 2 do', 'say $it', 'end', 'stop', 'say never')),
   ('script s.neo tea', W('yes tea', '1', '2')), ('script s.neo milk | upper | flip', W('2', '1', 'NO')), ('which sift grep dir', lambda s: 'a command' in s and 'Linux name for sift' in s and 'Windows name for list' in s), ('help sift', lambda s: 'sift <words' in s), ('help grep', lambda s: 'sift' in s),
   ('help', lambda s: 'places' in s and 'sift' in s), ('help all | count -lines', lambda s: int(re.search(r'\d+', s)[0]) > 350), ('help network', lambda s: 'ping' in s and 'fetch' in s), ('history', lambda s: 'help' in s), ('banner Hi', lambda s: s.split('\n')[0] == '#   #  ###  ' and s.count('\n') == 7), ('saying', lambda s: len(s) > 20),
-  ('ls', lambda s: 'a.txt' in s), ('echo hi', 'hi\n'), ('cat a.txt', TEA.decode()),
+  ('ls', lambda s: 'a.txt' in s), ('echo hi', 'hi\n'), ('echo one > e.txt', None), ('echo two >> e.txt', None), ('show e.txt', 'one\ntwo\n'), ('!exact a|b; $c "d" > x.txt', None), ('show x.txt', lambda s: 'a|b; $c "d"' in s), ('cat a.txt', TEA.decode()),
 ]
 def check(name):
     g = GROUPS[name]

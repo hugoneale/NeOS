@@ -88,7 +88,9 @@ class Q:
 
     def typ(self, text, gap=0.06):
         names = {' ': ['spc'], '-': ['minus'], '=': ['equal'], '.': ['dot'], '/': ['slash'], '>': ['shift', 'dot'], '_': ['shift', 'minus'],
-                 ':': ['shift', 'semicolon'], '"': ['shift', 'apostrophe'], '\\': ['backslash']}
+                 ':': ['shift', 'semicolon'], '"': ['shift', 'apostrophe'], '\\': ['backslash'],
+                 ';': ['semicolon'], "'": ['apostrophe'], ',': ['comma'], '<': ['shift', 'comma'], '|': ['shift', 'backslash'], '@': ['shift', '2'], '$': ['shift', '4'],
+                 '&': ['shift', '7'], '*': ['shift', '8'], '(': ['shift', '9'], ')': ['shift', '0'], '+': ['shift', 'equal']}
         for ch in text:
             n = self.count('k') + 1
             self.key(*(names.get(ch) or (['shift', ch.lower()] if ch.isupper() else [ch])))

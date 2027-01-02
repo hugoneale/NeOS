@@ -131,8 +131,27 @@ fn cm_outwords a:i64
   end
 endfn
 fn cm_say win:i64
+  ; echo is what it was before there was say: a new file holds the words and no end of line, and what is added later begins on a line of its own
+  red = nq(NQ_RED) * arg_is(0, "echo")
+  if red == 2
+    p = static NSHAP
+    f = afs_resolve(nsh_cwd(), slice(p, nq(NQ_REDS), nq(NQ_REDL)))
+    if f != 0
+      n = afs_size(f)
+      if n > 0
+        b = static CMN
+        if afs_read(f, n - 1, slice(b, 0, 1), 1) == 1
+          if b[0] != 10
+            out_nl()
+          end
+        end
+      end
+    end
+  end
   cm_outwords(1)
-  out_nl()
+  if red != 1
+    out_nl()
+  end
 endfn
 
 ; ---------------------------------------------------------------- patterns

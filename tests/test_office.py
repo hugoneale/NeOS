@@ -87,7 +87,7 @@ V = 3 * 128
 parts = [r'{\rtf1\ansi\deff0{\fonttbl{\f0\froman\fcharset0 Times New Roman;}', r'{\f1\fmodern Courier New;}}{\colortbl ;\red255\green0\blue0;}',
          r'{\*\generator Riched20 10.0}\viewkind4\uc1\pard\f0\fs40\b Title\b0\par', r"\pard\qc\f1\fs24\cf1 Centred \i mono\i0 , caf\'e9 \u8364?\par}"]
 s = Sc().app('terminal').t(20)
-for q in parts: s.typ('echo ' + q + ' >> Documents/aaa.rtf').key(13).t(3)
+for q in parts: s.typ('exact ' + q + ' >> Documents/aaa.rtf').key(13).t(3)
 s.app('writer').t(30).check(11, V + 0, 1).key(111, 4).t(3).check(11, V + 6, 1).key(13).t(3)
 s.check(11, V + 6, 0).check(11, V + 0, 6 + 21).check(11, V + 7, 2 | 20 << 4 | 0x1000).check(11, V + 8, 0)
 s.key(203).check(11, V + 7, 0 | 12 << 4 | 3 << 16).check(11, V + 8, 1).shot()
@@ -174,7 +174,7 @@ else:
     check(bool(ONLY), 'three pictures of Slides')
 
 s = Sc().app('terminal').t(20)
-for q in ['# Hello', '- one', '- two', '---', '# Second', 'Plain line', '<!-- notes: say hi -->']: s.typ('echo ' + q + ' >> Documents/aaa.md').key(13).t(3)
+for q in ['# Hello', '- one', '- two', '---', '# Second', 'Plain line', '<!-- notes: say hi -->']: s.typ('exact ' + q + ' >> Documents/aaa.md').key(13).t(3)
 s.app('slides').t(30).key(111, 4).t(3).check(11, V + 6, 1).key(13).t(3).check(11, V + 0, 2).check(11, V + 2, 1).check(11, V + 3, 5).check(11, V + 4, 7)
 s.key(203).check(11, V + 3, 6).check(11, V + 4, 10).check(11, V + 10, 6)
 p = sim('Slides reads Markdown written elsewhere: headings, points, notes', s)
