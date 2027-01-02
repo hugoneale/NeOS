@@ -572,6 +572,12 @@ fn ua_draw win:i64 x:i64 y:i64 w:i64 h:i64 -> i64
           rrect(x + ex, y + ey, imin(ew, rig - ex), imin(eh, bot - ey), pk(6, mix(th_card(), th_ink(), 76), 256))
         end
       end
+      if what == UL_RECT
+        ; the bar where typing goes on (apps/line.p): its place would say how long the covered words are
+        if (ew << 16) | eh == 131092
+          ok = 0
+        end
+      end
       if ua_shows(what) != 0
         if pmi != 0
           ok = 0

@@ -675,6 +675,14 @@ fn ln_draw f:i64 x:i64 y:i64 s:buf wc:i64
   m = cur - from
   t = slice s from m
   cx = x + dtw(f, t)
+  hid = 0
+  if pm_now() != 0
+    hid = 1 - pm_plain(s)
+  end
+  if hid != 0
+    ; privacy mode: where the cursor stands would say how long the words are
+    an = cur
+  end
   if cur != an
     a = imax(imin(cur, an), from) - from
     t = slice s from a
@@ -688,7 +696,11 @@ fn ln_draw f:i64 x:i64 y:i64 s:buf wc:i64
   end
   m = n - from
   t = slice s from m
-  r = dtf(f, x, y, t, wc)
+  if hid != 0
+    cx = x + pm_bar(f, x, y, wc >> 24)
+  else
+    r = dtf(f, x, y, t, wc)
+  end
   rrect(cx + 2, y, 2, 20, pk(1, th_ink(), 256))
   ln_note(6, x)
   ln_note(7, y)
