@@ -485,7 +485,7 @@ Kinds: 2 rectangle, 3 text (extra: font), 4 line, 5 key (extra: region, look << 
 program handed over (`d_pic_put`), 18 a file's icon, 19 the user's portrait, 20 a rounded box that runs from one colour to another,
 21 one of the curves of the system's last minute, 22 an icon in a ring, 23 an agent's picture (extra: which agent, its mood << 8),
 36 a run of letters the program drew itself.
-Numbers are given out in fours so that work going on side by side does not collide: 24 to 27 are free, 28 to 31 belong to pictures (28 a piece of one of the program's own
+Numbers are given out in fours so that work going on side by side does not collide: 24 is what the mouse carries, 25 drawn art, 26 and 27 a part that privacy mode hides whole and its end (`docs/PRIVACY.md`), 28 to 31 belong to pictures (28 a piece of one of the program's own
 pictures, extra: slot, zoom percent << 8, word 4: the picture's pixel at the corner of the box, x << 32 | y; 29 an area that follows
 the held pointer, extra: region),
 32 to 35 to the browser, 36 to 39 to documents, 40 to 43 to music and video.

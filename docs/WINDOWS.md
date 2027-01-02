@@ -75,6 +75,8 @@ Code: `shell/ctx.p`, `shell/snap.p`, `shell/switch.p`, `shell/wm.p`. Checked by 
 
 ## Clipboard history and the emoji keyboard
 
+**Super+Shift+P**, or the eye at the top left, switches privacy mode on and off: what is private on the screen is covered (`docs/PRIVACY.md`).
+
 **Super+V** lists the last 25 texts that were copied, the newest first (`shell/clips.p`). Enter or a press puts one where the keys are; P or the pin keeps it,
 Delete or the bin takes it out, and Clear all leaves only what is pinned. The list is in memory and gone after a restart; pinned texts are written to `/clips`
 on the sealed volume (`shell/clipkeep.p`), beside the home folder, where no app can open them. An app can ask for the clipboard, which is the last text, and

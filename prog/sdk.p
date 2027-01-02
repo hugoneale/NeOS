@@ -186,21 +186,23 @@ fn dt f:i64 x:i64 y:i64 s:buf col:i64 -> i64
   n = imin(len(s), 2000)
   t = slice s 0 n
   ; 256: NeOS's own words, which privacy mode leaves (apps/sdk.p)
-  ps = static PMS
+  ps = static PVMS
   pl_put(3 | (n << 16) | ((f | ps.u64[1] << 8) << 32), x, y, 0, col & 0xffffff)
   pl_str(t)
   ret dtw(f, t)
 endfn
 ; the same with the room it has, its middle or its end: what covers it then says nothing about how long it is
-fn pl_text f:i64 x:i64 y:i64 s:buf room:i64 how:i64
+; how: the colour, 1 << 32 for the middle or 2 << 32 for the end, the room << 40
+fn pl_text f:i64 x:i64 y:i64 s:buf how:i64
+  room = (how >> 40) & 65535
   n = imin(len(s), 2000)
   if room > 0
     ; no letter is narrower than a pixel for each of its bytes: what cannot be seen is not sent
     n = imin(n, room + 8)
   end
   t = slice s 0 n
-  ps = static PMS
-  pl_put(3 | (n << 16) | ((f | ps.u64[1] << 8) << 32), x, y, imin(imax(room, 0), 65535), how)
+  ps = static PVMS
+  pl_put(3 | (n << 16) | ((f | ps.u64[1] << 8) << 32), x, y, room, how & 0xffffffffff)
   pl_str(t)
 endfn
 ; cut to fit by the desktop, which has the letters
@@ -209,19 +211,19 @@ fn dtf f:i64 x:i64 y:i64 s:buf wc:i64 -> i64
   if room <= 0
     ret 0
   end
-  pl_text(f, x, y, s, room, wc & 0xffffff)
+  pl_text(f, x, y, s, (wc & 0xffffff) | (imin(room, 65535) << 40))
   ret imin(dtw(f, s), room)
 endfn
 fn dsc f:i64 x:i64 y:i64 s:buf wc:i64
   tw = dtw(f, s)
   if tw < wc >> 24
-    pl_text(f, x, y, s, wc >> 24, (wc & 0xffffff) | 1 << 32)
+    pl_text(f, x, y, s, (wc & 0xffffff) | (1 << 32) | (imin(wc >> 24, 65535) << 40))
   else
     r = dt(f, x + ((wc >> 24) - tw) / 2, y, s, wc & 0xffffff)
   end
 endfn
 fn dsr f:i64 rx:i64 y:i64 s:buf col:i64
-  pl_text(f, rx, y, s, 0, (col & 0xffffff) | 2 << 32)
+  pl_text(f, rx, y, s, (col & 0xffffff) | (2 << 32))
 endfn
 
 fn tbuf_w f:i64 s:buf -> i64
@@ -274,7 +276,7 @@ endfn
 fn tips id:i64 s:buf
   n = imin(len(s), 500)
   t = slice s 0 n
-  ps = static PMS
+  ps = static PVMS
   pl_put(49 | (n << 16) | ((id | ps.u64[1] << 16) << 32), 1, TITLEH, 0, 0)
   pl_str(t)
 endfn

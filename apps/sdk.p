@@ -883,21 +883,21 @@ endfn
 ; Privacy mode covers words before they are drawn. NeOS's own words (dk, and what is drawn with pm_raw on) are never covered; all others
 ; are somebody's: an app that forgets to say which it has hides too much, never too little. apps/priv.p says when.
 ; 0 words are being covered, 1 these are NeOS's own
-static PMS 16
+static PVMS 16
 fn pm_raw v:i64 -> i64
-  s = static PMS
+  s = static PVMS
   was = s.u64[1]
   s.u64[1] = v
   ret was
 endfn
 fn pm_cover v:i64 -> i64
-  s = static PMS
+  s = static PVMS
   was = s.u64[0]
   s.u64[0] = v
   ret was
 endfn
 fn pm_now -> i64
-  s = static PMS
+  s = static PVMS
   if s.u64[1] != 0
     ret 0
   end
