@@ -10,6 +10,10 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GROUPS = [('places', 'Getting around'), ('files', 'Files'), ('text', 'Text'), ('numbers', 'Numbers and codes'), ('time', 'Time'), ('pc', 'This PC'),
           ('network', 'Network'), ('settings', 'Settings'), ('apps', 'Apps and windows'), ('helpers', 'Assistants'), ('scripts', 'Scripts'), ('terminal', 'The Terminal')]
 class C: pass
+def none():
+    """apps/cmds_none.txt: [(names, what is said)]"""
+    r = [l.rstrip('\n').split('|') for l in open(os.path.join(root, 'apps', 'cmds_none.txt'), encoding='ascii') if l.strip() and l[0] != '#']
+    return [(a.split(), b) for a, b in r]
 def load():
     out = []
     for n, l in enumerate(open(os.path.join(root, 'apps', 'cmds.txt'), encoding='ascii'), 1):
@@ -50,6 +54,15 @@ def table(cs):
     for i, c in enumerate(cs):
         s = c.how.split(':')[1] if ':' in c.how else ''
         on += bytes([len(s)]) + s.encode()
+    # the names that have nothing to do here: the sentence, then the names it is for, each with its length before it, and a 0
+    no = bytearray(); ours = names(cs)
+    for a, b in none():
+        assert len(b) < 250, b
+        no += bytes([len(b)]) + b.encode()
+        for n in a:
+            if n not in ours: no += bytes([len(n)]) + n.encode()
+        no += b'\0'
+    o += [hexs('CMNO', no)]
     o += ['const CMG_N %d' % len(GROUPS), hexs('CMNT', t), hexs('CMH', h), hexs('CMOX', x), hexs('CMK', kinds), hexs('CMG', gn), hexs('CMO', on)]
     o += ['fn cm_do win:i64 c:i64']
     for i, c in enumerate(cs):
@@ -65,6 +78,9 @@ def doc(cs):
             if c.group != a: continue
             also = ' (also %s)' % ', '.join('`%s`' % x for x in c.also) if c.also else ''
             o.append('| `%s`%s | %s | %s | %s |' % (c.usage.replace('|', '\\|'), also, e(c.what), ', '.join(c.win), ', '.join(c.lin)))
+    o += ['', '## Names that have nothing to do here', '', '| On Windows or Linux | Why |', '|---|---|']
+    ours = names(cs)
+    for a, b in none(): o.append('| %s | %s |' % (', '.join(x for x in a if x not in ours), b))
     return '\n'.join(o) + '\n'
 if __name__ == '__main__':
     sys.stdout.write(doc(load()) if sys.argv[1:] == ['doc'] else table(load()))

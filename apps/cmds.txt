@@ -9,19 +9,19 @@ go|cd|places||go [folder or @place]|Go to a folder. Alone it goes home|cd chdir 
 back||places||back|Go to the folder you were in before|popd|popd
 up||places||up [how many]|Go to the folder above, or several up||
 here|pwd|places||here|The folder you are in|get-location|pwd
-place|places|places||place [name] [folder]|Remember a folder under a name, to go there with go @name. Alone it lists them|pushd|pushd dirs
+place|places|places||place [name] [folder]|Remember a folder under a name, to go there with go @name. Alone it lists them|pushd subst|pushd dirs
 list|ls|places||list [-long] [-all] [-size] [-new] [-plain] [folder or names]|What is in a folder. -size and -new put the largest or the newest first|dir get-childitem|ls dir vdir
 tree||places||tree [folder]|A folder with all that is in it, as a tree|tree|tree
 seek||places||seek <name or *.txt> [folder] [-files] [-folders] [-over 10k] [-under 1m]|Find files by their name, in a folder and all below it|where forfiles|find locate
 latest||places||latest [how many] [folder]|The files that were changed last|forfiles|find
 tally||places||tally [folder]|How many files and folders there are, and how large they are together|dir|find
-sizes||places||sizes [folder]|What takes the room in a folder, the largest first|diskusage|du ncdu
-room|df,free|places||room|How full the drive and the memory for your files are|freedisk fsutil|df free
+sizes||places||sizes [folder]|What takes the room in a folder, the largest first|diskusage cleanmgr|du ncdu
+room|df,free|places||room|How full the drive and the memory for your files are|freedisk fsutil vol|df free
 
-show|cat|files||show <files> [-numbers]|Say what is in files, one after the other|type get-content|cat zcat
+show|cat|files||show <files> [-numbers]|Say what is in files, one after the other|type get-content more|cat zcat less more
 new|touch|files||new <files>|Make empty files. A file that is there is marked as changed now|new-item|touch mktemp mknod
 folder|mkdir|files||folder <folders>|Make folders, with the ones above them that are missing|md mkdir|mkdir
-copy|cp|files||copy <from> <to> [-over]|Copy files or folders. Several go into a folder. -over replaces what is there|copy xcopy copy-item|cp install
+copy|cp|files||copy <from> <to> [-over]|Copy files or folders. Several go into a folder. -over replaces what is there|copy xcopy copy-item replace|cp install
 move|mv|files||move <from> <to> [-over]|Move files or folders, or give one a new name|move move-item|mv
 rename||files||rename <old> <new>|A new name. With a star it does many: rename *.txt *.md|ren rename rename-item|rename
 bin||files||bin [files]|Put files into the Recycle bin. Alone it says what is in it|recycle|trash gio
@@ -35,10 +35,11 @@ same||files||same <file> <file>|Are two files the same, and where do they begin 
 differ||files||differ <old> <new>|The lines that went and the lines that came|fc compare-object|diff sdiff
 twins||files||twins [folder]|Files with the same contents||fdupes
 inside||files||inside <file> [from byte]|A file's bytes as numbers and letters|format-hex debug|xxd hexdump od hd
+readable||files||readable <files> [-over 8]|The words that can be read in any file, such as a program: four letters in a row or more||strings
 split||files||split <file> <size>|Cut a large file into pieces: name.1, name.2 and so on. show name.1 name.2 > name puts them together||split csplit dd
 blank||files||blank <file> <size>|Make a file of that size, full of zeros|fsutil|fallocate truncate
 shorten||files||shorten <file> <size>|Cut a file off after so many bytes||truncate
-pack||files||pack <files>|Put files into a .zip, as Files does|compress-archive tar makecab compact|zip tar gzip
+pack||files||pack <files>|Put files into a .zip, as Files does|compress-archive tar makecab compact diantz|zip tar gzip bzip2 xz zstd 7z
 nameof||files||nameof <paths>|The last part of a path||basename
 folderof||files||folderof <paths>|A path without its last part||dirname
 endingof||files||endingof <paths>|What a name ends in, such as txt|assoc ftype|
@@ -46,7 +47,7 @@ full||files||full <paths>|The whole path, from the start of the drive|resolve-pa
 import||files|old:import|import|Bring in the files of a transfer drive|import|mount
 export||files|old:export|export <file>|Put a file on the transfer drive|export|
 
-say|echo|text||say <words>|Say words, or put them into a file with > or >>. \n begins a new line|echo write-output|echo printf
+say|echo|text||say <words>|Say words, or put them into a file with > or >>. \n begins a new line|echo write-output msg wall|echo printf wall logger
 sift||text||sift <words or pattern> [files] [-not] [-case] [-count] [-numbers] [-names] [-pattern]|Only the lines that hold the words|find findstr select-string|grep egrep fgrep rgrep rg ack
 swap||text||swap <old> <new> [files] [-save]|Put other words in the place of words. -save writes the files again||sed
 first||text||first [how many] [files]|The first lines, ten if you do not say|select-object|head
@@ -86,7 +87,7 @@ paste||text||paste|Say what is on the clipboard|get-clipboard|wl-paste
 
 calc||numbers|old:calc|calc 12*3.5|Work out a sum|set|bc expr
 math||numbers||math <sum>|A larger calculator: + - * / % ^ ( ) sqrt sin cos tan atan log ln exp abs round floor ceil pi e||bc dc awk
-convert||numbers||convert <number> <unit> <unit>|From one unit to another: convert 5 miles km. convert alone lists them||units
+convert||numbers||convert <number> <unit> <unit>|From one unit to another: convert 5 miles km. convert alone lists them||units numfmt
 base||numbers||base <number> [to]|A number in other bases. 0x and 0b are understood: base 255 16||printf
 range||numbers||range <from> <to> [step]|Numbers, one on a line||seq
 total||numbers||total [files]|The sum of the numbers that come in, one on a line, with mean, smallest and largest|measure-object|awk datamash
@@ -110,7 +111,7 @@ now|date|time||now|The day and the time|date time get-date|date hwclock
 month||time||month [month] [year]|A month as a calendar||cal ncal
 day||time||day <2027-03-01> [+10]|The day of the week of a date, and the day so many days on||date
 until||time||until <date> [date]|How many days to a date, or between two|new-timespan|date
-wait||time||wait <seconds>|Go on with the rest of the line or the script after a while|timeout start-sleep|sleep
+wait||time||wait <seconds>|Go on with the rest of the line or the script after a while|timeout start-sleep waitfor|sleep
 every||time|own|every <seconds> [5x] <command>|Do a command again and again. Ctrl+C stops it||watch cron
 timer||time||timer <minutes or 90s>|Rings when the time is over|timeout|at
 clock||time|own|clock <command>|How long a command takes|measure-command|time hyperfine
@@ -119,8 +120,8 @@ uptime||time||uptime|How long NeOS has been running|systeminfo|uptime
 machine|uname|pc||machine|This PC and its NeOS on one page|systeminfo ver msinfo32 get-computerinfo|uname neofetch inxi hostnamectl
 processor||pc||processor|The processor: its name, speed, cores and how busy it is|wmic|lscpu nproc mpstat arch
 memory||pc||memory|The memory: how much there is and who has it|mem|free vmstat
-load||pc||load|What the PC is doing now: processor, memory, drive, network|perfmon typeperf|top htop iostat sar
-hardware||pc||hardware|The devices inside this PC|driverquery devcon pnputil|lspci lshw lsmod
+load||pc||load|What the PC is doing now: processor, memory, drive, network|perfmon typeperf sysmon|top htop iostat sar vmstat iostat
+hardware||pc||hardware|The devices inside this PC|driverquery devcon pnputil|lspci lshw lsmod lsusb lsmem
 drives||pc||drives|The drives, how large they are and what they are|diskpart wmic list mountvol|lsblk blkid fdisk parted
 battery||pc|old:battery|battery|How full it is, and for how long|powercfg|acpi upower
 devices||pc|raw:devices|devices [what]|Paired devices. devices help lists what else it can do||bluetoothctl
@@ -128,22 +129,22 @@ services||pc|old:services|services [crash or fail] [name]|The services that run 
 modules||pc|old:modules|modules [out or in] [name]|The parts NeOS can load and take out|driverquery|lsmod modprobe insmod rmmod modinfo
 reports||pc||reports [number]|What went wrong lately, or one report in full|eventvwr wevtutil get-eventlog|dmesg journalctl last
 tpm||pc|old:tpm|tpm [on or off]|Tie the drive to this PC|tpmtool manage-bde|
-update||pc|old:update|update|Look for a new NeOS on the other drives|wuauclt winget|apt dnf yum pacman
+update||pc|old:update|update|Look for a new NeOS on the other drives|wuauclt winget sfc|apt dnf yum pacman
 snapshot||pc|old:snapshot|snapshot [now]|The copy of your files kept on the drive, or take a new one|vssadmin wbadmin|timeshift
-restore||pc|old:restore|restore [off]|Put the files of the snapshot back at the next start|rstrui|
+restore||pc|old:restore|restore [off]|Put the files of the snapshot back at the next start|rstrui recover repair wbadmin|
 lock||pc|old:lock|lock|Lock the screen|rundll32|loginctl
 sleep||pc|old:sleep|sleep|Put the PC to sleep. To wait in a script, use wait||systemctl
 restart||pc|old:restart|restart|Restart the PC|shutdown restart-computer|reboot
 off|poweroff|pc|old:poweroff|off|Shut the PC down|shutdown logoff stop-computer|shutdown halt init
 about||pc|old:about|about|What NeOS is|winver|
 version|ver|pc|old:ver|version|The version of NeOS|ver winver|lsb_release
-me|whoami|pc||me|Your account's name|whoami|whoami id logname who users w groups
+me|whoami|pc||me|Your account's name|whoami quser qwinsta|whoami id logname who users w groups
 name|hostname|pc|old:hostname|name|The name of this PC|hostname|hostname
 
-network||network||network|How this PC is connected: its address, the router, the name server|ipconfig getmac get-netipconfiguration|ifconfig ip nmcli iw route
-ping||network||ping <address or name>|Does another computer answer, and how fast|ping test-connection|ping
+network||network||network|How this PC is connected: its address, the router, the name server|ipconfig getmac get-netipconfiguration nbtstat netsh|ifconfig ip nmcli iw route
+ping||network||ping <address or name>|Does another computer answer, and how fast|ping test-connection pathping|ping
 lookup||network||lookup <name>|The address behind a name|nslookup resolve-dnsname|dig host nslookup getent
-traffic||network||traffic|What has gone in and out|netstat|ss netstat iftop nload
+traffic||network||traffic|What has gone in and out|netstat pktmon|ss netstat iftop nload
 fetch||network|raw:fetch|fetch <https address>|Get a page. Alone it says what came of it|curl invoke-webrequest|curl wget lynx
 
 dark||settings||dark [on, off or auto]|Dark mode|color|
@@ -154,15 +155,15 @@ setting||settings||setting [name] [value]|All the settings that can be changed h
 look||settings|raw:look|look [words]|How NeOS looks, or change it in your own words|themes|
 sound||settings|old:sound|sound|Play the NeOS chime||aplay speaker-test
 
-open||apps||open <app or file>|Open an app, or a file in its app|start explorer invoke-item|xdg-open open
+open||apps||open <app or file>|Open an app, or a file in its app|start explorer invoke-item extract expand|xdg-open open unzip gunzip bunzip2 unxz 7z
 edit||apps||edit <file>|Open a file in the Text Editor|edit notepad|nano vi vim emacs ed
 view||apps||view <picture>|Open a picture in Images|mspaint|feh display
 apps||apps||apps [words]|The apps there are|get-startapps|
-tasks|top|apps||tasks|All that runs, with its share of the processor and its memory|tasklist query get-process|ps top pgrep pidof
+tasks|top|apps||tasks|All that runs, with its share of the processor and its memory|tasklist query get-process qprocess|ps top pgrep pidof
 windows|ps|apps||windows|The open windows and their numbers||wmctrl
 front||apps||front <number or app>|Bring a window to the front|start|fg wmctrl
 close|kill|apps||close <number or app>|Close a window|taskkill tskill stop-process|kill killall pkill xkill
-exit||apps||exit|Close this Terminal|exit|exit logout
+exit||apps||exit|Close this Terminal|exit end|exit logout
 run||apps|raw:run|run <program.exe> [arguments]|Run a Windows program in its own box|start|wine
 pc||apps|old:pc|pc <source.p> <result>|Compile a P-Type program|csc|gcc cc make
 
@@ -171,20 +172,21 @@ chat||helpers|raw:chat|chat <who> <words>|Talk to VEGA or to an agent|msg|talk w
 agent||helpers|old:agent|agent <1 to 5>|Run that agent's task. agent last says how it ended||
 circuit||helpers|raw:circuit|circuit [name]|The jobs for agents, or start one. Also status, stop, log, forget|schtasks|
 
-let||scripts||let [name = value]|Keep a value, to use with $name. let n = $n + 1 adds. Alone it lists them|set setx|export set declare env printenv
+let||scripts||let [name = value]|Keep a value, to use with $name. let n = $n + 1 adds. Alone it lists them|set setx setlocal|export set declare env printenv
 nick||scripts||nick [name = command]|A short name of your own for a command. Alone it lists them|doskey set-alias|alias
 forget||scripts||forget <names>|Forget a value, a nickname or a place|remove-item|unset unalias
-script|call|scripts|own|script <file> [words]|Do the commands in a file. $1 is the first word, $0 the file|call cmd powershell cscript|bash sh source
+script|call|scripts|own|script <file> [words]|Do the commands in a file. $1 is the first word, $0 the file|call cmd powershell cscript exec|bash sh source exec
 repeat||scripts|own|repeat <times> <command>|Do a command several times. $it counts|for|yes seq
 each||scripts|own|each <words or *.txt> do <command>|Do a command for each of them. $it is the one|for forfiles foreach-object|for xargs parallel
 if||scripts|own|if <question> then <command> [else <command>]|if exists a.txt then ..., if $n > 3 then ..., if not ...|if|if test
 while||scripts|own|while <question> do <command>|Do a command as long as the question is true|while|while until
+input||scripts||input [words]|Asks, and waits for a line to be typed. What was typed is then $answer|choice pause read-host|read
 stop||scripts|own|stop|End a script here|exit goto|exit return break
 fail||scripts||fail [words]|Say that something went wrong. After two bars comes what is done then|exit|false
 nothing||scripts||nothing|Does nothing, and does it well|rem|true
 
 help|man|terminal||help [command, group or words]|What a command does. help all lists every one, and a Windows or Linux name finds ours|help get-help|man info apropos whatis help
-which||terminal||which <names>|What a word is: a command, a nickname, an app|where get-command|which type whereis command
+which||terminal||which <names>|What a word is: a command, a nickname, an app|where get-command path|which type whereis command
 history||terminal||history|The last 16 commands|doskey get-history|history
 again||terminal|own|again [number]|The last command once more, or one of the history||fc
 clear|cls|terminal|old:clear|clear|Empty the screen. Ctrl+L does the same|cls clear-host|clear reset tput

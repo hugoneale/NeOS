@@ -1423,6 +1423,37 @@ fn cm_hexdigit v:i64 -> i64
   end
   ret 87 + v
 endfn
+; runs of letters that can be read, as they stand in any file
+fn cm_readable win:i64
+  least = 4
+  k = nsh_optv("over")
+  if k >= 0
+    p = static NSHAP
+    least = clamp(nsh_num(slice(p, k >> 16, k & 65535)), 1, 200)
+  end
+  if nsh_ok(0, NSH_ARGS) == 0
+    ret
+  end
+  if nsh_gather(1) == 0
+    ret
+  end
+  n = inp_l()
+  a = 0
+  e = n + 1
+  for i 0 e
+    c = 0
+    if i < n
+      c = inp_at(i)
+    end
+    if btw(c, 32, 126) == 0
+      if i - a >= least
+        out_in(a, i - a)
+        out_nl()
+      end
+      a = i + 1
+    end
+  end
+endfn
 fn cm_inside win:i64
   if nsh_ok(1, 2) == 0
     ret

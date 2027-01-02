@@ -66,6 +66,7 @@ const NQ_RAW 64       ; 1: files are put together as they are, without an end of
 const NQ_SINK 65      ; how much is in NSHSK, + 1; 0: what is said goes on the screen
 const NQ_GIVEN 66     ; how much stands in the input before the first command of a pipe, + 1
 const NSH_ROUNDS 20000
+const NSH_FAR 0x4000000000000000   ; the tick `input` waits for: until a line is typed
 ; what a Terminal waits for: 32 of 512 bytes
 const NJ_KIND 0      ; 0 nothing, 1 the rest of a line, 2 the rest of a script, 3 a command again and again, 4 a timer, 5 an answer of the network
 const NJ_DUE 1
@@ -1227,8 +1228,31 @@ fn cm_old c:i64 dst:buf -> i64
   end
   ret l
 endfn
+; is s the name of something that has nothing to do here? Then it is said why. NSHNO: the sentence starts there, its length
+fn cm_none s:buf -> i64
+  t = static CMNO
+  e = len(t)
+  p = 0
+  while p < e
+    a = p
+    p += 1 + t[p]
+    while t[p] != 0
+      n = t[p]
+      if uw_eq(slice(t, p + 1, n), n, s, len(s)) != 0
+        nsh_fail(slice(t, a + 1, t[a]))
+        ret 1
+      end
+      p += 1 + n
+    end
+    p += 1
+  end
+  ret 0
+endfn
 fn nsh_unknown s:buf r:i64
   if r < 0
+    if cm_none(s) != 0
+      ret
+    end
     nsh_err("command not found: ", s)
     nsh_near(s)
     ret
@@ -2646,6 +2670,12 @@ fn nsh_line win:i64
   in = static ATIN
   nsh_begin(win)
   n = tq_get(win, T_ILEN)
+  if njob_get(win, NJ_DUE) >= NSH_FAR
+    ; input waits for this line
+    r = nv_set(NV_LET, "answer", slice(in, win * 128, n))
+    njob_set(win, NJ_DUE, 1)
+    ret
+  end
   r = nsh_put(0, 0, slice(in, win * 128, n))
   nsh_do(win, 0)
   nsh_late()

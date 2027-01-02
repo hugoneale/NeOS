@@ -34,6 +34,15 @@ def sha(b): return hashlib.sha256(b).hexdigest()
 W = lambda *a: ''.join(x + '\n' for x in a)
 # a group: lines to type, each with what it must say. None: it is done and what it says is not compared here. A function says if it is right
 GROUPS = {}
+EVERYDAY = '''cd dir copy xcopy robocopy move del erase ren md mkdir rd rmdir type more find findstr fc comp sort tree attrib icacls where start tasklist taskkill systeminfo ipconfig
+ping tracert nslookup netstat netsh route shutdown sc schtasks reg chkdsk format diskpart echo set setx path date time timeout pause choice call for if goto rem cls help exit title color ver vol label subst
+whoami hostname driverquery sfc assoc ftype clip cipher compact tar curl ssh winget powershell doskey pushd popd query
+ls cat cp mv rm ln touch head tail less grep sed awk cut paste join tr uniq wc tac rev nl fold fmt expand unexpand split csplit comm diff cmp od xxd strings base64 md5sum sha256sum cksum sum factor seq shuf
+numfmt tee xargs basename dirname realpath readlink stat file du df free truncate dd mktemp chmod chown chgrp umask sudo su useradd passwd ps top kill pkill jobs bg fg nohup crontab at watch sleep uptime uname arch nproc lscpu lspci
+lsusb lsblk dmesg journalctl systemctl mount umount fdisk mkfs fsck ip ifconfig ss dig host wget scp rsync apt dnf pacman snap man which alias unalias export env printenv read test true false yes cal date bc expr
+history clear reset screen tmux vi nano gzip gunzip zip unzip printf id groups who logname link unlink nice sync patch git python gcc make'''
+# plain words both of them also use
+SHARED = 'banner base64 clear clip copy edit exit export factor help history if import move open ping primes rename split tree uptime which while'
 SET = [('!say "green tea\\nblack tea\\ncoffee\\n\\nmint tea\\nblack tea" > a.txt', None)]
 GROUPS['places'] = [
   ('here', '/home/neo\n'), ('go Documents', ''), ('here', '/home/neo/Documents\n'), ('back', lambda s: 1), ('here', '/home/neo\n'),
@@ -54,7 +63,7 @@ GROUPS['files'] = SET + [
   ('spare a.txt', None), ('list a*.txt', lambda s: len(s.split('\n')) == 3), ('facts a.txt', lambda s: '47' in s), ('inside a.txt', lambda s: '67 72 65 65 6e' in s and 'green tea' in s),
   ('split a.txt 20', None), ('show a.txt.1 a.txt.2 a.txt.3', TEA.decode()), ('blank z 1000', ''), ('hash z', lambda s: sha(bytes(1000)) in s), ('shorten z 10', ''), ('hash z', lambda s: sha(bytes(10)) in s),
   ('nameof /x/y.tar.gz', 'y.tar.gz\n'), ('folderof /x/y.txt', '/x\n'), ('endingof y.txt', 'txt\n'), ('full a.txt', '/home/neo/a.txt\n'),
-  ('emptybin -yes', None), ('bin', lambda s: '1.md' not in s), ('!pack a.txt d', None),
+  ('say abcdefgh > bb', None), ('blank zz 3', ''), ('show zz bb zz | readable', 'abcdefgh\n'), ('readable -over 9 bb', ''), ('emptybin -yes', None), ('bin', lambda s: '1.md' not in s), ('!pack a.txt d', None),
 ]
 GROUPS['text'] = SET + [
   ('sift tea a.txt', W('green tea', 'black tea', 'mint tea', 'black tea')), ('sift -not tea a.txt', W('coffee', '')), ('sift -count TEA a.txt', '4\n'), ('sift -case TEA a.txt && say no', ''),
@@ -90,6 +99,7 @@ GROUPS['time'] = [
   ('now', 'Saturday 2 January 2027, 14:30\n'), ('month 2 2028', lambda s: re.findall(r'\d+', s.split('\n', 2)[2] if 0 else s)[-1] == '29'), ('day 2027-03-01', lambda s: 'Monday' in s), ('day 2027-03-01 +10', lambda s: '2027' in s and '11' in s and 'Thursday' in s),
   ('until 2027-03-01 2027-12-25', lambda s: '299' in s), ('uptime', lambda s: re.search(r'\d', s)), ('clock range 1 3', lambda s: s.startswith('1\n2\n3\n')),
   ('!say a >>~/o.txt; wait 1; say b >>~/o.txt', None), ('T60', None), ('say c', 'a\nb\nc\n'), ('!every 1 2x say e >>~/o.txt', None), ('T100', None), ('say f', 'e\ne\nf\n'),
+  ('!input who', None), ('!Hugo', None), ('T10', None), ('say $answer', 'Hugo\n'), ("!say 'input name' > q.neo;say 'say hi $answer >>~/o.txt' >> q.neo", None), ('!script q.neo', None), ('!Ann', None), ('T10', None), ('say q', 'hi Ann\nq\n'),
   ('!timer 1s', None), ('T60', None), ('say done', 'done\n'),
 ]
 GROUPS['pc'] = [
@@ -124,11 +134,32 @@ def check(name):
         except Exception as e: fine = False
         if not fine: bad.append('%s: %s said %r%s' % (name, c, v[:300], '' if callable(w) else ', not %r' % w))
     return bad, said, p
+def paper():
+    """the table itself, without the simulator"""
+    import gencmds
+    cs, bad = gencmds.load(), []; names = gencmds.names(cs); none = [x for a, b in gencmds.none() for x in a]
+    src = ''.join(open('apps/' + f).read() for f in ('neosh.p', 'cm_files.p', 'cm_text.p', 'cm_num.p', 'cm_sys.p'))
+    for c in cs:
+        if c.how == '' and '\nfn cm_%s win:i64' % c.name not in src: bad.append('no function for ' + c.name)
+        if c.how == 'own' and c.name != 'each' and 'CM_' + c.name.upper() not in src: bad.append('nothing reads ' + c.name)
+        if c.usage.split()[0] != c.name: bad.append('how %s is written begins with another word' % c.name)
+    told = {c.name for c in cs if not any(c.name == n for n in names)}
+    if told: bad.append('not in the table: %s' % told)
+    if open('docs/COMMANDS.md').read() != subprocess.run([sys.executable, 'tools/gencmds.py', 'doc'], capture_output=True, text=True).stdout: bad.append('docs/COMMANDS.md is not what tools/gencmds.py doc writes')
+    # the kinds of job: every command of GNU coreutils and the ones an everyday Windows or Linux user types have an answer, ours or why not
+    for n in EVERYDAY.split():
+        if n not in names and n not in none: bad.append('nothing is said to who types ' + n)
+    # names of our own: what a command is called first is not what Windows or Linux call theirs, but for plain words both share
+    same = sorted(c.name for c in cs if c.name in c.win + c.lin)
+    if same != sorted(SHARED.split()): bad.append('called as on Windows or Linux: %s' % ' '.join(sorted(set(same) ^ set(SHARED.split()))))
+    print('%s: the table: %d commands, %d names, %d of Windows and Linux that have nothing to do here' % ('FAIL' if bad else 'ok', len(cs), len(names), len(none)))
+    for b in bad: print('   ', b)
+    return len(bad)
 def main():
     arg = sys.argv[1:]; show = arg[:1] == ['show']
     if show: arg = arg[1:]
     names = [n for n in GROUPS if not arg or any(a in n for a in arg)]
-    fails = 0
+    fails = 0 if arg else paper()
     with ThreadPoolExecutor(4) as ex:
         for name, (bad, said, p) in zip(names, ex.map(check, names)):
             print('%s: %s: %d lines typed, %d as they should be' % ('FAIL' if bad else 'ok', name, len(said), len(said) - len(bad)))

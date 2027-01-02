@@ -29,4 +29,7 @@ Adding or changing an app touches, in order: its `.p` file, its words in `string
 Every control also needs its tooltip: a line in `tips/` or `pkg/<name>/tips.txt` (`docs/TIPS.md`, checked by `tests/test_tips.py`).
 `strings.txt` is 30 KB and every branch edits it: search for your keys, add lines next to your app's, and read nothing else of it.
 
+The Terminal's commands: a line in `cmds.txt` and a function `cm_<name>` in `cm_files.p`, `cm_text.p`, `cm_num.p` or `cm_sys.p`; `neosh.p` is the
+language around them; `tests/test_commands.py` (simulator, 10 s), `docs/COMMANDS.md` is generated (`tools/gencmds.py doc`).
+
 `panels.p`, `webcss.p` and `terminal.p` are 40 to 50 KB each. Find the function with `git grep -n '^fn '` and read that range.

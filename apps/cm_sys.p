@@ -1129,6 +1129,18 @@ fn cm_fail win:i64
   end
   nq_set(NQ_FAIL, 1)
 endfn
+; the line that is typed next is $answer (nsh_line)
+fn cm_input win:i64
+  if nq(NQ_TTY) == 0
+    nsh_fail("input waits for you, so it stands alone in its line, without > or |")
+    ret
+  end
+  if arg_n() > 1
+    cm_outwords(1)
+    out_nl()
+  end
+  nq_set(NQ_WAIT, NSH_FAR)
+endfn
 fn cm_nothing win:i64
 endfn
 
@@ -1289,6 +1301,9 @@ fn cm_help win:i64
           found = 1
         end
       end
+    end
+    if found == 0
+      found = cm_none(s)
     end
     if found == 0
       nsh_errk("there is no command and no help for ", i)
