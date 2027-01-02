@@ -2,6 +2,20 @@
 ; for each sheet its tint and how solid it is; the ground begins black to white. Standard output: lo, hi, the ratio, the least solid last sheet for want, the ink for want
 static HIN 4194304
 static HOUT 4194304
+; nothing is written down here before it is painted (shell/part.p)
+fn rp_on -> i64
+  ret 0
+endfn
+fn rp_sum x:i64 y:i64 w:i64 h:i64 -> i64
+  ret 0
+endfn
+fn rp_known n:i64 at:i64 -> i64
+  ret 0
+endfn
+fn rp_show x:i64 y:i64 w:i64 h:i64
+endfn
+fn rp_learn n:i64 at:i64
+endfn
 fn main -> i64 !os
   s = static HIN
   d = static HOUT

@@ -15,7 +15,7 @@
 ; RULE: like with a card, code that writes pixels into FB while the desktop is drawn has to do it in a function that notes itself here.
 ; Compact P-Type (lowered by `p op`).
 
-const RP_MAX 16384
+const RP_MANY 16384
 const RP_T 2040          ; tiles: 34 rows of 60
 const RP_ROWS 34
 const RP_COLS 60
@@ -145,13 +145,13 @@ fn rp_new kind:i64 x0:i64 y0:i64 x1:i64 y1:i64 -> i64
   x1 = imin(x1, gget(G_W))
   y1 = imin(y1, gget(G_H))
   if x1 <= x0
-    ret RP_MAX * 16
+    ret RP_MANY * 16
   end
   if y1 <= y0
-    ret RP_MAX * 16
+    ret RP_MANY * 16
   end
   n = s.u64[1]
-  if n >= RP_MAX
+  if n >= RP_MANY
     ; too many: what there is is painted now, all of it, and the rest goes on top as another list
     rp_paint(1)
     s.u64[0] = 1
@@ -206,7 +206,7 @@ fn rp_hash k:i64 n:i64 -> i64
 endfn
 ; done: n words were set. Every tile it touches hears of it
 fn rp_seal k:i64 n:i64
-  if k >= RP_MAX * 16
+  if k >= RP_MANY * 16
     ret
   end
   rp_tell(k, rp_hash(k, n))
@@ -245,7 +245,7 @@ fn rp_wall
 endfn
 ; glass: a tile shows the tiles round it; and its edge shines where the pointer is near
 fn rp_glass k:i64 n:i64
-  if k >= RP_MAX * 16
+  if k >= RP_MANY * 16
     ret
   end
   o = static RPO
@@ -332,7 +332,7 @@ endfn
 ; a piece of the picture is kept: what stood there goes into the number of what is laid back later
 fn rp_snap x:i64 y:i64 w:i64 h:i64
   k = rp_new(OP_SNAP, x & -2, y, x + w + 1 & -2, y + h)
-  if k >= RP_MAX * 16
+  if k >= RP_MANY * 16
     ret
   end
   o = static RPO
@@ -353,7 +353,7 @@ fn rp_snap x:i64 y:i64 w:i64 h:i64
 endfn
 fn rp_blend x:i64 y:i64 w:i64 h:i64 al:i64
   k = rp_new(OP_BLEND, x & -2, y, x + w + 1 & -2, y + h)
-  if k >= RP_MAX * 16
+  if k >= RP_MANY * 16
     ret
   end
   rp_arg(k, 0, al)
@@ -654,7 +654,7 @@ fn rp_run
   fb = static FB
   rp_side(fb, lv, 0)
   for i 0 n
-    rp_do(i * 16)
+    rp_lay(i * 16)
   end
   clip(0, 0, 0, 0)
   rp_side(fb, lv, 1)
@@ -679,7 +679,7 @@ fn rp_full
 endfn
 
 ; paint drawing k in each rectangle of its level
-fn rp_do k:i64
+fn rp_lay k:i64
   o = static RPO
   a = static RPQA
   p = static RPQ

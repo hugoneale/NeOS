@@ -1502,12 +1502,8 @@ fn sys_rates !hw
       others = add others v
       a = mul v 1000
       a = udiv a c
-      kb = call pget p P_MMAP
-      kb = sub kb U_MMAP_BASE
-      kb = shr kb 12
-      pg = call pget p P_PAGES
-      kb = add kb pg
-      kb = shl kb 2
+      ; its own pages and those it asked for; where they lie says nothing, the place is drawn by lot (kernel/proc.p)
+      kb = call kv_kib p
     end
     j = shl p 1
     st64 sp j a

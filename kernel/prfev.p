@@ -106,9 +106,7 @@ endfn
 
 ; the KiB process pid holds
 fn kv_kib pid:i64 -> i64
-  kb = call pget pid P_MMAP
-  kb = sub kb U_MMAP_BASE
-  kb = shr kb 12
+  kb = call pget pid P_MAP
   pg = call pget pid P_PAGES
   kb = add kb pg
   kb = shl kb 2

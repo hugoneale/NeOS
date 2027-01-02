@@ -81,6 +81,8 @@ endfn
 fn gq_on -> i64
   ret 0
 endfn
+fn rp_other
+endfn
 fn gq_up t:i64 ofs:i64 xy:i64 wh:i64 stride:i64
 endfn
 fn theme_gpu ms:i64 done:i64

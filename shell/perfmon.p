@@ -20,7 +20,7 @@ const PQ_TAIL 8192       ; what the longest reading may need
 
 ; PQS: 0 readings, 1 clocks at the last one, 2 ms at the last one, 3 second it stands for, 4 clocks in a microsecond, 5 events so far, 6 half of
 ; PQP that holds the finished table, 7 window in front, 8 clocks the monitor itself used since the recording began, 9 the thread + 1,
-; 10 KiB of the large buffers, 11 the second of the last whole minute, 12 agent's process, 13 its generation, 14 its agent
+; 10 KiB of the image and its large buffers, 11 the second of the last whole minute, 12 agent's process, 13 its generation, 14 its agent
 static PQS 256
 static PQNOW 256         ; the words of prf_get 0
 static PQCO 256          ; each core's own share
@@ -685,7 +685,7 @@ fn pq_table el:i64 dms:i64 !hw
     end
   end
   ; the kernel's own threads: the network's and USB's belong to those, the language model has a row, the rest is the kernel
-  ai = mdl_tid()
+  ai = mdl_get(6)
   kern = pq_row(p, 5, -1)
   p.u64[kern + 5] = 0
   p.u64[kern + 7] = 0
@@ -720,8 +720,7 @@ fn pq_table el:i64 dms:i64 !hw
   ; memory: programs by their pages; the desktop is the image and its large buffers; what is left the kernel handed out
   tot = pmm_total() * 4
   taken = tot - pmm_free_count() * 4
-  f = dataend
-  desk_kb = (f - 0x100000) / 1024 + s.u64[10]
+  desk_kb = s.u64[10]
   aikb = bud_used(BUD_AI) * 4
   n.u64[11] = tot
   n.u64[12] = taken
@@ -789,8 +788,9 @@ fn pq_record
   pq_w(pq_when(PG_NET, n.u64[21]))
   pq_w(pq_when(PG_NET, n.u64[22]))
   pq_w(pq_when(PG_PIC, n.u64[23]))
-  pq_w(pq_when(PG_PIC, n.u64[24]))
+  ; the slowest picture of this second, not the average: a report names that one
   t = static PQT
+  pq_w(pq_when(PG_PIC, imax(t.u32[9 * PQ_SEC + pq_s(3) % PQ_SEC], 1) - 1))
   pq_w(pq_when(PG_PIC, imax(t.u32[8 * PQ_SEC + pq_s(3) % PQ_SEC], 1) - 1))
   for i 7 11
     pq_w(pq_when(PG_KERN, n.u64[i]))

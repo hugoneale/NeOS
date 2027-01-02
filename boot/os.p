@@ -315,8 +315,9 @@ fn os_kernel_init !hw
   call pmm_init
   call vm_init
   ; the large buffers that are not part of the image (kernel/late.p): all RAM is mapped from here on
-  fr0 = call pmm_free_count
   call late_init
+  ; what is taken now is the image and its large buffers (shell/perfmon.p)
+  fr0 = call pmm_total
   fr1 = call pmm_free_count
   fr0 = sub fr0 fr1
   call pq_late fr0
