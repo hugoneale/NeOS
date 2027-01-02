@@ -13,6 +13,13 @@ HW_USBD|usb devices in use:
 HW_PS2|keyboard port of the PC itself (PS/2): 
 HW_YES|yes
 HW_NO|no
+HW_CLOCK|processor clock, MHz: 
+HW_CLKBY|, known from 
+HW_CLK0|a guess
+HW_CLK1|the timer chip
+HW_CLK2|the ACPI timer
+HW_CLK3|the processor itself
+HW_CLK4|the battery clock
 HW_TIMER|timer measured without the old PC timer
 HW_KEY|Press a key to go on. NeOS goes on by itself in 30 seconds.
 HW_KEYOK|key received: the keyboard works

@@ -2482,6 +2482,7 @@ fn neboot_main -> i64 !hw
       end
       call sset S_SCR SC_OFF
     end
+    call tsc_check
     t = call ms_now
     call mo_clock_set t
     call work_step

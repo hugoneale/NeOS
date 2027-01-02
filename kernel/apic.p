@@ -1,4 +1,4 @@
-; Local APIC: enable, calibrate its timer against the PIT, run it periodic as the scheduler tick (vector 0x40).
+; Local APIC: enable, calibrate its timer (boot/clock.p knows the time), run it periodic as the scheduler tick (vector 0x40).
 mmio LAPIC 0xfee00000 4096
 const LA_ID 8
 const LA_TPR 0x20
@@ -51,93 +51,63 @@ fn lapic_id -> i64 !hw
   ret x
 endfn
 
-; measure the timer over 10 PIT ticks (100 ms at 100 Hz): the result is counts per 10 ms
-; wait until the old PC timer has ticked up to `until`; 0 when it does not tick at all (newer Intel laptops switch it off)
-fn pit_wait until:i64 -> i64 !hw
-  t0 = rdtsc
-  loop
-    now = call kst_get 0
-    if uge now until
-      ret 1
+; the timer's count and the processor's counter at the same moment, the closest of five looks. o: word 0 the count, word 1 the counter
+fn lapic_pair o:buf !hw
+  l = mmio LAPIC
+  best = -1
+  for i 0 5
+    f = call irq_save
+    a = rdtsc
+    v = ld32 l LA_CUR
+    b = rdtsc
+    call irq_restore f
+    d = sub b a
+    if ult d best
+      best = d
+      d = shr d 1
+      a = add a d
+      st64 o 0 v
+      st64 o 1 a
     end
-    late = call waited t0 2
-    if ne late 0
-      ret 0
-    end
-    sti
-    pause
   end
-  ret 0
 endfn
 
-; the processor's own clock rate in ticks per second, as the processor reports it (leaf 0x15, else 0x16); 0 when it does not say
-fn tsc_hz_cpuid -> i64 !hw
-  mx = cpuid 0 0
-  r = 0
-  if uge mx 0x15
-    den = cpuid 0x15 0
-    num = cpuid 0x15 1
-    hz = cpuid 0x15 2
-    if ne den 0
-      if ne num 0
-        if ne hz 0
-          r = mul hz num
-          r = udiv r den
-        end
-      end
-    end
-  end
-  if eq r 0
-    if uge mx 0x16
-      mhz = cpuid 0x16 0
-      mhz = and mhz 0xffff
-      r = mul mhz 1000000
-    end
-  end
-  ret r
-endfn
-
-; counts of the LAPIC timer in 10 ms, measured against the old PC timer; where that one is switched off, against the
-; processor's clock at the rate the processor reports, and failing that a guess for a 3 GHz clock so that the system still starts
+; counts of the LAPIC timer in 10 ms, measured for 20 ms against the processor's counter, whose own rate boot/clock.p knows
+static LAPA 16
+static LAPB 16
 fn lapic_calibrate -> i64 !hw
   l = mmio LAPIC
   c = static LAC
-  t0 = call kst_get 0
-  t1 = add t0 1
-  ok = call pit_wait t1
-  if ne ok 0
-    t1 = call kst_get 0
-    st32 l LA_INIT 0xffffffff
-    t2 = add t1 10
-    ok = call pit_wait t2
-    cur = ld32 l LA_CUR
-    st32 l LA_INIT 0
-    if ne ok 0
-      used = sub 0xffffffff cur
-      r = udiv used 10
-      st64 c 1 r
-      ret r
-    end
+  cy = call ms_cycles
+  k = static TSCK
+  t = ld64 k 5
+  if eq t 0
+    st64 c 3 1
   end
-  hz = call tsc_hz_cpuid
-  if eq hz 0
-    hz = 3000000000
-  end
-  st64 c 3 1
-  want = udiv hz 100
+  a = static LAPA
+  b = static LAPB
   st32 l LA_INIT 0xffffffff
-  ts = rdtsc
+  call lapic_pair a
+  t0 = ld64 a 1
+  want = mul cy 20
   loop
     t = rdtsc
-    t = sub t ts
+    t = sub t t0
     if uge t want
       break
     end
     pause
   end
-  cur = ld32 l LA_CUR
+  call lapic_pair b
   st32 l LA_INIT 0
-  r = sub 0xffffffff cur
+  n = ld64 a 0
+  m = ld64 b 0
+  n = sub n m
+  t = ld64 b 1
+  t = sub t t0
+  n = mul n cy
+  n = mul n 10
+  r = udiv n t
   if eq r 0
     r = 1
   end

@@ -113,20 +113,7 @@ fn video_init !hw
   call video_mode SW SH
 endfn
 
-; Time for everything on the screen is real time: the processor's counter divided by how many cycles a millisecond has on this
-; machine (ms_cycles below, measured once against the timer chip). Until 0.13.1 a millisecond was taken as 2^20 cycles, which is true
-; at about 1 GHz only: on a 3 GHz machine every spring, fade and film ran three times too fast. Where the timer chip does not
-; answer, that figure is still the fallback.
-fn tsc_ms !hw -> i64
-  cy = call ms_cycles
-  t = rdtsc
-  if eq cy 0
-    t = shr t 20
-    ret t
-  end
-  t = udiv t cy
-  ret t
-endfn
+; Time for everything on the screen is real time: tsc_ms, in boot/clock.p.
 
 ; milliseconds for the motion system (shell/motion.p). A start-up built for the recorder (NEOS_TS 27, tools/build-boot.sh) runs at
 ; quarter speed, and every animation with it
@@ -143,71 +130,8 @@ fn tick_now !hw -> i64
   ret t
 endfn
 
-; cycles of the processor's counter in a real millisecond, measured once against the timer chip (channel 2, 10 ms); 0 where
-; that chip does not answer. Three measurements, the smallest counts: whatever interrupts one (another machine's turn on the
-; processor under a hypervisor, a system management pause) only ever makes it longer.
-static MSCAL 16
-fn ms_measure !hw -> i64
-  g = inb 0x61
-  g = and g 0xfc
-  g = or g 1
-  outb 0x61 g
-  outb 0x43 0xb0
-  outb 0x42 0x9c
-  outb 0x42 0x2e
-  t0 = rdtsc
-  r = 0
-  loop
-    g = inb 0x61
-    g = and g 0x20
-    t1 = rdtsc
-    d = sub t1 t0
-    if ne g 0
-      r = udiv d 10
-      break
-    end
-    if ugt d 0x100000000
-      break
-    end
-  end
-  ; under 100 MHz or over 20 GHz is not a measurement
-  if ult r 100000
-    r = 0
-  end
-  if ugt r 20000000
-    r = 0
-  end
-  ret r
-endfn
-fn ms_cycles !hw -> i64
-  c = static MSCAL
-  v = ld64 c 0
-  if ne v 0
-    v = sub v 1
-    ret v
-  end
-  r = 0
-  for i 0 3
-    m = call ms_measure
-    if ne m 0
-      if eq r 0
-        r = m
-      end
-      if ult m r
-        r = m
-      end
-    end
-  end
-  v = add r 1
-  st64 c 0 v
-  ret r
-endfn
 ; once a desktop frame: tell the scene how long frames take in real time
 fn scene_clock !hw
-  cy = call ms_cycles
-  if eq cy 0
-    ret
-  end
   t = call tsc_ms
   m = call mo_clock
   call sc_frame m t
