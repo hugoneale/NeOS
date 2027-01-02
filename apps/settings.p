@@ -221,6 +221,10 @@ fn set_click win:i64 hit:i64 x:i64 y:i64
   if hit == 56
     set_flip(S_VEGA)
   end
+  if hit - 118 u< 3
+    ; what comes back after something was closed (shell/session.p)
+    ss_put(S_PERSIST, hit - 118)
+  end
   if hit - 110 u< 8
     ; where the tabs of one app stand: its windows follow at once (shell/tabside.p)
     k = (hit - 110) / 2 * 2

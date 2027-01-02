@@ -345,6 +345,12 @@ fn edit_unpack win:i64 s:buf
   if len(s) < 312
     ret
   end
+  if tk_drove() != 0
+    if s.u64[E_DIRTY] == 0
+      edit_back(win, s)
+      ret
+    end
+  end
   at = tk_got(win, 0, 24, s, 0)
   q = static EQ
   for i 0 40
@@ -388,6 +394,60 @@ fn edit_unpack win:i64 s:buf
   u = static EU
   for i 0 used
     u[i] = s[at + i]
+  end
+endfn
+; what is kept after a restart (apps/tabs.p): a text that is saved is read from its file again, one that was not is kept whole. A text
+; without a file that is not "unsaved" was given up when the Editor asked
+fn edit_keep win:i64 b:buf -> i64
+  b.u64[E_MODE] = 0
+  b.u64[E_MSGT] = 0
+  b.u64[E_NEXT] = 0
+  if b.u64[E_DIRTY] != 0
+    ret len(b)
+  end
+  if b.u64[E_INO] == 0
+    ret 0
+  end
+  ret 312
+endfn
+fn edit_file b:buf k:i64 -> i64
+  if k == 0
+    ret E_INO
+  end
+  ret 0 - 1
+endfn
+; a saved text comes back after a restart: as its file is now, and where it was read to. Without the file the tab is empty
+fn edit_back win:i64 s:buf
+  ino = s.u64[E_INO]
+  if ino == 0
+    ret
+  end
+  n = afs_size(ino)
+  if n > ECAP
+    ret
+  end
+  at = tk_got(win, 0, 24, s, 0)
+  q = static EQ
+  for i 0 40
+    q[i] = s[at + i]
+  end
+  q = static EN
+  at += 40
+  for i 0 40
+    q[i] = s[at + i]
+  end
+  q = static ER
+  at += 40
+  for i 0 40
+    q[i] = s[at + i]
+  end
+  e = static EBUF
+  o = slice e 0 n
+  n = afs_read(ino, 0, o, n)
+  as_set(win, E_LEN, n)
+  as_set(win, E_CUR, clamp(as_get(win, E_CUR), 0, n))
+  if as_get(win, E_SEL) > n + 1
+    as_set(win, E_SEL, 0)
   end
 endfn
 ; an empty tab: only the way lines are folded stays

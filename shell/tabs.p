@@ -5,6 +5,8 @@
 ; desktop tells the app what is wanted (ts_send; apps/tabs.p is the app's end):
 ;   1 show slot      2 close slot (transfer t keeps it for Ctrl+Shift+T)      3 a new tab in slot
 ;   4 pack slot into transfer t and let go of it      5 take transfer t into slot      6 pack slot into transfer t and keep it
+;   (7 and 8 are the two buttons of the Terminal, 9 puts a tab beside another: apps/termwin.p)
+;   10 as 6, but to be read after a restart too: files by their paths, nothing secret (shell/session.p). 2 packs the same way
 ; and the app answers with ts_say (name, picture, unsaved, loading), ts_on, ts_new, ts_gone, ts_room, ts_give, ts_given, ts_take, ts_took.
 ; A tab that goes to another window goes as bytes only its own app can read. The desktop stores and forwards them and hands them to
 ; a window of the same app, never to another.
@@ -78,18 +80,22 @@ const TD_MODE 18    ; how the source window stood, for Escape
 ; the source's order and groups as they were when the drag began
 static TSB 1024
 ; tabs on their way: 40 of 8 words: 0 state (0 free, 1 asked for, 2 its bytes are here, 3 the taker was told), 1 to window, 2 to slot, 3 from
-; window, 4 where in TXB, 5 bytes, 6 1: it is kept for Ctrl+Shift+T, 7 the slot it leaves + 1
+; window, 4 where in TXB, 5 bytes, 6 what becomes of it (TXK_), 7 the slot it leaves + 1
 static TSX 2560
 const TX_N 40
 const TXB_MAX 4194304
 static TXB 4194304
 static TXU 8
 static TXW 320       ; since when each has been on its way
-; the tabs closed last: 8 of 40 words: 0 app + 1 (0 free), 1 bytes, 2 when, 8.. the record as in TST; their bytes 128 KiB each
-static TSC 2560
-static TSQ 1048576
-const TC_N 8
-const TC_MAX 131072
+; the tabs closed last: 32 of 56 words: 0 app + 1 (0 free), 1 the piece with what was in it + 1 (shell/session.p), 2 when (sev 0), 3 what was
+; closed in one go has the same number, 4 its place in the row, 8.. the record as in TST, 40.. its group as in TSG
+const TC_N 32
+const TC_W 56
+static TSC 14336
+const TC_MAX 700000   ; the largest tab that is kept after it closed
+; tx 6: what becomes of it, 0 it goes to another window
+const TXK_CLOSE 1     ; it is kept for Ctrl+Shift+T; above bit 8 the number of what was closed in one go
+const TXK_KEEP 2      ; it is kept in case the window or the machine goes (shell/session.p)
 
 const TS_TOP 7       ; from the window's top to a tab's
 const TS_LEFT 10      ; before the first tab when none of the window's buttons stands there
@@ -235,6 +241,12 @@ endfn
 
 ; ---------------------------------------------------------------- the app's end
 fn ts_send w:i64 op:i64 s:i64 t:i64
+  ; a tab that sleeps (shell/session.p) is given to its app before anything is done with what is in it
+  if (0x254 >> op) & 1 != 0
+    if sel(w, s, 3) != 0
+      ok = se_wake(w, s)
+    end
+  end
   if ua_get(w, UA_ST) != US_NONE
     ua_event(w, 14, op, s, t)
     ret
@@ -248,6 +260,7 @@ fn ts_put w:i64 s:i64 p:i64
     tt_set(w, s, k, 0)
   end
   a = wget(w, W_APP)
+  se_slot(w, s)
   tt_set(w, s, TT_USED, 1)
   tt_set(w, s, TT_ICON, app_glyph(a) | app_purpose(a) << 16)
   n = tw(w, TW_CNT)
@@ -272,6 +285,7 @@ fn ts_drop w:i64 s:i64
   end
   tw_set(w, TW_CNT, n)
   tt_set(w, s, TT_USED, 0)
+  se_slot(w, s)
 endfn
 
 ; a window opened for app a (apps_open, before the app's own init)
@@ -348,7 +362,11 @@ fn ts_go w:i64 s:i64
   end
   tw_set(w, TW_ACT, s)
   if tt(w, s, TT_FROM) == 0
-    ts_send(w, 1, s, 0)
+    if sel(w, s, 3) != 0
+      ok = se_wake(w, s)
+    else
+      ts_send(w, 1, s, 0)
+    end
   end
 endfn
 ; a new tab at place p, in group g
@@ -388,9 +406,21 @@ fn ts_close w:i64 s:i64
     wm_close(w)
     ret
   end
+  ; what is closed in one go (ts_closes) comes back in one go
+  if sev(2) == 0
+    sev_set(11, sev(11) + 1)
+  end
+  if sel(w, s, 3) != 0
+    if tt(w, s, TT_FLAG) & TF_DIRTY == 0
+      ; its app has never seen it
+      tc_add(w, s, sel(w, s, 0), sev(11))
+      ts_gone(w, s)
+      ret
+    end
+  end
   t = tx_new(w, 0, 0)
   if t >= 0
-    tx_set(t, 6, 1)
+    tx_set(t, 6, TXK_CLOSE | sev(11) << 8)
     tx_set(t, 7, s + 1)
     ts_send(w, 2, s, t)
   else
@@ -444,7 +474,11 @@ fn tx_done t:i64 n:i64
   end
   tx_set(t, 5, n)
   if txf(t, 6) != 0
-    ts_keep(t, n)
+    if txf(t, 6) == TXK_KEEP
+      se_kept(t, n)
+    else
+      ts_keep(t, n)
+    end
     tx_free(t)
   else
     tx_set(t, 0, 3)
@@ -471,6 +505,10 @@ fn tx_done t:i64 n:i64
 endfn
 ; the window it was in could not hand it over, or did not answer: the tab goes back there, with all that is in it
 fn ts_back t:i64
+  if txf(t, 6) == TXK_KEEP
+    tx_free(t)
+    ret
+  end
   src = txf(t, 3)
   o = txf(t, 7) - 1
   d = txf(t, 1)
@@ -661,6 +699,11 @@ fn ts_say w:i64 s:i64 meta:i64 str:buf
     t[at + i] = ts_ch(str[k + 1 + i])
   end
   tt_set(w, s, TT_SLEN, m)
+  ; it shows something else now: that is kept soon (shell/session.p)
+  se_mark(w, s)
+  if (meta & TF_PRIV) != 0
+    sel_set(w, s, 0, 0)
+  end
 endfn
 ; a name is one line
 fn ts_ch c:i64 -> i64
@@ -754,6 +797,44 @@ fn ts_folded w:i64 s:i64 -> i64
 endfn
 
 ; ---------------------------------------------------------------- closed tabs, for Ctrl+Shift+T
+; the tab in slot s of w is closing and piece k (+ 1; shell/session.p) has what was in it. batch: what was closed in one go has one number
+fn tc_add w:i64 s:i64 k:i64 batch:i64
+  c = static TSC
+  best = 0
+  bt = 1 << 60
+  for i 0 TC_N
+    q = c.u64[i * TC_W + 2]
+    if c.u64[i * TC_W] == 0
+      q = 0 - 1
+    end
+    if q < bt
+      bt = q
+      best = i
+    end
+  end
+  o = best * TC_W
+  sev_set(0, sev(0) + 1)
+  c.u64[o] = wget(w, W_APP) + 1
+  c.u64[o + 1] = k
+  c.u64[o + 2] = sev(0)
+  c.u64[o + 3] = batch
+  c.u64[o + 4] = imax(ts_place(w, s), 0)
+  r = static TST
+  a = (w * TSN + s) * 32
+  for i 0 32
+    c.u64[o + 8 + i] = r.u64[a + i]
+  end
+  c.u64[o + 8 + TT_SEL] = 0
+  g = static TSG
+  q = tt(w, s, TT_GRP)
+  for i 0 16
+    c.u64[o + 40 + i] = 0
+    if q != 0
+      c.u64[o + 40 + i] = g.u64[(w * TSG_N + q - 1) * 16 + i]
+    end
+  end
+  sev_set(4, 1)
+endfn
 ; transfer t holds what was in a tab that is closing (tx 7: its slot + 1): kept with its name
 fn ts_keep t:i64 n:i64
   w = txf(t, 3)
@@ -764,93 +845,134 @@ fn ts_keep t:i64 n:i64
   if n == 0
     ret
   end
-  c = static TSC
-  best = 0
-  bt = 0 - 1
-  now = 0
-  for i 0 TC_N
-    q = c.u64[i * 40 + 2]
-    if c.u64[i * 40] == 0
-      q = 0
-    end
-    now = imax(now, q)
-    if bt < 0
-      bt = q
-      best = i
-    end
-    if q < bt
-      bt = q
-      best = i
-    end
-  end
-  o = best * 40
-  c.u64[o] = wget(w, W_APP) + 1
-  c.u64[o + 1] = n
-  c.u64[o + 2] = now + 1
-  r = static TST
-  a = (w * TSN + s) * 32
-  for k 0 32
-    c.u64[o + 8 + k] = r.u64[a + k]
-  end
-  b = static TXB
-  d = static TSQ
-  a = txf(t, 4)
-  o = best * TC_MAX
-  for k 0 n
-    d[o + k] = b[a + k]
+  k = se_store(t, n, 0)
+  if k != 0
+    tc_add(w, s, k, txf(t, 6) >> 8)
   end
 endfn
-; the place of the tab of this app that was closed last, or -1
+; the tab of this app that was closed last: its place, 1000 and the record of a window (shell/session.p) when that closed later, or -1
 fn ts_last a:i64 -> i64
   c = static TSC
   r = 0 - 1
   t = 0
   for i 0 TC_N
-    if c.u64[i * 40] == a + 1
-      if c.u64[i * 40 + 2] > t
-        t = c.u64[i * 40 + 2]
+    if c.u64[i * TC_W] == a + 1
+      if c.u64[i * TC_W + 2] > t
+        t = c.u64[i * TC_W + 2]
         r = i
       end
     end
   end
+  q = se_closed(a)
+  if q >= 0
+    if ser(q, 11) > t
+      ret 1000 + q
+    end
+  end
   ret r
 endfn
+; the group of closed tab i in window w: the one it was in when it is still there, else the same one anew; 0 none
+fn tc_group w:i64 i:i64 -> i64
+  c = static TSC
+  g = static TSG
+  o = i * TC_W + 40
+  if c.u64[o] == 0
+    ret 0
+  end
+  free = 0
+  for h 1 TSG_E
+    b = (w * TSG_N + h - 1) * 16
+    if g.u64[b] == 0
+      if free == 0
+        free = h
+      end
+    else
+      same = 1
+      for k 3 8
+        if g.u64[b + k] != c.u64[o + k]
+          same = 0
+        end
+      end
+      if g.u64[b + 1] != c.u64[o + 1]
+        same = 0
+      end
+      if same != 0
+        ret h
+      end
+    end
+  end
+  if free != 0
+    for k 0 16
+      g.u64[(w * TSG_N + free - 1) * 16 + k] = c.u64[o + k]
+    end
+    tg_set(w, free, 2, 0)
+  end
+  ret free
+endfn
+; what was closed last comes back where it was: one tab, all that were closed in one go, or the window
 fn ts_reopen w:i64
   i = ts_last(wget(w, W_APP))
   if i < 0
     ret
   end
-  s = ts_free(w)
-  if s < 0
-    ret
-  end
-  t = tx_new(0, w, s)
-  if t < 0
+  if i >= 1000
+    se_reopen(i - 1000)
     ret
   end
   c = static TSC
-  n = c.u64[i * 40 + 1]
-  if ts_room(0, t, n) == 0
-    tx_free(t)
+  r = static TST
+  a = c.u64[i * TC_W]
+  batch = c.u64[i * TC_W + 3]
+  front = 0 - 1
+  loop
+    ; from left to right, so that each finds its place again
+    i = 0 - 1
+    at = 1 << 60
+    for k 0 TC_N
+      if c.u64[k * TC_W] == a
+        if c.u64[k * TC_W + 3] == batch
+          if c.u64[k * TC_W + 4] < at
+            at = c.u64[k * TC_W + 4]
+            i = k
+          end
+        end
+      end
+    end
+    if i < 0
+      break
+    end
+    s = ts_free(w)
+    if s < 0
+      break
+    end
+    g = tc_group(w, i)
+    o = i * TC_W
+    pin = c.u64[o + 8 + TT_FLAG] & TF_PIN
+    n = ts_pins(w)
+    if pin != 0
+      at = imin(at, n)
+    else
+      at = imax(at, n)
+    end
+    ts_put(w, s, at)
+    b = (w * TSN + s) * 32
+    for k TT_ICON TT_TX
+      r.u64[b + k] = c.u64[o + 8 + k]
+    end
+    tt_set(w, s, TT_FLAG, pin | (c.u64[o + 8 + TT_FLAG] & TF_DIRTY))
+    tt_set(w, s, TT_GRP, g)
+    sel_set(w, s, 0, c.u64[o + 1])
+    sel_set(w, s, 3, 1)
+    c.u64[o] = 0
+    front = s
+  end
+  if front < 0
     ret
   end
-  b = static TXB
-  d = static TSQ
-  a = txf(t, 4)
-  o = i * TC_MAX
-  for k 0 n
-    b[a + k] = d[o + k]
-    d[o + k] = 0
-  end
-  c.u64[i * 40] = 0
-  ts_put(w, s, tw(w, TW_CNT))
-  r = static TST
-  a = (w * TSN + s) * 32
-  for k TT_ICON TT_TX
-    r.u64[a + k] = c.u64[i * 40 + 8 + k]
-  end
-  tw_set(w, TW_ACT, s)
-  tx_done(t, n)
+  ts_tidy(w)
+  sev_set(4, 1)
+  tw_set(w, TW_FRZ, 0)
+  ts_go(w, front)
 endfn
 ; ---------------------------------------------------------------- order, pins and groups
 fn ts_pins w:i64 -> i64

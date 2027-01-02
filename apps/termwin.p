@@ -86,6 +86,11 @@ fn tn_take win:i64 s:buf at:i64 -> i64
   end
   tq_set(win, T_ILEN, clamp(tq_get(win, T_ILEN), 0, 120))
   tq_set(win, T_HN, imax(tq_get(win, T_HN), 0))
+  if tk_drove() != 0
+    if tq_get(win, T_CWD) == 0
+      tq_set(win, T_CWD, files_path(AT_P_HOME))
+    end
+  end
   a += 144
   in = static ATIN
   for i 0 128
@@ -186,6 +191,40 @@ fn term_unpack win:i64 s:buf
       as_set(win, TN_POS, clamp(s.u64[3], 100, 900))
     end
   end
+endfn
+; what is kept after a restart (apps/tabs.p): all of it. What it waited for, the compiler or the transfer drive, does not go on
+fn term_keep win:i64 b:buf -> i64
+  b.u64[5 + T_PC] = 0
+  b.u64[5 + T_XF] = 0
+  k = term_part2(b)
+  if k != 0
+    b.u64[k + T_PC] = 0
+    b.u64[k + T_XF] = 0
+  end
+  ret len(b)
+endfn
+; where the cells of the second part begin, in words, 0 when there is none
+fn term_part2 b:buf -> i64
+  if b.u64[1] != 1
+    ret 0
+  end
+  k = 4 + b.u64[4] / 8 + 1
+  if (k + 18) * 8 > len(b)
+    ret 0
+  end
+  ret k
+endfn
+fn term_file b:buf k:i64 -> i64
+  if k == 0
+    ret 5 + T_CWD
+  end
+  if k == 1
+    i = term_part2(b)
+    if i != 0
+      ret i + T_CWD
+    end
+  end
+  ret 0 - 1
 endfn
 ; an empty tab stays in the folder of the one before it
 fn term_fresh win:i64

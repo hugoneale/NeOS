@@ -382,6 +382,7 @@ fn uw_window w:i64 !hw
     else
       if eq code 0
         call ua_set w UA_ST US_NONE
+        call se_quiet w
         call wm_close w
       end
     end

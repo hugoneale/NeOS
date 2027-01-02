@@ -50,6 +50,9 @@ fn ts_hand a:i64 b:i64 k:i64
       p += 1
     else
       from = tt(a, s, TT_FROM)
+      if sel(a, s, 3) != 0
+        ok = se_wake(a, s)
+      end
       d = 0 - 1
       if from != 0
         if (from >> 8) & 255 == b
@@ -1315,11 +1318,14 @@ fn ts_closes w:i64 which:i64
     end
   end
   ts_unsel(w)
+  sev_set(2, 1)
+  sev_set(11, sev(11) + 1)
   for s 0 TSN
     if (bits >> s) & 1 != 0
       ts_close(w, s)
     end
   end
+  sev_set(2, 0)
 endfn
 ; the same tab once more, beside it
 fn ts_copy w:i64 s:i64

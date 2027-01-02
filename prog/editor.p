@@ -66,3 +66,13 @@ fn ap_dirty win:i64 -> i64
   end
   ret 0
 endfn
+; what of a tab is kept after a restart, and where files are named in it; and the last moment before this program ends
+fn ap_keep win:i64 b:buf -> i64
+  ret edit_keep(win, b)
+endfn
+fn ap_file win:i64 b:buf k:i64 -> i64
+  ret edit_file(b, k)
+endfn
+fn app_leave win:i64
+  tabs_bye(win)
+endfn

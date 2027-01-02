@@ -902,6 +902,10 @@ fn main -> i64 !os
       ; i window slot: that tab plays sound and has a picture of its own (shell/tabside.p)
       call sim_site a bb
     end
+    ; z n: the machine goes off and starts again, and the person is in (shell/session.p). n 0: shut down, 1: the power was cut
+    if eq op 122
+      call se_cut a
+    end
     if eq op 116
       ; t: the tabs of every window
       call emit_tabs
